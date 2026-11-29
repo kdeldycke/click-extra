@@ -567,7 +567,7 @@ assert result.output == f"cli, version 1.2.3\n"
 
 ## Environment information
 
-{func}`~click_extra.version_facts.env_summary` names the interpreter and the platform in one line, the two facts a bug report needs first. Add it to the message of a plain `--version`:
+{func}`~click_extra.version_facts.env_summary` names the interpreter and the platform in one line, the two facts a bug report needs first. The platform also names the architecture of the machine when the interpreter has another one, like an x64 Python on Windows for ARM, with `extra-platforms` `15.0.0` or later. Add it to the message of a plain `--version`:
 
 ```{click:source}
 :emphasize-lines: 7

@@ -34,6 +34,7 @@ from importlib import metadata
 from textwrap import dedent
 
 import click
+import extra_platforms
 import pytest
 
 from click_extra import (
@@ -77,6 +78,7 @@ from click_extra.version_facts import (
     env_summary,
     find_archival_file,
     find_git_root,
+    platform_label,
     read_archival,
     read_direct_url,
     resolve_build_time,
@@ -1960,6 +1962,33 @@ def test_env_summary_joins_the_default_facts():
     """The one-line summary says what the version screen's default rows say."""
     facts = default_facts()
     assert env_summary() == f"Python {facts['Python']}, {facts['Platform']}"
+
+
+@pytest.mark.parametrize(
+    ("machine", "suffix"),
+    (
+        pytest.param(
+            extra_platforms.AARCH64, ", ARM64 (AArch64) machine", id="emulated"
+        ),
+        pytest.param(extra_platforms.X86_64, "", id="native"),
+        pytest.param(None, "", id="before-extra-platforms-15"),
+    ),
+)
+def test_platform_label_names_a_machine_that_differs(monkeypatch, machine, suffix):
+    """The label adds the machine when its architecture is not the interpreter's."""
+    monkeypatch.setattr(
+        extra_platforms, "current_platform", lambda: extra_platforms.WINDOWS
+    )
+    monkeypatch.setattr(
+        extra_platforms, "current_architecture", lambda: extra_platforms.X86_64
+    )
+    if machine:
+        monkeypatch.setattr(
+            extra_platforms, "machine_architecture", lambda: machine, raising=False
+        )
+    else:
+        monkeypatch.delattr(extra_platforms, "machine_architecture", raising=False)
+    assert platform_label() == f"Windows x86-64 (AMD64){suffix}"
 
 
 def test_screen_declines_when_too_narrow(terminal_width):
