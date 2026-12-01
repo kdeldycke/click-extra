@@ -18,9 +18,14 @@
 from __future__ import annotations
 
 import ast
+import builtins
+import inspect
+import re
 from pathlib import Path
 
 import pytest
+
+import click_extra
 
 ROOT = Path(__file__).parent.parent
 """Root of the repository."""
@@ -33,6 +38,22 @@ PYTHON_FILES = tuple(
     )
 )
 """Python sources of the package and its test suite."""
+
+UNQUALIFIED_REFERENCE = re.compile(
+    r"\{(?:py:)?(?:attr|class|const|data|exc|func|meth|obj)\}`(?P<target>[A-Za-z_]\w*)`"
+)
+"""A Python cross-reference role whose target names no module or class."""
+
+INIT_DOCUMENTED_CLASSES = tuple(
+    sorted(
+        name
+        for name in click_extra.__all__
+        if inspect.isclass(cls := getattr(click_extra, name))
+        and "__init__" in vars(cls)
+        and vars(cls)["__init__"].__doc__
+    )
+)
+"""Public classes whose own `__init__` carries a docstring."""
 
 
 def codec_names(tree: ast.AST) -> list[tuple[int, str]]:
@@ -92,3 +113,24 @@ def test_utf8_spelled_uppercase() -> None:
         if name.replace("_", "-").lower() in {"utf-8", "utf8"} and name != "UTF-8"
     ]
     assert not wrong, "\n".join(wrong)
+
+
+@pytest.mark.once
+@pytest.mark.parametrize("name", INIT_DOCUMENTED_CLASSES)
+def test_init_docstring_references_are_qualified(name: str) -> None:
+    """Every cross-reference of a public `__init__` docstring names its full path.
+
+    With `autoclass_content = "both"`, autodoc appends the `__init__` docstring
+    to a class that keeps its parent's constructor, so a downstream subclass of
+    {class}`click_extra.Command` documents this text in its own module. A bare
+    target like `` {meth}`invoke` `` then resolves against that module, where it
+    does not exist, and a nitpicky build fails on it. A builtin name resolves
+    from anywhere, so it can stay bare.
+    """
+    docstring = vars(getattr(click_extra, name))["__init__"].__doc__
+    bare = [
+        match.group(0)
+        for match in UNQUALIFIED_REFERENCE.finditer(docstring)
+        if not hasattr(builtins, match.group("target"))
+    ]
+    assert not bare, f"{name}.__init__: " + ", ".join(bare)

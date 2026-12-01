@@ -539,17 +539,19 @@ class Spinner:
         :param style: a {class}`~click_extra.styling.Style` applied to the spinner
             glyph, label and timer (`Style(fg="cyan", bold=True)`). Color is
             decoupled from animation: `--no-color` / `NO_COLOR` strip it while
-            the spinner keeps spinning (see {class}`ProgressOption`). The strip
-            reaches escapes embedded in `label` itself too, so a label styled
-            by hand is as safe as one styled through these arguments.
+            the spinner keeps spinning (see {class}`~click_extra.ProgressOption`).
+            The strip reaches escapes embedded in `label` itself too, so a label
+            styled by hand is as safe as one styled through these arguments.
         :param label_style: a {class}`~click_extra.styling.Style` for the label
             alone, in place of `style` there. It also paints the label of the
-            kept {meth}`ok`, {meth}`fail` or {meth}`skip` line, which `style`
-            leaves plain. It outlives a reassigned {attr}`label`, where styling
-            embedded in the text has to be applied again at every step.
+            kept {meth}`~click_extra.Spinner.ok`, {meth}`~click_extra.Spinner.fail`
+            or {meth}`~click_extra.Spinner.skip` line, which `style` leaves plain.
+            It outlives a reassigned {attr}`~click_extra.Spinner.label`, where
+            styling embedded in the text has to be applied again at every step.
         :param timer: append the elapsed wall-clock time to the spinner, and to
-            any final {meth}`ok`, {meth}`fail` or {meth}`skip` line. `None` (the
-            default) follows the CLI's `--time` / `--no-time` flag, as an
+            any final {meth}`~click_extra.Spinner.ok`,
+            {meth}`~click_extra.Spinner.fail` or {meth}`~click_extra.Spinner.skip`
+            line. `None` (the default) follows the CLI's `--time` / `--no-time` flag, as an
             {class}`~click_extra.trail.OperationTrail` does. `True` forces it on
             with {func}`~click_extra.humanize.format_duration`'s compact format
             (`2.3s`, `1:05`, then `1:02:03`), `False` forces it off, and a
@@ -559,14 +561,17 @@ class Spinner:
             parentheses included, in place of `style` there
             (`Style(dim=True)` to set the clock back from the label). A `timer`
             callable formats only the duration, so it cannot reach the
-            parentheses: this can. Also paints the timer of the kept {meth}`ok`,
-            {meth}`fail` or {meth}`skip` line.
+            parentheses: this can. Also paints the timer of the kept
+            {meth}`~click_extra.Spinner.ok`, {meth}`~click_extra.Spinner.fail` or
+            {meth}`~click_extra.Spinner.skip` line.
         :param stream: where to draw; defaults to {data}`sys.stderr` so the
             spinner never mixes into `stdout` data.
         :param live: where the animation may draw: `"auto"` (the default) on an
             interactive terminal only, unless `--no-progress` turns it off,
             `"always"` on any stream, `"never"` nowhere. A spinner that does not
-            draw still writes its {meth}`ok`, {meth}`fail` or {meth}`skip` line.
+            draw still writes its {meth}`~click_extra.Spinner.ok`,
+            {meth}`~click_extra.Spinner.fail` or {meth}`~click_extra.Spinner.skip`
+            line.
         :param hide_cursor: hide the text cursor while spinning and restore it on
             stop.
         :param beep: ring the terminal bell once when the spinner stops. It

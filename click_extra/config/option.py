@@ -2118,9 +2118,10 @@ class NoConfigOption(ExtraOption):
         **kwargs: Any,
     ) -> None:
         """`flag_value=NO_CONFIG` is the `Sentinel` enum member that
-        signals "skip configuration loading" to {class}`ConfigOption`. Click
-        picks `type=UNPROCESSED` for a `flag_value` of a non-basic type, so the
-        sentinel passes through `Option` unchanged.
+        signals "skip configuration loading" to
+        {class}`~click_extra.ConfigOption`. Click picks `type=UNPROCESSED` for a
+        `flag_value` of a non-basic type, so the sentinel passes through `Option`
+        unchanged.
 
         ```{seealso}
         An alternative implementation of this class would be to create a custom

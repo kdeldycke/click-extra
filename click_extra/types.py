@@ -232,7 +232,7 @@ class EnumChoice(click.Choice):
 
         :raises TypeError: if `choices` is not an `Enum` subclass.
         :raises ValueError: if `choice_source` is a string naming no
-            {class}`ChoiceSource` member.
+            {class}`~click_extra.ChoiceSource` member.
         """
 
         self._enum: type[enum.Enum]

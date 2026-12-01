@@ -682,7 +682,7 @@ class Command(  # type: ignore[misc]
             `https://github.com/orchard/harvest/issues/new`. Set on the root command,
             an error that the CLI has no rule for then ends the run with a bug
             report linking to that form, instead of a bare traceback. See
-            {meth}`invoke`.
+            {meth}`~click_extra.Command.invoke`.
         :param version_fields: dictionary of
             `VersionOption` template field overrides forwarded to the
             version option. Accepts any field from

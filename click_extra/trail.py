@@ -525,8 +525,9 @@ class OperationTrail:
             {func}`~click_extra.humanize.format_duration`'s compact clock, a
             callable `(seconds: float) -> str` forces it on with a custom
             format, and `False` forces it off. Per-operation times come from a
-            `seconds` argument to {meth}`mark`, filled in automatically by an
-            {meth}`operation` handle.
+            `seconds` argument to {meth}`~click_extra.OperationTrail.mark`, filled
+            in automatically by an {meth}`~click_extra.OperationTrail.operation`
+            handle.
         :param clock: whether a running aggregate indicator shows *elapsed* time
             (`"elapsed"`, the default: a stopwatch counting up, visible from the
             start) or *remaining* time (`"eta"`: an estimate from the batch's
@@ -536,7 +537,7 @@ class OperationTrail:
             `total`). Per-operation and finisher times are always elapsed.
         :param visible: whether the trail shows anything. `False` silences the
             lines, the finisher and the aggregate indicator, while
-            {attr}`ok_count` keeps counting.
+            {attr}`~click_extra.OperationTrail.ok_count` keeps counting.
         :param live: where the aggregate indicator may draw: `"auto"` (the
             default) on an interactive terminal only, unless `--no-progress`
             turns it off, `"always"` on any stream, `"never"` nowhere. Where it
@@ -550,7 +551,8 @@ class OperationTrail:
             unaffected.
         :param delay: seconds before the aggregate indicator first draws: a
             fast batch then completes without ever flashing one, its lines
-            echoed plainly at {meth}`finish` instead (see `echo_sequential`).
+            echoed plainly at {meth}`~click_extra.OperationTrail.finish` instead
+            (see `echo_sequential`).
         :param stream: where to render; defaults to {data}`sys.stderr` so the
             trail never mixes into `stdout` data.
         :raises ValueError: if `progress_bar` is set without a positive
