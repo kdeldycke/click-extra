@@ -1114,6 +1114,25 @@ def test_raw_args(invoke):
     assert result.exit_code == 0
 
 
+def test_group_command_takes_the_options_of_command():
+    """`Group.command` passes the options of Click Extra's `Command` on.
+
+    Cloup types the method without them, so the override serves the type checker.
+    The subcommand still comes from `command_class`, with its examples.
+    """
+
+    @group()
+    def orchard():
+        pass
+
+    @orchard.command(examples=(("Pick a mango", "orchard pick mango"),))
+    def pick():
+        pass
+
+    assert isinstance(pick, click_extra.Command)
+    assert pick.examples == (("Pick a mango", "orchard pick mango"),)
+
+
 @pytest.mark.parametrize(
     "lazy_cmd_decorator",
     (

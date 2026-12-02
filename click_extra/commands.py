@@ -30,6 +30,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from gettext import gettext as _
+from typing import overload
 
 import click
 import cloup
@@ -82,10 +83,12 @@ TYPE_CHECKING = False
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping, Sequence
     from types import TracebackType
-    from typing import Any, Final, NoReturn
+    from typing import Any, Final, NoReturn, TypeVar
 
     from .table import TableFormat, THeader
     from .version import VersionScreen
+
+    CommandT = TypeVar("CommandT", bound=click.Command)
 
 logger = logging.getLogger(__name__)
 
@@ -1732,6 +1735,33 @@ class Group(Command, cloup.Group):  # type: ignore[misc]
                 )
             )
         return section_list
+
+    @overload
+    def command(self, name: Callable[..., Any], /) -> Command: ...
+
+    @overload
+    def command(
+        self, name: str | None = None, cls: None = None, **kwargs: Any
+    ) -> Callable[[Callable[..., Any]], Command]: ...
+
+    @overload
+    def command(
+        self, name: str | None = None, *, cls: type[CommandT], **kwargs: Any
+    ) -> Callable[[Callable[..., Any]], CommandT]: ...
+
+    @overload
+    def command(
+        self, name: str | None, cls: type[CommandT], **kwargs: Any
+    ) -> Callable[[Callable[..., Any]], CommandT]: ...
+
+    def command(self, *args: Any, **kwargs: Any) -> Any:
+        """Declare a subcommand, an instance of {attr}`command_class` by default.
+
+        Cloup types `command` without `**kwargs` unless `cls` is passed, so a type
+        checker refuses the options that {class}`Command` adds, like `examples`.
+        These overloads accept them, and the call runs Cloup's own `command`.
+        """
+        return super().command(*args, **kwargs)
 
     def add_command(  # type: ignore[override]
         self,
