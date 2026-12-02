@@ -13,6 +13,7 @@
 - Fix MyST docstrings converting a link or a footnote reference inside inline code, and keeping the backticks of a double-backtick link label.
 - Fix the `__init__` docstrings of `Command`, `Spinner`, `OperationTrail`, `EnumChoice` and `NoConfigOption` failing the nitpicky docs build of a project that subclasses them.
 - Fix type checkers refusing the options of `Command`, like `examples`, passed to the `command` method of a `Group`.
+- Fix `default_debug_uncolored_version_details` and `default_debug_colored_version_details` rejecting the 64-character hashes of a SHA-256 Git repository.
 
 ## [`10.4.0` (2026-11-27)](https://github.com/kdeldycke/click-extra/compare/v10.3.1...v10.4.0)
 

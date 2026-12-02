@@ -55,6 +55,27 @@ INIT_DOCUMENTED_CLASSES = tuple(
 )
 """Public classes whose own `__init__` carries a docstring."""
 
+HEX_RUN = re.compile(r"\[(?=[^\]]*0-9)(?=[^\]]*a-f)[^\]]*\]\{(?:\d+,)?(?P<most>\d+)\}")
+"""A run of hexadecimal characters in a regular expression, like a Git hash.
+
+The `most` group is the largest number of characters the run takes.
+"""
+
+HASH_PATTERN_SOURCES = tuple(
+    path
+    for path in (
+        *PYTHON_FILES,
+        ROOT / "readme.md",
+        *sorted((ROOT / "docs").glob("*.md")),
+    )
+    # The samples of the detector test match on purpose.
+    if path != Path(__file__)
+)
+"""Files whose regular expressions can match a Git hash.
+
+The documentation is one of them: its examples run, and assert, at build time.
+"""
+
 
 def codec_names(tree: ast.AST) -> list[tuple[int, str]]:
     """Each codec name an `encoding=` argument, `encode()` or `decode()` receives.
@@ -134,3 +155,45 @@ def test_init_docstring_references_are_qualified(name: str) -> None:
         if not hasattr(builtins, match.group("target"))
     ]
     assert not bare, f"{name}.__init__: " + ", ".join(bare)
+
+
+def caps_hash_at_sha1(line: str) -> bool:
+    """Whether a regular expression on `line` takes a run of 40 hexadecimal
+    characters, and no run of 64.
+    """
+    most = {run["most"] for run in HEX_RUN.finditer(line)}
+    return "40" in most and "64" not in most
+
+
+@pytest.mark.parametrize(
+    ("line", "capped"),
+    (
+        (r"(?:[a-f0-9]{40}|None)", True),
+        (r"(\+[0-9a-f]{4,40})?", True),
+        (r"[0-9a-fA-F]{40}", True),
+        (r"(?:[a-f0-9]{40}|[a-f0-9]{64}|None)", False),
+        (r"(\+[a-f0-9]{4,64})?", False),
+        (r"#[0-9a-f]{6}", False),
+    ),
+)
+def test_hash_cap_detected(line: str, capped: bool) -> None:
+    """The scan tells a pattern capped at a SHA-1 hash from one taking both."""
+    assert caps_hash_at_sha1(line) is capped
+
+
+@pytest.mark.once
+def test_hash_patterns_take_both_object_formats() -> None:
+    """A pattern taking a 40-character hexadecimal run takes a 64-character one too.
+
+    A SHA-1 repository names a commit with 40 hexadecimal characters, and a SHA-256
+    one with 64. Git 3.0 makes SHA-256 the default for a new repository.
+    """
+    capped = [
+        f"{path.relative_to(ROOT)}:{number}: {line.strip()}"
+        for path in HASH_PATTERN_SOURCES
+        for number, line in enumerate(
+            path.read_text(encoding="UTF-8").splitlines(), start=1
+        )
+        if caps_hash_at_sha1(line)
+    ]
+    assert not capped, "\n".join(capped)

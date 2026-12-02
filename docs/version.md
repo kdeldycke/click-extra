@@ -297,7 +297,7 @@ def dev_cli():
 import re
 result = invoke(dev_cli, args=["--version"])
 assert re.fullmatch(
-    r"\x1b\[97m\x1b\[1mdev-cli\x1b\[0m, version \x1b\[32m1\.2\.3\.dev0(\+[a-f0-9]{4,40})?\x1b\[0m\n",
+    r"\x1b\[97m\x1b\[1mdev-cli\x1b\[0m, version \x1b\[32m1\.2\.3\.dev0(\+[a-f0-9]{4,64})?\x1b\[0m\n",
     result.output,
 )
 ```

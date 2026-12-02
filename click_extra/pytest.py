@@ -560,8 +560,10 @@ default_debug_uncolored_version_details = (
     r"debug: {version}          : \S+\n"
     r"debug: {git_repo_path}    : \S+\n"
     r"debug: {git_branch}       : \S+\n"
-    r"debug: {git_long_hash}    : (?:[a-f0-9]{40}|None)\n"
-    r"debug: {git_short_hash}   : (?:[a-f0-9]{4,40}|None)\n"
+    # A commit hash has 40 hexadecimal characters in a SHA-1 repository, and 64 in a
+    # SHA-256 one. With `core.abbrev = no`, the short hash has the full length too.
+    r"debug: {git_long_hash}    : (?:[a-f0-9]{40}|[a-f0-9]{64}|None)\n"
+    r"debug: {git_short_hash}   : (?:[a-f0-9]{4,64}|None)\n"
     r"debug: {git_date}         : (?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}|None)\n"
     r"debug: {git_tag}          : \S+\n"
     r"debug: {git_tag_sha}      : \S+\n"
@@ -587,8 +589,10 @@ default_debug_colored_version_details = (
     r"\x1b\[34mdebug\x1b\[0m: {version}          : \x1b\[32m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {git_repo_path}    : \x1b\[90m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {git_branch}       : \x1b\[36m\S+\x1b\[0m\n"
-    r"\x1b\[34mdebug\x1b\[0m: {git_long_hash}    : \x1b\[33m(?:[a-f0-9]{40}|None)\x1b\[0m\n"
-    r"\x1b\[34mdebug\x1b\[0m: {git_short_hash}   : \x1b\[33m(?:[a-f0-9]{4,40}|None)\x1b\[0m\n"
+    # A commit hash has 40 hexadecimal characters in a SHA-1 repository, and 64 in a
+    # SHA-256 one. With `core.abbrev = no`, the short hash has the full length too.
+    r"\x1b\[34mdebug\x1b\[0m: {git_long_hash}    : \x1b\[33m(?:[a-f0-9]{40}|[a-f0-9]{64}|None)\x1b\[0m\n"
+    r"\x1b\[34mdebug\x1b\[0m: {git_short_hash}   : \x1b\[33m(?:[a-f0-9]{4,64}|None)\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {git_date}         : \x1b\[90m(?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}|None)\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {git_tag}          : \x1b\[36m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {git_tag_sha}      : \x1b\[33m\S+\x1b\[0m\n"

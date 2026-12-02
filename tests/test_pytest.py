@@ -25,7 +25,16 @@ from pathlib import Path
 import click
 import pytest
 
-from click_extra import command, echo, get_cache_dir, option, strip_ansi, style
+from click_extra import (
+    command,
+    echo,
+    get_cache_dir,
+    option,
+    strip_ansi,
+    style,
+    verbosity_option,
+    version_option,
+)
 from click_extra.color import COLOR_ENVVARS
 from click_extra.pytest import (
     default_debug_colored_config,
@@ -193,3 +202,56 @@ def test_git_repository_commits_without_signing(git_repository, git_object_forma
     _git(git_repository, "commit", "--quiet", "--message", "Record the harvest")
     head = _git(git_repository, "rev-parse", "HEAD")
     assert len(head) == {"sha1": 40, "sha256": 64}[git_object_format]
+
+
+@pytest.mark.parametrize(
+    "abbrev",
+    (
+        pytest.param(None, id="abbreviated"),
+        # Turns abbreviation off: the short hash then has the full length.
+        pytest.param("no", id="unabbreviated"),
+    ),
+)
+@pytest.mark.parametrize(
+    ("color", "debug_log"),
+    (
+        pytest.param(
+            False,
+            default_debug_uncolored_logging
+            + default_debug_uncolored_version_details
+            + default_debug_uncolored_log_end,
+            id="uncolored",
+        ),
+        pytest.param(
+            True,
+            default_debug_colored_logging
+            + default_debug_colored_version_details
+            + default_debug_colored_log_end,
+            id="colored",
+        ),
+    ),
+)
+def test_version_details_match_each_object_format(
+    invoke, git_repository, abbrev, color, debug_log, assert_output_regex
+):
+    """The version details match the hashes of a repository in either object format.
+
+    The version option reads the hashes of `git_repository` instead of the hashes
+    of the checkout running the tests.
+    """
+    (git_repository / "harvest.txt").write_text("papaya\n", encoding="UTF-8")
+    _git(git_repository, "add", "harvest.txt")
+    _git(git_repository, "commit", "--quiet", "--message", "Record the harvest")
+    if abbrev:
+        _git(git_repository, "config", "core.abbrev", abbrev)
+
+    @click.command
+    @verbosity_option
+    @version_option(fields={"git_repo_path": git_repository})
+    def harvest():
+        """Pick the fruit."""
+
+    result = invoke(harvest, "--verbosity", "DEBUG", "--version", color=color)
+    assert result.exit_code == 0
+    assert strip_ansi(result.stdout).startswith("harvest, version ")
+    assert_output_regex(result.stderr, debug_log)

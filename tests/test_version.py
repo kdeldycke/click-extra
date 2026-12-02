@@ -90,8 +90,9 @@ from click_extra.version_facts import (
 from .conftest import skip_windows_colors
 
 # Regex matching the version with optional PEP 440 local version suffix for dev
-# versions (like "7.6.0.dev0+abc1234").
-_ver = re.escape(__version__) + r"(\+[a-f0-9]{4,40})?"
+# versions (like "7.6.0.dev0+abc1234"). The short hash of a SHA-256 repository
+# reaches 64 characters when `core.abbrev` turns abbreviation off.
+_ver = re.escape(__version__) + r"(\+[a-f0-9]{4,64})?"
 
 
 @skip_windows_colors
@@ -304,9 +305,19 @@ def test_build_time_honors_source_date_epoch(monkeypatch):
 
 
 @pytest.mark.parametrize("cmd_decorator", command_decorators(no_groups=True))
-def test_context_meta(invoke, cmd_decorator, assert_output_regex):
+def test_context_meta(invoke, cmd_decorator, git_repository, assert_output_regex):
+    """Every field reaches `ctx.meta`, the hashes of either object format included.
+
+    The Git fields come from `git_repository`, not from the checkout running the
+    tests.
+    """
+    (git_repository / "harvest.txt").write_text("papaya\n", encoding="UTF-8")
+    git = ("git", "-C", str(git_repository))
+    subprocess.run((*git, "add", "harvest.txt"), check=True)
+    subprocess.run((*git, "commit", "--quiet", "--message", "Pick"), check=True)
+
     @cmd_decorator
-    @version_option  # type: ignore[arg-type]
+    @version_option(fields={"git_repo_path": git_repository})
     @pass_context
     def version_metadata(ctx):
         for field in VersionOption.template_fields:
@@ -330,8 +341,8 @@ def test_context_meta(invoke, cmd_decorator, assert_output_regex):
             r"version = \S+\n"
             r"git_repo_path = .+\n"
             r"git_branch = .+\n"
-            r"git_long_hash = (?:[a-f0-9]{40}|None)\n"
-            r"git_short_hash = (?:[a-f0-9]{4,40}|None)\n"
+            r"git_long_hash = (?:[a-f0-9]{40}|[a-f0-9]{64}|None)\n"
+            r"git_short_hash = (?:[a-f0-9]{4,64}|None)\n"
             r"git_date = (?:\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [+-]\d{4}|None)\n"
             r"git_tag = \S+\n"
             r"git_tag_sha = None\n"
@@ -1156,7 +1167,7 @@ def test_dev_version_appends_git_hash(invoke, cmd_decorator):
     result = invoke(dev_cli, "--version", color=False)
     ver = strip_ansi(result.output).split("version ")[-1].strip()
     # Either plain dev version (no git) or with +hash suffix.
-    assert re.fullmatch(r"1\.0\.0\.dev1(\+[a-f0-9]{4,40})?", ver)
+    assert re.fullmatch(r"1\.0\.0\.dev1(\+[a-f0-9]{4,64})?", ver)
     assert result.exit_code == 0
 
 
