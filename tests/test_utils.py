@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pytest
 
+import click_extra
 from click_extra._utils import (
     BOOLEAN_STATES,
     GENERATOR_TAG,
@@ -159,6 +160,22 @@ def test_deep_merge_leaves_both_arguments_alone():
     merged["a"]["d"] = 3
     assert base == {"a": {"b": 1}}
     assert overlay == {"a": {"c": 2}}
+
+
+def test_deep_merge_shares_each_value_it_takes_whole():
+    """The result holds the values it takes whole, not copies of them."""
+    base = {"basket": ["plum"], "fruit": {"apple": 1}}
+    overlay = {"crate": {"leek": 2}, "fruit": {"pear": 3}}
+    merged = deep_merge(base, overlay)
+    assert merged["basket"] is base["basket"]
+    assert merged["crate"] is overlay["crate"]
+    assert merged["fruit"] is not base["fruit"]
+
+
+def test_deep_merge_is_public_at_the_package_root():
+    """The package root serves the helper, and declares it in `__all__`."""
+    assert click_extra.deep_merge is deep_merge
+    assert "deep_merge" in click_extra.__all__
 
 
 SET_NESTED_PATHS: tuple[tuple[tuple[str, ...], object], ...] = (

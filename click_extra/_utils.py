@@ -249,13 +249,16 @@ def walk_up(start: Path) -> Iterator[Path]:
     yield from start.parents
 
 
+# Public API: the package root exports it as click_extra.deep_merge.
 def deep_merge(base: Mapping[str, Any], overlay: Mapping[str, Any]) -> dict[str, Any]:
     """Return `base` updated with `overlay`, nested dictionaries merged key by key.
 
     A key both carry resolves to the value of `overlay`, unless the two values
     are dictionaries, which merge the same way. A list, like any other value,
     comes whole from `overlay`: a layer setting one replaces the layer below.
-    Neither argument is modified.
+    Neither argument is modified, but the result shares with them each value it
+    takes whole, a nested dictionary included: run {func}`copy.deepcopy` on the
+    result before you change it in place.
     """
     merged = dict(base)
     for key, value in overlay.items():

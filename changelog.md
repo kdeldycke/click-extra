@@ -6,6 +6,9 @@
 > This version is **not released yet** and is under active development.
 
 - Add the `git_repository` and `git_object_format` pytest fixtures, which run a test in a SHA-1 and in a SHA-256 Git repository.
+- Add an `input` argument to `run_cli()`, which writes its text to the standard input of the child.
+- Add a `secrets` argument to `run_cli()` and `format_cli_prompt()`, which show each secret as `SECRET_MASK` (`***`) in the prompt line and the logged output.
+- Make `deep_merge()` public at the package root: it merges two mappings, and the dictionaries nested in them key by key.
 - Name the machine's architecture on the version screen and in bug reports when the interpreter's differs, under `extra-platforms` `15.0.0`.
 - Fix MyST docstrings converting a link or a footnote reference inside inline code, and keeping the backticks of a double-backtick link label.
 - Fix the `__init__` docstrings of `Command`, `Spinner`, `OperationTrail`, `EnumChoice` and `NoConfigOption` failing the nitpicky docs build of a project that subclasses them.

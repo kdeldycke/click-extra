@@ -32,6 +32,7 @@ serialization and disclosure atoms both altitudes (and
 
 from __future__ import annotations
 
+import errno
 import logging
 import os
 import shlex
@@ -274,6 +275,14 @@ INDENT = " " * len(PROMPT)
 line of its command."""
 
 
+SECRET_MASK: Final = "***"
+"""What a log shows in place of a secret, the same mask GitHub Actions prints.
+
+{func}`run_cli` and {func}`format_cli_prompt` write it in place of each string
+their `secrets` argument names.
+"""
+
+
 def args_cleanup(*args: TArg | TNestedArgs) -> tuple[str, ...]:
     """Flatten recursive iterables, remove all `None`, and cast each element to
     strings.
@@ -304,11 +313,63 @@ def highlight_bin_name(program: str, theme: HelpTheme | None = None) -> str:
     return program[:split_at] + active_theme.invoked_command(program[split_at:])
 
 
+def _secret_fragments(secrets: Iterable[str]) -> tuple[str, ...]:
+    """List the strings to mask for `secrets`: each secret, and each of its lines.
+
+    {func}`run_cli` logs the output of its child one line at a time, so no record
+    holds a secret that spans several lines. Each line of such a secret is masked
+    on its own, without the whitespace around it, which also covers a secret read
+    from a file with its final newline. An empty string masks nothing and is
+    dropped.
+    """
+    fragments: set[str] = set()
+    for secret in secrets:
+        fragments.add(secret)
+        fragments.update(line.strip() for line in secret.splitlines())
+    fragments.discard("")
+    return tuple(sorted(fragments))
+
+
+def _mask_secrets(text: str, fragments: Iterable[str]) -> str:
+    """Replace each part of `text` that `fragments` cover with {data}`SECRET_MASK`.
+
+    Every occurrence of every fragment counts, and occurrences that overlap or
+    touch merge into one masked part. So a secret that contains another is masked
+    whole, and two secrets that share characters leave no part of either visible.
+
+    :param fragments: the strings to mask, as {func}`_secret_fragments` lists them.
+        An empty one would match between every two characters.
+    """
+    spans = []
+    for fragment in fragments:
+        start = text.find(fragment)
+        while start >= 0:
+            spans.append((start, start + len(fragment)))
+            start = text.find(fragment, start + 1)
+    if not spans:
+        return text
+    spans.sort()
+    pieces: list[str] = []
+    kept_from = 0
+    masked_start, masked_end = spans[0]
+    for start, end in spans[1:]:
+        if start <= masked_end:
+            masked_end = max(masked_end, end)
+            continue
+        pieces += (text[kept_from:masked_start], SECRET_MASK)
+        kept_from = masked_end
+        masked_start, masked_end = start, end
+    pieces += (text[kept_from:masked_start], SECRET_MASK, text[masked_end:])
+    return "".join(pieces)
+
+
 def format_cli_prompt(
     cmd_args: Iterable[str],
     extra_env: TEnvVars | None = None,
     theme: HelpTheme | None = None,
     prompt: str | None = None,
+    *,
+    secrets: Iterable[str] = (),
 ) -> str:
     r"""Render the shell prompt simulating a CLI invocation, for logs and dry-runs.
 
@@ -331,8 +392,14 @@ def format_cli_prompt(
     one carrying a space or a metacharacter reads back as the single token it
     was: a `-c` script keeps the quotes that made it one argument, instead of
     spilling into the line as several. Quote nothing before calling this, or the
-    quotes are themselves quoted. Styling reads the raw argument, since a quoted
-    `--name=John Doe` no longer opens on a dash.
+    quotes are themselves quoted. Styling reads the unquoted argument, since a
+    quoted `--name=John Doe` no longer opens on a dash.
+
+    Each string of `secrets` shows as {data}`~click_extra.execution.SECRET_MASK`
+    wherever an argument, the program included, or an environment value holds it.
+    The mask replaces the secret before the quoting, so a secret holding a quote
+    is hidden too, and the mask is quoted like any other text: `--pin=1234`
+    reads `'--pin=***'`. Secrets that overlap merge into one mask.
 
     A variable mapped to `None` is one {func}`~click_extra.envvar.env_copy`
     removes from the child's environment, and no assignment can say that: the
@@ -358,9 +425,12 @@ def format_cli_prompt(
         pictured is not the one running. A capture mimicking a Windows terminal
         passes `PS C:\>`; `None` keeps {data}`~click_extra.execution.PROMPT`,
         which is this platform's.
+    :param secrets: strings to hide from the line, like a password that an
+        argument or an environment value carries. An empty string hides nothing.
     :return: the styled prompt line.
     """
     active_theme = get_current_theme() if theme is None else theme
+    fragments = _secret_fragments(secrets)
     extra_env_string = ""
     if extra_env:
         unset = "".join(
@@ -368,14 +438,17 @@ def format_cli_prompt(
             for name, value in extra_env.items()
             if value is None
         )
-        extra_env_string = (f"env {unset}" if unset else "") + "".join(
-            f"{active_theme.envvar(name)}"
-            f"={active_theme.default(shlex.quote(str(value)))} "
+        assignments = (
+            (name, shlex.quote(_mask_secrets(str(value), fragments)))
             for name, value in extra_env.items()
             if value is not None
         )
+        extra_env_string = (f"env {unset}" if unset else "") + "".join(
+            f"{active_theme.envvar(name)}={active_theme.default(value)} "
+            for name, value in assignments
+        )
 
-    cmd_parts = tuple(cmd_args)
+    cmd_parts = tuple(_mask_secrets(part, fragments) for part in cmd_args)
     styled_parts = []
     if cmd_parts:
         styled_parts.append(highlight_bin_name(cmd_parts[0], active_theme))
@@ -962,14 +1035,15 @@ def install_interrupt_handler(ctx: click.Context) -> None:
 
 
 _KILL_DRAIN_GRACE: Final = 3.0
-"""Seconds {func}`run_cli` waits for its stream readers after killing the child.
+"""Seconds {func}`run_cli` waits for its pipe threads after killing the child.
 
 Once the child is killed its pipes normally hit `EOF` at once, so the readers
-finish within milliseconds. The exception is an orphaned grandchild holding an
-inherited pipe handle open: the grace period bounds the wait instead of blocking
-forever, and the daemon reader threads are then abandoned with whatever output
-they collected. A killed child normally leaves no such orphan behind, since
-its descendants are killed with it, so its drain completes promptly.
+finish within milliseconds, and the writer of its `input` stops on the broken
+pipe. The exception is an orphaned grandchild holding an inherited pipe handle
+open: the grace period bounds the wait instead of blocking forever, and the
+daemon threads are then abandoned, the readers with whatever output they
+collected. A killed child normally leaves no such orphan behind, since its
+descendants are killed with it, so its drain completes promptly.
 """
 
 
@@ -1002,14 +1076,17 @@ def _pump_stream(
     log: logging.Logger,
     level: int,
     label: str | None,
+    fragments: tuple[str, ...] = (),
 ) -> None:
     """Reader-thread body: accumulate `pipe`'s lines and forward each to `log`.
 
     Each line is appended raw to `sink` (so the caller reassembles the exact
     capture `communicate()` would have produced), then echoed to the logger
-    stripped of ANSI codes and trailing whitespace. Blank lines are accumulated
-    but not logged. The loop ends at `EOF`, when every writer of the pipe has
-    closed it.
+    stripped of ANSI codes and trailing whitespace, with each of the secret
+    `fragments` masked (see {func}`_mask_secrets`). The mask goes in before the
+    trailing whitespace goes, so a secret ending on a space is masked whole.
+    Blank lines are accumulated but not logged. The loop ends at `EOF`, when
+    every writer of the pipe has closed it.
 
     `label` rides each record as its `label` attribute, which
     {class}`click_extra.logging.Formatter` renders glued to the level name
@@ -1018,9 +1095,46 @@ def _pump_stream(
     extra = {"label": label} if label else None
     for line in pipe:
         sink.append(line)
-        text = strip_ansi(line).rstrip()
+        text = _mask_secrets(strip_ansi(line), fragments).rstrip()
         if text:
             log.log(level, text, extra=extra)
+
+
+def _is_closed_pipe(error: OSError) -> bool:
+    """Whether `error` says that nothing reads the pipe a write went to anymore.
+
+    POSIX reports it as {exc}`BrokenPipeError`. Windows raises an {exc}`OSError`
+    with `EINVAL` when the reader exited or closed its end, which
+    {meth}`subprocess.Popen.communicate` ignores the same way.
+    """
+    return isinstance(error, BrokenPipeError) or error.errno == errno.EINVAL
+
+
+def _feed_stdin(pipe: IO[str], text: str) -> None:
+    """Writer-thread body: write `text` to the `stdin` of a child, then close it.
+
+    The thread calling {func}`run_cli` keeps waiting on the child meanwhile. A
+    child that never reads blocks this write once the pipe buffer is full, but not
+    the wait that enforces the `timeout` and handles Ctrl+C. Closing the pipe tells
+    the child that its input ended, which a child like `cat` waits for to exit.
+
+    A child that exits, or closes its `stdin`, before it reads all of `text`
+    breaks the pipe: the rest of `text` is dropped, as
+    {meth}`subprocess.Popen.communicate` drops it. Any other error is raised.
+    """
+    try:
+        pipe.write(text)
+    except OSError as error:
+        if not _is_closed_pipe(error):
+            raise
+    finally:
+        try:
+            # Flushes what the write left in the buffer, which a broken pipe
+            # refuses the same way.
+            pipe.close()
+        except OSError as error:
+            if not _is_closed_pipe(error):
+                raise
 
 
 def _wait_process(process: subprocess.Popen[str], deadline: float | None) -> None:
@@ -1183,31 +1297,36 @@ def _stop_timed_out_process(process: subprocess.Popen[Any], *, leader: bool) -> 
     process.wait()
 
 
-def _drain_readers(readers: Iterable[threading.Thread], deadline: float | None) -> bool:
-    """Join the reader threads, by the {func}`time.monotonic` `deadline`.
+def _join_pipe_threads(
+    threads: Iterable[threading.Thread], deadline: float | None
+) -> bool:
+    """Join the pipe threads of a child, by the {func}`time.monotonic` `deadline`.
 
-    Returns `True` when every reader finished, `False` when the deadline
+    These are the readers of its output, and the writer of its input when it has
+    one. Returns `True` when every thread finished, `False` when the deadline
     passed with at least one still alive (an orphaned grandchild keeping a pipe
     open). `None` waits forever, like {meth}`subprocess.Popen.communicate`
     without a timeout. Each join waits in slices of {data}`_JOIN_POLL` seconds,
     like {func}`_wait_process`.
     """
-    for reader in readers:
-        while reader.is_alive():
+    for thread in threads:
+        while thread.is_alive():
             wait = _poll_slice(deadline)
             if not wait:
                 return False
-            reader.join(wait)
+            thread.join(wait)
     return True
 
 
 def run_cli(
     args: TArg | TNestedArgs,
     *,
+    input: str | None = None,
     extra_env: TEnvVars | None = None,
     cwd: Path | str | None = None,
     timeout: float | None = None,
     label: str | None = None,
+    secrets: Iterable[str] = (),
     merge_stderr: bool = False,
     errors: str = "replace",
     windows_creation_flags: int = 0,
@@ -1237,7 +1356,7 @@ def run_cli(
     - returns a {class}`subprocess.CompletedProcess` with the full captured
       `stdout` and `stderr` decoded as UTF-8;
     - raises {exc}`subprocess.TimeoutExpired` (with the partial capture attached)
-      when the child, or the draining of its output, outlives `timeout`. The
+      when the child, or the draining of its pipes, outlives `timeout`. The
       child is stopped first, and so is every descendant it left behind: on
       POSIX with `SIGTERM`, then `SIGKILL` once a grace period runs out (see
       {func}`_stop_timed_out_process`), sent to the process group and every
@@ -1247,8 +1366,8 @@ def run_cli(
     - a {exc}`KeyboardInterrupt` mid-run kills the child (with the same tree,
       group or per-PID scope), then propagates.
 
-    The child reads from {data}`subprocess.DEVNULL` so it can never block on
-    `stdin`, and never opens a console window on Windows.
+    Without `input`, the child reads from {data}`subprocess.DEVNULL`, so it can
+    never block on `stdin`. It never opens a console window on Windows.
 
     ```{note}
     The pipes are opened in universal-newlines text mode, so a bare `\r`
@@ -1261,6 +1380,16 @@ def run_cli(
     :param args: the command line. Nested iterables are flattened, `None`
         values dropped, and every element ({class}`~pathlib.Path`, versions, ...)
         cast to a string; see {func}`args_cleanup`.
+    :param input: text to write to the `stdin` of the child, like the parameter
+        of {func}`subprocess.run`, encoded as UTF-8 with the `errors` handler. A
+        thread of its own writes it, then closes the pipe, so the child reads the
+        end of its input after the text. The calling thread keeps waiting on the
+        child meanwhile: the `timeout` and Ctrl+C still stop a child that never
+        reads its input, however long the text is. A child that exits before it
+        reads all of it leaves the rest unread, which is no error. The call
+        returns once the text is written or refused, as
+        {meth}`subprocess.Popen.communicate` does. The text is never logged, since
+        it can hold a script or a secret: a `DEBUG` line gives its length.
     :param extra_env: environment variables forced over the inherited environment
         for this call (see {func}`~click_extra.envvar.env_copy`). They are part of
         the disclosed prompt line, since reproducing the call requires them.
@@ -1278,6 +1407,16 @@ def run_cli(
         `record.label` itself. Applied to the prompt line and to every output
         line, so an interleaved log attributes each command as well as what it
         printed.
+    :param secrets: strings to hide from the logs, like a password or a key.
+        Each shows as {data}`~click_extra.execution.SECRET_MASK` in every record
+        this call logs: in the arguments and `extra_env` values of the prompt
+        line, as {func}`format_cli_prompt` hides them, and in each output line. A
+        secret that spans several lines is also hidden line by line, since the
+        output is logged one line at a time. The returned
+        {class}`subprocess.CompletedProcess` and a raised
+        {exc}`subprocess.TimeoutExpired` keep the raw text, which callers parse:
+        their command line and output still hold each secret, so do not log them
+        as they are.
     :param merge_stderr: route the child's `stderr` into `stdout` so the OS
         interleaves both in write order. The result's `stderr` is then `None`,
         like a {func}`subprocess.run` call with `stderr=STDOUT`.
@@ -1329,10 +1468,12 @@ def run_cli(
         log = logging.getLogger()
     clean_args = args_cleanup(args)
     assert clean_args, "No CLI to run."
+    # Listed once, then read by every log record of this call.
+    fragments = _secret_fragments(secrets)
 
     log.log(
         command_level,
-        format_cli_prompt(clean_args, extra_env),
+        format_cli_prompt(clean_args, extra_env, secrets=fragments),
         extra={"label": label} if label else None,
     )
 
@@ -1351,8 +1492,8 @@ def run_cli(
     start_new_session = start_new_session and not is_windows()
     process = subprocess.Popen(
         clean_args,
-        # Prevents the child from blocking on stdin reads.
-        stdin=subprocess.DEVNULL,
+        # Without input, prevents the child from blocking on stdin reads.
+        stdin=subprocess.DEVNULL if input is None else subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT if merge_stderr else subprocess.PIPE,
         encoding="UTF-8",
@@ -1364,7 +1505,8 @@ def run_cli(
         startupinfo=startupinfo,
         start_new_session=start_new_session,
     )
-    log.debug(f"Spawned PID {process.pid}: {highlight_bin_name(clean_args[0])}.")
+    program = highlight_bin_name(_mask_secrets(clean_args[0], fragments))
+    log.debug(f"Spawned PID {process.pid}: {program}.")
 
     # Track the live child so the main thread's SIGINT handler can terminate it on
     # Ctrl+C (see terminate_live_processes): a worker thread never receives the
@@ -1373,22 +1515,30 @@ def run_cli(
     _track(process, leader=start_new_session)
 
     # One reader thread per captured pipe streams the output live while the
-    # calling thread blocks in wait(). Daemon threads, so an abandoned reader (an
-    # orphaned grandchild holding the pipe open past the kill grace) never blocks
-    # interpreter shutdown.
+    # calling thread blocks in wait(), and a writer thread feeds the input. Daemon
+    # threads, so an abandoned one (an orphaned grandchild holding a pipe open
+    # past the kill grace) never blocks interpreter shutdown.
     out_lines: list[str] = []
     err_lines: list[str] = []
-    readers = []
+    pipe_threads = []
     for pipe, sink in ((process.stdout, out_lines), (process.stderr, err_lines)):
         if pipe is None:
             continue
         reader = threading.Thread(
             target=_pump_stream,
-            args=(pipe, sink, log, output_level, label),
+            args=(pipe, sink, log, output_level, label, fragments),
             daemon=True,
         )
         reader.start()
-        readers.append(reader)
+        pipe_threads.append(reader)
+    if input is not None:
+        # The length alone: the text can hold a script or a secret.
+        log.debug(f"Writing {len(input)} chars to the stdin of PID {process.pid}.")
+        writer = threading.Thread(
+            target=_feed_stdin, args=(process.stdin, input), daemon=True
+        )
+        writer.start()
+        pipe_threads.append(writer)
 
     def timeout_expired() -> subprocess.TimeoutExpired:
         """Build the exception with the partial capture attached, as run() does."""
@@ -1409,25 +1559,26 @@ def run_cli(
         except subprocess.TimeoutExpired:
             log.debug(f"PID {process.pid} timed out; asking it to stop.")
             _stop_timed_out_process(process, leader=start_new_session)
-            _drain_readers(readers, time.monotonic() + _KILL_DRAIN_GRACE)
+            _join_pipe_threads(pipe_threads, time.monotonic() + _KILL_DRAIN_GRACE)
             log.debug(f"PID {process.pid} stopped; exit {process.returncode}.")
             raise timeout_expired() from None
         except KeyboardInterrupt:
             # Killed at once, with its descendants: see _kill_process().
             log.debug(f"PID {process.pid} interrupted; sending kill.")
             _kill_process(process, leader=start_new_session)
-            _drain_readers(readers, time.monotonic() + _KILL_DRAIN_GRACE)
+            _join_pipe_threads(pipe_threads, time.monotonic() + _KILL_DRAIN_GRACE)
             raise
     finally:
         # The child is no longer live: drop it so a later Ctrl+C does not try to
         # signal an already-reaped process.
         _untrack(process)
 
-    # The child exited: drain the readers within what remains of the deadline. A
+    # The child exited: drain its pipes within what remains of the deadline. A
     # reader can outlive the child when a grandchild inherited the pipe and keeps
-    # writing; communicate() times out on that same shape, so mirror it.
-    if not _drain_readers(readers, deadline):
-        log.debug(f"PID {process.pid} exited but its output drain timed out.")
+    # writing, and the writer when a grandchild inherited the input and does not
+    # read it; communicate() times out on that same shape, so mirror it.
+    if not _join_pipe_threads(pipe_threads, deadline):
+        log.debug(f"PID {process.pid} exited but the drain of its pipes timed out.")
         raise timeout_expired() from None
 
     stdout = "".join(out_lines)

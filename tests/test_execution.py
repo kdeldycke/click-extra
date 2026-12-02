@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import _thread
 import ast
+import hashlib
 import logging
 import os
 import re
@@ -40,6 +41,7 @@ from extra_platforms.pytest import skip_windows
 
 from click_extra import (
     BUILTIN_THEMES,
+    SECRET_MASK,
     command,
     context,
     echo,
@@ -1057,6 +1059,108 @@ def test_run_cli_streams_output_at_debug_with_label(caplog):
     assert all(r.levelno == logging.DEBUG for r in labeled if r not in prompts)
 
 
+@pytest.mark.parametrize("lines", (1, 200_000), ids=("one-line", "beyond-a-buffer"))
+def test_run_cli_writes_input_to_the_child(lines):
+    """The child reads the whole `input`, then the end of it.
+
+    A text longer than a pipe buffer is written while the child reads it, so
+    neither side waits on the other. The child reads until the end of its input,
+    so it exits only once the pipe is closed: the timeout fails the test
+    otherwise.
+    """
+    text = "cherry\n" * lines
+    code = (
+        "import hashlib, sys; "
+        "print(hashlib.sha256(sys.stdin.read().encode()).hexdigest())"
+    )
+    result = run_cli((sys.executable, "-c", code), input=text, timeout=60)
+    assert result.returncode == 0
+    assert result.stdout == hashlib.sha256(text.encode("UTF-8")).hexdigest() + "\n"
+
+
+def test_run_cli_logs_the_length_of_its_input_but_never_the_text(caplog):
+    """The input can hold a script or a secret: a record gives its length alone."""
+    text = "Preheat the oven to 220 degrees.\n"
+    with caplog.at_level(logging.DEBUG):
+        run_cli(
+            (sys.executable, "-c", "import sys; sys.stdin.read()"),
+            input=text,
+            timeout=60,
+        )
+    messages = [strip_ansi(record.getMessage()) for record in caplog.records]
+    assert not [message for message in messages if "Preheat" in message]
+    assert [message for message in messages if f" {len(text)} chars " in message]
+
+
+def test_run_cli_drops_the_input_a_child_exits_before_reading(monkeypatch):
+    """A child exiting before it reads its input breaks the pipe, which is no error.
+
+    The rest of the text is dropped, as `communicate()` drops it. The writer
+    thread is joined before the call returns, so an error it raised would have
+    reached the hook by then.
+    """
+    failures: list[threading.ExceptHookArgs] = []
+    monkeypatch.setattr(threading, "excepthook", failures.append)
+    result = run_cli(
+        (sys.executable, "-c", "print('done')"),
+        input="kiwi\n" * (1 << 20),
+        timeout=60,
+    )
+    assert result.returncode == 0
+    assert result.stdout == "done\n"
+    assert not failures
+
+
+def test_run_cli_masks_secrets_in_every_record(caplog):
+    """No record holds a secret, from an argument, an environment value or the
+    output.
+
+    The result keeps the raw text, which a caller parses.
+    """
+    code = (
+        "import os, sys; "
+        "print('Locker opened with', sys.argv[1]); "
+        "print(os.environ['LOCKER_PASSPHRASE'], file=sys.stderr)"
+    )
+    with caplog.at_level(logging.DEBUG):
+        result = run_cli(
+            (sys.executable, "-c", code, "--passphrase=rhubarb-crumble"),
+            extra_env={"LOCKER_PASSPHRASE": "rhubarb-crumble"},
+            secrets=("rhubarb-crumble",),
+        )
+    messages = [strip_ansi(record.getMessage()) for record in caplog.records]
+    assert not [message for message in messages if "rhubarb" in message]
+    prompt = next(message for message in messages if message.startswith(PROMPT))
+    assert f"LOCKER_PASSPHRASE={shlex.quote(SECRET_MASK)} " in prompt
+    assert prompt.endswith(" " + shlex.quote(f"--passphrase={SECRET_MASK}"))
+    assert f"Locker opened with --passphrase={SECRET_MASK}" in messages
+    assert SECRET_MASK in messages
+    assert result.args[-1] == "--passphrase=rhubarb-crumble"
+    assert result.stdout == "Locker opened with --passphrase=rhubarb-crumble\n"
+    assert result.stderr == "rhubarb-crumble\n"
+
+
+def test_run_cli_masks_each_line_of_a_secret_spanning_several(caplog):
+    """The output is logged one line at a time, so each line of a secret that
+    spans several lines is masked on its own."""
+    recipe = "two eggs\none cup of sugar"
+    with caplog.at_level(logging.DEBUG):
+        result = run_cli(
+            (sys.executable, "-c", "import os; print(os.environ['RECIPE'])"),
+            extra_env={"RECIPE": recipe},
+            secrets=(recipe,),
+        )
+    messages = [strip_ansi(record.getMessage()) for record in caplog.records]
+    assert not [
+        message
+        for message in messages
+        for line in recipe.splitlines()
+        if line in message
+    ]
+    assert messages.count(SECRET_MASK) == 2
+    assert result.stdout == recipe + "\n"
+
+
 def test_highlight_bin_name():
     """Only the binary's own name is styled; its directory stays plain, whichever
     separator convention the path uses."""
@@ -1174,6 +1278,77 @@ def test_format_cli_prompt_honors_an_explicit_theme():
     assert format_cli_prompt(("mas",)) != prompt
 
 
+@pytest.mark.parametrize(
+    ("argv", "extra_env", "secrets", "expected"),
+    (
+        pytest.param(
+            ("unlock", "--pin=1234"),
+            None,
+            ("1234",),
+            "unlock '--pin=***'",
+            id="argument",
+        ),
+        pytest.param(
+            ("bake",),
+            {"OVEN_PIN": "1234"},
+            ("1234",),
+            "OVEN_PIN='***' bake",
+            id="environment-value",
+        ),
+        pytest.param(
+            ("/opt/1234/bin/bake",),
+            None,
+            ("1234",),
+            "/opt/***/bin/bake",
+            id="program",
+        ),
+        pytest.param(
+            ("say", "it's ready"),
+            None,
+            ("it's",),
+            "say '*** ready'",
+            id="secret-holding-a-quote",
+        ),
+        pytest.param(
+            ("eat", "pineapple"),
+            None,
+            ("apple", "pineapple"),
+            "eat '***'",
+            id="secret-inside-a-secret",
+        ),
+        pytest.param(
+            ("eat", "pineapplesauce"),
+            None,
+            ("pineapple", "applesauce"),
+            "eat '***'",
+            id="overlapping-secrets",
+        ),
+        pytest.param(
+            ("eat", "plum"),
+            None,
+            ("plum\n",),
+            "eat '***'",
+            id="secret-ending-on-a-newline",
+        ),
+        pytest.param(
+            ("eat", "plum", "pie"),
+            {"DESSERT": "tart"},
+            ("",),
+            "DESSERT=tart eat plum pie",
+            id="empty-secret",
+        ),
+    ),
+)
+def test_format_cli_prompt_masks_secrets(argv, extra_env, secrets, expected):
+    """Each secret shows as the mask, wherever the line holds it.
+
+    The mask replaces the secret before the quoting, which would otherwise split
+    a secret holding a quote. A secret inside or across another is masked whole.
+    """
+    drawn = strip_ansi(format_cli_prompt(argv, extra_env, secrets=secrets))
+    assert drawn == PROMPT + expected
+
+
 def test_run_cli_merged_streams():
     """merge_stderr interleaves stderr into stdout and nulls the stderr field."""
     code = dedent("""\
@@ -1200,6 +1375,19 @@ def test_run_cli_timeout_kills_child_and_attaches_partial_output():
     # The child was killed at the deadline, not waited out.
     assert monotonic() - start < 15
     assert "partial" in (excinfo.value.output or "")
+    assert not _LIVE_PROCESSES
+
+
+def test_run_cli_timeout_stops_a_child_that_never_reads_its_input():
+    """A child that never reads its input stops at the timeout, whatever the size
+    of the text: a thread of its own writes it, not the one waiting on the child.
+    """
+    code = "print('ready', flush=True); import time; time.sleep(30)"
+    start = monotonic()
+    with pytest.raises(subprocess.TimeoutExpired) as excinfo:
+        run_cli((sys.executable, "-c", code), input="melon\n" * (1 << 20), timeout=2)
+    assert monotonic() - start < 15
+    assert "ready" in (excinfo.value.output or "")
     assert not _LIVE_PROCESSES
 
 

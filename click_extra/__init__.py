@@ -146,6 +146,7 @@ from . import (
     carapace as carapace,
     context,
 )
+from ._utils import deep_merge
 from .accessibility import AccessibleOption, clear, echo_via_pager
 from .ansi import open_ansi, strip_ansi
 from .carapace import get_cache_dir, xdg_dir
@@ -261,6 +262,7 @@ from .decorators import (  # type: ignore[no-redef]
 from .envvar import env_copy, machine_envvars_apply
 from .execution import (
     INDENT,
+    SECRET_MASK,
     TimerOption,
     ZeroExitOption,
     args_cleanup,
@@ -404,6 +406,7 @@ __all__ = [
     "NO_CONFIG",
     "OK_GLYPH",
     "PREPEND_SUBCOMMANDS_KEY",
+    "SECRET_MASK",
     "SERIALIZATION_FORMATS",
     "SKIP_GLYPH",
     "SPINNERS",
@@ -544,6 +547,7 @@ __all__ = [
     "culprit_function",
     "custom_version_option",
     "debug_option",
+    "deep_merge",
     "default_facts",
     "default_params",
     "describe_error",
