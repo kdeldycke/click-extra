@@ -5,6 +5,7 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
+- Add the `git_repository` and `git_object_format` pytest fixtures, which run a test in a SHA-1 and in a SHA-256 Git repository.
 - Name the machine's architecture on the version screen and in bug reports when the interpreter's differs, under `extra-platforms` `15.0.0`.
 - Fix MyST docstrings converting a link or a footnote reference inside inline code, and keeping the backticks of a double-backtick link label.
 - Fix the `__init__` docstrings of `Command`, `Spinner`, `OperationTrail`, `EnumChoice` and `NoConfigOption` failing the nitpicky docs build of a project that subclasses them.

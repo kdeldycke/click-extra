@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 from pathlib import Path
 
 import click
@@ -165,3 +166,30 @@ def test_runner_lets_a_test_ask_for_color(runner):
     assert result.exit_code == 0
     assert result.stdout != "Apricot\n"
     assert strip_ansi(result.stdout) == "Apricot\n"
+
+
+def _git(repository: Path, *args: str) -> str:
+    """Run git in *repository* and return its output, stripped."""
+    return subprocess.run(
+        ["git", "-C", str(repository), *args],
+        capture_output=True,
+        text=True,
+        encoding="UTF-8",
+        check=True,
+    ).stdout.strip()
+
+
+def test_git_repository_takes_each_object_format(git_repository, git_object_format):
+    """The repository uses the object format its run is parametrized with."""
+    assert _git(git_repository, "rev-parse", "--show-object-format") == (
+        git_object_format
+    )
+
+
+def test_git_repository_commits_without_signing(git_repository, git_object_format):
+    """A commit needs no signing key, and its hash has the length of the format."""
+    (git_repository / "harvest.txt").write_text("papaya\n", encoding="UTF-8")
+    _git(git_repository, "add", "harvest.txt")
+    _git(git_repository, "commit", "--quiet", "--message", "Record the harvest")
+    head = _git(git_repository, "rev-parse", "HEAD")
+    assert len(head) == {"sha1": 40, "sha256": 64}[git_object_format]

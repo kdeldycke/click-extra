@@ -124,6 +124,8 @@ That block runs on every documentation build: only the four lines the CLI actual
 | {py:func}`~click_extra.pytest.invoke`              | Shorthand for that runner's `invoke` method.                                                          |
 | {py:func}`~click_extra.pytest.create_config`       | A callable writing a configuration file into `tmp_path`.                                              |
 | {py:func}`~click_extra.pytest.isolated_app_dir`    | A fresh, empty directory standing in for the host configuration folder.                               |
+| {py:func}`~click_extra.pytest.git_repository`      | An empty Git repository, once in each object format.                                                  |
+| {py:func}`~click_extra.pytest.git_object_format`   | The object format of that repository, `sha1` or `sha256`.                                             |
 | {py:func}`~click_extra.pytest.assert_output_regex` | An assert-like callable comparing output to a regular expression.                                     |
 
 ### `runner` and `invoke`
@@ -190,6 +192,28 @@ import pytest
 def isolate_user_config(isolated_app_dir):
     return isolated_app_dir
 ```
+
+### `git_repository` and `git_object_format`
+
+{py:func}`~click_extra.pytest.git_repository` creates an empty Git repository under `tmp_path` and returns its path. Each test that requests it runs twice: once in a SHA-1 repository, and once in a SHA-256 one, where every commit, tree and blob hash has 64 hexadecimal characters instead of 40. {py:func}`~click_extra.pytest.git_object_format` names the format of the current run:
+
+```{code-block} python
+:caption: `test_harvest.py`
+import subprocess
+
+
+def test_head_hash(git_repository, git_object_format):
+    (git_repository / "harvest.txt").write_text("papaya\n", encoding="UTF-8")
+    git = ("git", "-C", str(git_repository))
+    subprocess.run([*git, "add", "harvest.txt"], check=True)
+    subprocess.run([*git, "commit", "--message", "Record the harvest"], check=True)
+    head = subprocess.run(
+        [*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True
+    ).stdout.strip()
+    assert len(head) == {"sha1": 40, "sha256": 64}[git_object_format]
+```
+
+The repository sets a commit author and turns off commit and tag signing, so a commit works whatever the user's Git configuration holds. A Git release that cannot create a SHA-256 repository skips that run.
 
 <a name="assert-output-regex"></a>
 
