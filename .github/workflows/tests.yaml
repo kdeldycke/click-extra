@@ -67,7 +67,7 @@ concurrency:
 # See https://repomatic.net/workflows#install-time-cooldown for the rationale.
 env:
   NPM_CONFIG_MIN_RELEASE_AGE: 7
-  UV_EXCLUDE_NEWER: "7 days"
+  UV_EXCLUDE_NEWER: "1 week"
 
 jobs:
 

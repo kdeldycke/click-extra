@@ -813,9 +813,6 @@ metrics.subjects.rich-click = "ewels/rich-click"
 metrics.subjects.typer = "fastapi/typer"
 metrics.subjects.tyro = "brentyi/tyro"
 metrics.sync = true
-# Align the sync updaters' stabilization cooldown (default 8 days) with uv's
-# 7-day `exclude-newer` window configured in [tool.uv] above.
-minimum-release-age = "7 days"
 # click-extra's own binary is the fleet's test runner: its `test-suite`
 # command embeds click_extra.test_suite, whose click.testing import chains
 # into pdb and asyncio. Pin the exclusions to the bare tkinter default so a
