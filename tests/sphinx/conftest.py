@@ -381,14 +381,16 @@ def build_serial(srcdir: Path, outdir: Path) -> str:
     return warnings.getvalue()
 
 
-def build_parallel(srcdir: Path, outdir: Path) -> None:
+def build_parallel(srcdir: Path, outdir: Path) -> str:
     """Build the HTML pages of `srcdir` with two workers, in a process of its own.
 
     Forking the test process, which runs other threads, can deadlock the
     workers. `python -m` puts the working directory first on `sys.path`, which
     makes the modules of `srcdir` importable to autodoc.
+
+    :return: the warnings of the build.
     """
-    subprocess.run(
+    return subprocess.run(
         [
             sys.executable,
             "-m",
@@ -403,4 +405,7 @@ def build_parallel(srcdir: Path, outdir: Path) -> None:
         ],
         check=True,
         cwd=srcdir,
-    )
+        capture_output=True,
+        text=True,
+        encoding="UTF-8",
+    ).stderr

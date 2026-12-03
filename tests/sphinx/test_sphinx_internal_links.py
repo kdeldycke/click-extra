@@ -21,7 +21,7 @@ import pytest
 
 from click_extra.sphinx.internal_links import DEAD_LINK_WARNING, dead_links
 
-from .conftest import build_serial
+from .conftest import build_parallel, build_serial
 
 ORCHARD_PAGES = {
     "index.html": (
@@ -63,6 +63,21 @@ def test_dead_links_finds_each_dead_target_once(tmp_path):
     ]
 
 
+def test_dead_links_reads_the_links_of_the_given_pages_only(tmp_path):
+    """A page left out is read as a target alone: its own dead link goes unreported."""
+    for name, body in {
+        "index.html": '<a href="cellar.html#pears">pears</a><a href="gone.html">gone</a>',
+        "cellar.html": '<h2 id="pears">Pears</h2><a href="attic.html">attic</a>',
+    }.items():
+        (tmp_path / name).write_text(
+            f"<html><body>{body}</body></html>", encoding="UTF-8"
+        )
+
+    assert dead_links(tmp_path, [tmp_path / "index.html"]) == [
+        ("index.html", "gone.html", "page"),
+    ]
+
+
 def write_project(srcdir, conf=""):
     """Write a project whose only page holds a raw HTML block of dead links."""
     srcdir.mkdir()
@@ -87,6 +102,48 @@ def test_build_warns_once_per_dead_link(tmp_path):
     assert warnings.count(f"[{DEAD_LINK_WARNING}]") == 2
     assert "index.html links pears.html, which leads to no page." in warnings
     assert "index.html links index.html#plums, which leads to no anchor." in warnings
+
+
+def test_build_reads_no_link_of_a_page_an_older_build_left(tmp_path):
+    """A page of an older build, whose source is gone, gets no warning."""
+    srcdir = tmp_path / "source"
+    write_project(srcdir)
+    outdir = tmp_path / "build"
+    outdir.mkdir()
+    (outdir / "cellar.html").write_text(
+        '<html><body><a href="attic.html">attic</a></body></html>', encoding="UTF-8"
+    )
+
+    warnings = build_serial(srcdir, outdir)
+
+    assert warnings.count(f"[{DEAD_LINK_WARNING}]") == 2
+    assert "cellar.html" not in warnings
+
+
+def test_parallel_build_reads_the_pages_its_workers_render(tmp_path):
+    """The workers of a parallel build render pages whose dead links still warn."""
+    srcdir = tmp_path / "source"
+    srcdir.mkdir()
+    (srcdir / "conf.py").write_text(
+        'extensions = ["click_extra.sphinx"]\n', encoding="UTF-8"
+    )
+    fruits = ("apple", "banana", "cherry", "damson")
+    (srcdir / "index.rst").write_text(
+        "Orchard\n=======\n\n.. toctree::\n\n"
+        + "".join(f"   {fruit}\n" for fruit in fruits),
+        encoding="UTF-8",
+    )
+    for fruit in fruits:
+        (srcdir / f"{fruit}.rst").write_text(
+            f"{fruit.title()}\n{'=' * len(fruit)}\n\n.. raw:: html\n\n"
+            f'   <a href="{fruit}-tree.html">tree</a>\n',
+            encoding="UTF-8",
+        )
+
+    warnings = build_parallel(srcdir, tmp_path / "build")
+
+    for fruit in fruits:
+        assert f"{fruit}.html links {fruit}-tree.html, which leads" in warnings
 
 
 @pytest.mark.parametrize("suppressed", ("click_extra", DEAD_LINK_WARNING))

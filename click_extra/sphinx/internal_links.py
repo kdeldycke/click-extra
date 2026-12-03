@@ -21,12 +21,17 @@ that names an anchor its page lost, or a link an extension builds from data,
 like the `[docs]` link of a `sphinx.ext.viewcode` page. Nothing tells when such
 a link leads to no page, or to no anchor of its page.
 
-This module reads the HTML pages once the build is over, and logs a
+This module reads the HTML pages of the build once it is over, and logs a
 {data}`DEAD_LINK_WARNING` for each `<a href>` that leads to no file, or to a
 fragment that the page it leads to does not define. A link that names a scheme
 or a host leaves the build, and a link that opens on `/` depends on where the
 site is served, so the check skips both. A page that holds the same dead link
 several times gets one warning for it. `--fail-on-warning` then fails the build.
+
+A page that an older build left in the output folder, like the page of a deleted
+document, is no page of the build: the check reads none of its links, which can
+lead to pages that went away with its source. It stays a file that a link of the
+build can lead to.
 """
 
 from __future__ import annotations
@@ -34,12 +39,17 @@ from __future__ import annotations
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+from weakref import WeakKeyDictionary
 
+from sphinx.builders.html import StandaloneHTMLBuilder
 from sphinx.util import logging
 from sphinx.util.logging import is_suppressed_warning
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from typing import Any
+
     from sphinx.application import Sphinx
 
 
@@ -53,6 +63,9 @@ Listed in `suppress_warnings`, it turns the check off. Listed in
 {data}`~click_extra.sphinx.fail_on_warnings.FAIL_ON_WARNINGS_CONFIG`, it fails a
 build on a dead link without `--fail-on-warning`.
 """
+
+_RENDERED_PAGES: WeakKeyDictionary[Sphinx, set[Path]] = WeakKeyDictionary()
+"""The output file of each page that the main process of a build rendered."""
 
 
 class _PageParser(HTMLParser):
@@ -85,23 +98,40 @@ def _parse(page: Path) -> _PageParser:
     return parser
 
 
-def dead_links(outdir: Path) -> list[tuple[str, str, str]]:
+def dead_links(
+    outdir: Path, pages: Iterable[Path] | None = None
+) -> list[tuple[str, str, str]]:
     """Return each internal link of the HTML pages under `outdir` that leads nowhere.
 
     A link to a folder leads to its `index.html`. A fragment is checked on an
     HTML target only. A link that leaves `outdir` through `..` is skipped, like
     an external one.
 
+    :param pages: the pages to read the links of, among the HTML files under
+        `outdir`. Every file under `outdir` stays a target a link can lead to.
+        `None` reads the links of every HTML file under `outdir`.
     :return: the path of the page relative to `outdir`, the `href` as the page
         writes it, and `"page"` or `"anchor"` for what it misses. One entry per
         page and `href`, sorted.
     """
     root = outdir.resolve()
-    pages = {page: _parse(page) for page in sorted(root.rglob("*.html"))}
+    if pages is None:
+        read = sorted(root.rglob("*.html"))
+    else:
+        read = sorted({
+            page.resolve()
+            for page in pages
+            if page.suffix == ".html"
+            and page.is_file()
+            and root in page.resolve().parents
+        })
+    parsed: dict[Path, _PageParser] = {}
     dead: set[tuple[str, str, str]] = set()
-    for page, parser in pages.items():
+    for page in read:
         name = page.relative_to(root).as_posix()
-        for href in parser.links:
+        if page not in parsed:
+            parsed[page] = _parse(page)
+        for href in parsed[page].links:
             parts = urlsplit(href)
             if parts.scheme or parts.netloc or href.startswith("/"):
                 continue
@@ -118,11 +148,51 @@ def dead_links(outdir: Path) -> list[tuple[str, str, str]]:
             fragment = unquote(parts.fragment)
             if not fragment or target.suffix != ".html":
                 continue
-            if target not in pages:
-                pages[target] = _parse(target)
-            if fragment not in pages[target].anchors:
+            if target not in parsed:
+                parsed[target] = _parse(target)
+            if fragment not in parsed[target].anchors:
                 dead.add((name, href, "anchor"))
     return sorted(dead)
+
+
+def record_page(
+    app: Sphinx, pagename: str, templatename: str, context: dict, doctree: Any
+) -> None:
+    """Note the output file of `pagename`, which the build renders.
+
+    Connected to `html-page-context`. The worker processes of a parallel build
+    render the pages of the documents, and what they note never reaches the main
+    process: {func}`build_pages` reads those pages from the documents instead.
+    """
+    if isinstance(app.builder, StandaloneHTMLBuilder):
+        _RENDERED_PAGES.setdefault(app, set()).add(
+            Path(app.builder.get_outfilename(pagename))
+        )
+
+
+def build_pages(app: Sphinx) -> set[Path]:
+    """Return the HTML pages of the build of `app`.
+
+    They are the page of each document of the project, each page the main
+    process rendered, like a `sphinx.ext.viewcode` page or the index, and each
+    HTML file of `html_extra_path`. A page that an older build left in the output
+    folder is none of them.
+    """
+    pages = _RENDERED_PAGES.pop(app, set())
+    if isinstance(app.builder, StandaloneHTMLBuilder):
+        pages.update(
+            Path(app.builder.get_outfilename(docname)) for docname in app.env.found_docs
+        )
+    outdir = Path(app.outdir)
+    for entry in app.config.html_extra_path:
+        source = Path(app.confdir, entry)
+        if source.is_dir():
+            pages.update(
+                outdir / page.relative_to(source) for page in source.rglob("*.html")
+            )
+        elif source.suffix == ".html":
+            pages.add(outdir / source.name)
+    return pages
 
 
 def report_dead_links(app: Sphinx, exception: Exception | None) -> None:
@@ -132,16 +202,16 @@ def report_dead_links(app: Sphinx, exception: Exception | None) -> None:
     warning has the {data}`DEAD_LINK_WARNING` type, names the page that holds
     the link, and points at the source of that page when the page has one: a
     page that an extension writes, like a `sphinx.ext.viewcode` page, has none.
-    Inert after a failed build, with a builder that writes no HTML, and when
-    `suppress_warnings` lists the type, which then also spares the reading of
-    every page.
+    The pages are the ones {func}`build_pages` returns. Inert after a failed
+    build, with a builder that writes no HTML, and when `suppress_warnings` lists
+    the type, which then also spares the reading of every page.
     """
     if exception is not None or app.builder.format != "html":
         return
     warning_type, _, subtype = DEAD_LINK_WARNING.partition(".")
     if is_suppressed_warning(warning_type, subtype, app.config.suppress_warnings):
         return
-    for page, href, missing in dead_links(Path(app.outdir)):
+    for page, href, missing in dead_links(Path(app.outdir), build_pages(app)):
         docname = page.removesuffix(".html")
         logger.warning(
             "click_extra.sphinx: %s links %s, which leads to no %s.",
@@ -162,4 +232,5 @@ def setup(app: Sphinx) -> None:
     check before {mod}`click_extra.sphinx.fail_on_warnings` counts the warnings
     of the build, at priority 900.
     """
+    app.connect("html-page-context", record_page)
     app.connect("build-finished", report_dead_links)
