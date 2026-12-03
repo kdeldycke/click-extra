@@ -49,6 +49,7 @@ from click_extra import (
     get_current_theme,
     group,
     highlight_bin_name,
+    mask_secrets,
     pass_context,
     run_cli,
     strip_ansi,
@@ -1370,6 +1371,26 @@ def test_format_cli_prompt_masks_secrets(argv, extra_env, secrets, expected):
     """
     drawn = strip_ansi(format_cli_prompt(argv, extra_env, secrets=secrets))
     assert drawn == PROMPT + expected
+
+
+@pytest.mark.parametrize(
+    ("text", "secrets", "expected"),
+    (
+        pytest.param("open pantry s3cr3t now", ("s3cr3t",), "open pantry *** now"),
+        pytest.param("pear plum pear", "pear", "*** plum ***", id="bare-string"),
+        pytest.param("figs", ("fig", "igs"), "***", id="overlapping"),
+        pytest.param(
+            "line one\nkey: alpha\nkey: beta\n",
+            ("alpha\nbeta\n",),
+            "line one\nkey: ***\nkey: ***\n",
+            id="multi-line",
+        ),
+        pytest.param("no secret here", (), "no secret here", id="none"),
+    ),
+)
+def test_mask_secrets(text, secrets, expected):
+    """A text masks the way the log of `run_cli` does."""
+    assert mask_secrets(text, secrets) == expected
 
 
 def test_run_cli_merged_streams():

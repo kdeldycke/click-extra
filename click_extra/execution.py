@@ -366,6 +366,19 @@ def _mask_secrets(text: str, fragments: Iterable[str]) -> str:
     return "".join(pieces)
 
 
+def mask_secrets(text: str, secrets: Iterable[str]) -> str:
+    """Show each string of `secrets` as {data}`SECRET_MASK` in `text`.
+
+    It masks the way {func}`run_cli` masks its log: each secret, and each line of
+    a secret that spans several lines, without the whitespace around it. Parts
+    that overlap or touch merge into one mask, and a bare string is one secret.
+
+    Use it on the output that `run_cli` returns before you show it: the
+    {class}`subprocess.CompletedProcess` keeps the raw text, secrets included.
+    """
+    return _mask_secrets(text, _secret_fragments(secrets))
+
+
 def format_cli_prompt(
     cmd_args: Iterable[str],
     extra_env: TEnvVars | None = None,

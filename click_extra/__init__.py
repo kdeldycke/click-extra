@@ -279,6 +279,7 @@ from .execution import (
     format_cli_prompt,
     highlight_bin_name,
     install_interrupt_handler,
+    mask_secrets,
     run_cli,
     terminate_live_processes,
 )
@@ -610,6 +611,7 @@ __all__ = [
     "make_pass_decorator",
     "make_schema_callable",
     "man_option",
+    "mask_secrets",
     "multicall_group",
     "new_logger",
     "no_color_option",

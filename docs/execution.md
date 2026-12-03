@@ -271,7 +271,16 @@ print(strip_ansi(line))
 ```
 
 ```{caution}
-The {class}`subprocess.CompletedProcess` that `run_cli` returns keeps the raw output, secrets included, since a caller parses it. Do not log it.
+The {class}`subprocess.CompletedProcess` that `run_cli` returns keeps the raw output, secrets included, since a caller parses it. Do not log it as it is.
+```
+
+{func}`~click_extra.execution.mask_secrets` masks a text the way the log does, like the output of a failed command before you show it:
+
+```{python:run}
+:show-source:
+from click_extra import mask_secrets
+
+print(mask_secrets("pantry opened with s3cr3t", ("s3cr3t",)))
 ```
 
 ## Interrupting a run
