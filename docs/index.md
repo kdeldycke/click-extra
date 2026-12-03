@@ -5,8 +5,9 @@ hide-toc: true
 ```{include} ../readme.md
 ```
 
-% XXX Furo doesn't support icons in toctree entries natively.
-% CSS workaround in _static/custom.css, see: https://github.com/pradyunsg/furo/discussions/921
+```{todo}
+Drop the octicon rules of `docs/_static/custom.css`, which draw the icons of the sidebar entries, once Furo can set an icon on a `toctree` entry: [pradyunsg/furo#921](https://github.com/pradyunsg/furo/discussions/921).
+```
 
 ```{toctree}
 :maxdepth: 2
