@@ -23,12 +23,11 @@ the blocks that raise: a block asserting nothing renders whatever the CLI
 printed, and a broken invocation prints a usage error into the published page
 while the build stays green. A stale option has shipped that way.
 
-So the build cannot be the only check, and this test supplies the half it
+So the build cannot be the only check, and this module supplies the half it
 misses: it reads the Markdown as text and requires each block to carry at
-least one assertion. What that assertion pins is the author's call. An exact
-`result.exit_code` is the strongest form, a containment check on
-`result.stdout` still fails when the CLI errors instead of running, and either
-one turns a silent page-level regression into a red build.
+least one assertion. A block that calls `invoke()` must also assert the exit
+code of the run, since a containment check alone can pass on a failed run,
+like a `not in` check on the empty `stdout` of a usage error.
 
 The check runs on text alone: no build, no network, no platform floor. It
 parses the fences through {func}`click_extra.markdown.blocks.fence_spans`, which
@@ -109,6 +108,57 @@ def test_run_directives_assert_their_outcome(path):
     assert not unchecked, (
         "These {} blocks assert nothing, so a broken invocation renders its "
         "usage error into the page while the build stays green:\n  {}".format(
+            RUN_DIRECTIVE,
+            "\n  ".join(unchecked),
+        )
+    )
+
+
+def calls_invoke(tree: ast.AST) -> bool:
+    """Whether a block calls the `invoke()` function that the directive provides."""
+    return any(
+        isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "invoke"
+        for node in ast.walk(tree)
+    )
+
+
+def asserts_exit_code(tree: ast.AST) -> bool:
+    """Whether an assertion of a block reads an `exit_code` attribute."""
+    return any(
+        isinstance(node, ast.Assert)
+        and any(
+            isinstance(child, ast.Attribute) and child.attr == "exit_code"
+            for child in ast.walk(node.test)
+        )
+        for node in ast.walk(tree)
+    )
+
+
+@pytest.mark.parametrize(
+    "path",
+    MARKDOWN_FILES,
+    ids=lambda path: str(path.relative_to(PROJECT_ROOT)),
+)
+def test_run_directives_assert_their_exit_code(path):
+    """Each `{click:run}` block that calls `invoke()` asserts an exit code.
+
+    A block that does not parse is left to
+    `test_run_directives_assert_their_outcome`, which reports it.
+    """
+    unchecked = []
+    for number, body in run_blocks(path):
+        try:
+            tree = ast.parse(body)
+        except SyntaxError:
+            continue
+        if calls_invoke(tree) and not asserts_exit_code(tree):
+            unchecked.append(f"{path.relative_to(PROJECT_ROOT)}:{number}")
+
+    assert not unchecked, (
+        "These {} blocks call invoke() but assert no exit code, so a failed "
+        "run can pass their other checks:\n  {}".format(
             RUN_DIRECTIVE,
             "\n  ".join(unchecked),
         )
