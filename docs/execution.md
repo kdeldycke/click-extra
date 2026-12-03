@@ -232,6 +232,48 @@ Concurrency is sized by the number of lanes (one worker per lane), and results a
 
 Lanes are read as lazily as `run_jobs` reads items: a lane is turned into a list only when it is about to be scheduled, and only a window of them is in flight. A stream of lanes never sits in memory all at once.
 
+## Running a command
+
+{func}`~click_extra.execution.run_cli` runs a command in a subprocess, like {func}`subprocess.run`. It logs the command line before the start, and each line of the output while the command runs.
+
+### Standard input
+
+The `input` argument writes its text to the standard input of the command, then closes it:
+
+```{python:run}
+:show-source:
+import sys
+
+from click_extra.execution import run_cli
+
+result = run_cli(
+    (sys.executable, "-c", "print(input().upper())"),
+    input="mango\n",
+)
+assert result.returncode == 0
+print(result.stdout, end="")
+```
+
+A text that the `errors` handler cannot encode raises {exc}`UnicodeEncodeError` before the command starts.
+
+### Secrets
+
+The `secrets` argument hides each of its strings in the logs. The logged command line and each logged output line show {data}`~click_extra.execution.SECRET_MASK` in their place. {func}`~click_extra.execution.format_cli_prompt`, which renders that command line, takes the same argument:
+
+```{python:run}
+:show-source:
+from click_extra import strip_ansi
+from click_extra.execution import format_cli_prompt
+
+line = format_cli_prompt(("pantry", "--token", "s3cr3t", "open"), secrets=("s3cr3t",))
+assert strip_ansi(line).endswith("pantry --token '***' open")
+print(strip_ansi(line))
+```
+
+```{caution}
+The {class}`subprocess.CompletedProcess` that `run_cli` returns keeps the raw output, secrets included, since a caller parses it. Do not log it.
+```
+
 ## Interrupting a run
 
 A Ctrl+C stops a parallel run at once: queued items never start, and each running lane stops after its current item. A task already running cannot be cut short, so the CLI prints `Aborted!`, then waits for the running tasks, and says what a second Ctrl+C does: `Waiting for 2 running tasks to finish. Press Ctrl+C again to quit now.`
