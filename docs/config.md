@@ -61,6 +61,7 @@ The code above is saved in a file named `my_cli.py`. It produces the following h
 ```{click:run}
 :emphasize-result-lines: 7-9
 result = invoke(my_cli, args=["--help"])
+assert result.exit_code == 0
 assert "--config LOCATION" in result.stdout
 ```
 
@@ -71,6 +72,7 @@ A bare call returns:
 ```{click:run}
 from textwrap import dedent
 result = invoke(my_cli, args=["subcommand"])
+assert result.exit_code == 0
 assert result.stdout == dedent("""\
     dummy_flag    is False
     my_list       is ()
@@ -152,6 +154,7 @@ The `--hash-header` flag is repeated once per value:
 
 ```{click:run}
 result = invoke(scanner, args=["--hash-header", "Date", "--hash-header", "From"])
+assert result.exit_code == 0
 assert "headers = ('Date', 'From')" in result.stdout
 ```
 
@@ -162,6 +165,7 @@ result = invoke(
     scanner,
     args=["--hash-header", "Date", "--hash-header", "From", "--export-config", "toml"],
 )
+assert result.exit_code == 0
 assert 'hash-headers = ["Date", "From"]' in result.stdout
 ```
 

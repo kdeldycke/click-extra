@@ -25,6 +25,7 @@ def cli(int_param1, int_param2):
 ```{click:run}
 :emphasize-result-lines: 1
 result = invoke(cli, args=["--int-param1", "3", "--params"])
+assert result.exit_code == 0
 assert "│ \x1b[33m\x1b[2mCLI_INT_PARAM1\x1b[0m          │ \x1b[32m\x1b[2m\x1b[3m10\x1b[0m " in result.stdout
 assert "│ \x1b[33m\x1b[2mCLI_INT_PARAM2\x1b[0m          │ \x1b[32m\x1b[2m\x1b[3m555\x1b[0m " in result.stdout
 ```
@@ -65,6 +66,7 @@ def cli_with_columns(int_param1, int_param2):
 ```{click:run}
 :emphasize-result-lines: 1
 result = invoke(cli_with_columns, args=["--no-color", "--columns", "id,is_flag,default,value", "--params"])
+assert result.exit_code == 0
 assert "ID" in result.stdout
 assert "Is flag" in result.stdout
 assert "Default" in result.stdout
@@ -80,6 +82,7 @@ One column is opt-in: `Help` carries each parameter's own help text, the only fr
 
 ```{click:run}
 result = invoke(cli_with_columns, args=["--no-color", "--columns", "id,spec,help", "--params"])
+assert result.exit_code == 0
 assert "Help" in result.stdout
 assert "Show all CLI parameters" in result.stdout
 ```
@@ -95,6 +98,7 @@ result = invoke(
     cli_with_columns,
     args=["--table-format", "json", "--columns", "id,spec,help,default,envvars", "--params"],
 )
+assert result.exit_code == 0
 rows = {row["ID"]: row for row in json.loads(result.stdout)}
 assert rows["cli-with-columns.int_param1"]["Default"] == 10
 assert rows["cli-with-columns.int_param1"]["Env. vars."] == [
@@ -111,6 +115,7 @@ The default table produced by `--params` can be a bit overwhelming, so you can c
 ```{click:run}
 :emphasize-result-lines: 1
 result = invoke(cli, args=["--table-format", "vertical", "--params"])
+assert result.exit_code == 0
 assert "***************************[ 1. row ]***************************\n" in result.stdout
 assert "\x1b[1mEnv. vars.\x1b[0m          | \x1b[33m\x1b[2mCLI_INT_PARAM1\x1b[0m\n" in result.stdout
 assert "\x1b[1mDefault\x1b[0m             | \x1b[32m\x1b[2m\x1b[3m10\x1b[0m\n" in result.stdout
@@ -127,6 +132,7 @@ By default, the table produced by `--params` is colorized to highlight important
 ```{click:run}
 :emphasize-result-lines: 1
 result = invoke(cli, args=["--no-color", "--params"])
+assert result.exit_code == 0
 assert "│ CLI_INT_PARAM1          │ 10 " in result.stdout
 assert "│ CLI_INT_PARAM2          │ 555 " in result.stdout
 ```

@@ -24,6 +24,7 @@ def timer():
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(timer, args=["--help"])
+assert result.exit_code == 0
 assert "--time / --no-time" in result.stdout
 ```
 
@@ -32,6 +33,7 @@ assert "--time / --no-time" in result.stdout
 import re
 
 result = invoke(timer, ["--time"])
+assert result.exit_code == 0
 assert re.fullmatch(
     r"Hello world!\n"
     r"Execution time: (?P<time>[0-9.]+) seconds.\n",
@@ -58,6 +60,7 @@ def timer_command(ctx):
 import re
 
 result = invoke(timer_command, args=["--time"])
+assert result.exit_code == 0
 assert re.fullmatch(
     r"Start timestamp: (?P<time>[0-9.]+)\n"
     r"Execution time: (?P<elapsed>[0-9.]+) seconds.\n",

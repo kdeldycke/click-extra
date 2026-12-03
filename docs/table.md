@@ -33,6 +33,7 @@ The help screen names the value `FORMAT` rather than spelling out all fifty tabl
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(table_command, args=["--help"])
+assert result.exit_code == 0
 assert "--table-format FORMAT" in result.stdout
 ```
 
@@ -44,6 +45,7 @@ So you can use the `--table-format` option to change the table format:
 from textwrap import dedent
 
 result = invoke(table_command, args=["--table-format", "fancy-outline"])
+assert result.exit_code == 0
 assert result.stdout == dedent("""\
     ╒════════╤═════════════╕
     │ Day    │ Temperature │
@@ -59,6 +61,7 @@ assert result.stdout == dedent("""\
 from textwrap import dedent
 
 result = invoke(table_command, args=["--table-format", "asciidoc"])
+assert result.exit_code == 0
 assert result.stdout == (
     '[cols="<8,<13",options="header"]\n'
     '|====\n'
@@ -195,6 +198,7 @@ Here is the translation at work: the blue `Friday` and bold red `Hot 🥵` cells
 
 ```{click:run}
 result = invoke(table_command, args=["--table-format", "unsafehtml"])
+assert result.exit_code == 0
 assert '<td><span style="color: blue">Friday</span></td>' in result.stdout
 assert '<span style="color: red; font-weight: bold">Hot 🥵</span>' in result.stdout
 assert "\x1b" not in result.stdout
@@ -204,6 +208,7 @@ While the same cells are stripped down to plain text in a format without styling
 
 ```{click:run}
 result = invoke(table_command, args=["--table-format", "github"])
+assert result.exit_code == 0
 assert "| Friday | Hot 🥵      |" in result.stdout
 assert "\x1b" not in result.stdout
 ```
@@ -684,6 +689,7 @@ def vanilla_command(ctx):
 ```{click:run}
 :emphasize-result-lines: 2
 result = invoke(vanilla_command, args=["--table-format", "fancy-outline"])
+assert result.exit_code == 0
 assert "Table format: fancy-outline" in result.stdout
 ```
 

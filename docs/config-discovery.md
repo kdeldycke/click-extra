@@ -55,6 +55,7 @@ The `--config` default is now `~/.cli/`:
 ```{click:run}
 :emphasize-result-lines: 6
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "[default: ~/.cli/]" in result.stdout
 ```
 
@@ -130,6 +131,7 @@ The default then names every pattern the running install searches for:
 import re
 from click_extra import ConfigFormat
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 fp = ",".join(dict.fromkeys(p for f in ConfigFormat if f.enabled for p in f.patterns))
 # Cloup wraps the default at a column driven by the widest option label, so
 # drop every whitespace run before looking for the pattern.
@@ -159,6 +161,7 @@ def cli():
 ```{click:run}
 :emphasize-result-lines: 7
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "~/my_special_folder/*.toml]" in result.stdout
 ```
 
@@ -258,6 +261,7 @@ Notice how the default search pattern has been restricted to only `*.json` and `
 ```{click:run}
 :emphasize-result-lines: 8
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "{*.json,*.toml}]" in result.stdout
 ```
 
@@ -279,6 +283,7 @@ def cli(int_param):
 ```{click:run}
 :emphasize-result-lines: 8
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "*.xml]" in result.stdout
 ```
 
@@ -309,6 +314,7 @@ Again, this is reflected in the help:
 ```{click:run}
 :emphasize-result-lines: 8
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "{*.toml,my_app.conf,settings*.js,*.json}]" in result.stdout
 ```
 
@@ -340,6 +346,7 @@ All formats are merged into the same pattern:
 ```{click:run}
 :emphasize-result-lines: 8
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "{*.toml,config*.js,*.js}" in result.stdout
 ```
 
@@ -413,6 +420,7 @@ def cli():
 ```{click:run}
 :emphasize-result-lines: 6
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "[default: ~/.commandrc]" in " ".join(result.stdout.split())
 ```
 

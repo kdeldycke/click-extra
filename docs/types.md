@@ -28,11 +28,13 @@ All three shapes resolve to the same `timedelta` value:
 
 ```{click:run}
 result = invoke(prune_cli, args=["--max-age", "7 days"])
+assert result.exit_code == 0
 assert result.output == "Cutoff: datetime.timedelta(days=7)\n"
 ```
 
 ```{click:run}
 result = invoke(prune_cli, args=["--max-age", "P7D"])
+assert result.exit_code == 0
 assert result.output == "Cutoff: datetime.timedelta(days=7)\n"
 ```
 
@@ -40,6 +42,7 @@ Some inputs parse to `None` instead of a `timedelta`: a zero duration, an empty 
 
 ```{click:run}
 result = invoke(prune_cli, args=["--max-age", "0"])
+assert result.exit_code == 0
 assert result.output == "Cutoff: None\n"
 ```
 
@@ -47,6 +50,7 @@ Unparsable input fails at parse time with a `BadParameter`:
 
 ```{click:run}
 result = invoke(prune_cli, args=["--max-age", "2 fortnights"])
+assert result.exit_code == 2
 assert "'2 fortnights' is not a valid duration" in result.stderr
 ```
 
@@ -54,6 +58,7 @@ Durations resolve to a fixed number of seconds, assuming a day is 24 hours: the 
 
 ```{click:run}
 result = invoke(prune_cli, args=["--max-age", "3 months"])
+assert result.exit_code == 2
 assert "calendar units (months, years) are rejected" in result.stderr
 ```
 
@@ -134,16 +139,19 @@ All Enum’s members are properly registered and recognized when using their `na
 
 ```{click:run}
 result = invoke(cli, args=["--format", "TEXT"])
+assert result.exit_code == 0
 assert result.output == "Selected format: <Format.TEXT: 'text'>\n"
 ```
 
 ```{click:run}
 result = invoke(cli, args=["--format", "HTML"])
+assert result.exit_code == 0
 assert result.output == "Selected format: <Format.HTML: 'html'>\n"
 ```
 
 ```{click:run}
 result = invoke(cli, args=["--format", "OTHER_FORMAT"])
+assert result.exit_code == 0
 assert result.output == "Selected format: <Format.OTHER_FORMAT: 'other-format'>\n"
 ```
 
@@ -152,18 +160,21 @@ However, using the `value` fails:
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--format", "text"])
+assert result.exit_code == 2
 assert "'text' is not one of 'TEXT', 'HTML', 'OTHER_FORMAT'." in result.stderr
 ```
 
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--format", "html"])
+assert result.exit_code == 2
 assert "'html' is not one of 'TEXT', 'HTML', 'OTHER_FORMAT'." in result.stderr
 ```
 
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--format", "other-format"])
+assert result.exit_code == 2
 assert "'other-format' is not one of 'TEXT', 'HTML', 'OTHER_FORMAT'." in result.stderr
 ```
 
@@ -172,6 +183,7 @@ This preference for `Enum.name` is also reflected in the help message, both for 
 ```{click:run}
 :emphasize-result-lines: 5-6
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "--format [TEXT|HTML|OTHER_FORMAT]" in result.stdout
 assert "[default: HTML]" in result.stdout
 ```
@@ -215,6 +227,7 @@ This renders into much better help messages:
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "--format [text|html|other-format]" in result.stdout
 ```
 
@@ -222,6 +235,7 @@ User inputs are now matched against the `str()` representation:
 
 ```{click:run}
 result = invoke(cli, args=["--format", "other-format"])
+assert result.exit_code == 0
 assert result.output == "Selected format: <Format.OTHER_FORMAT: 'other-format'>\n"
 ```
 
@@ -230,6 +244,7 @@ And not the `Enum.name`:
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--format", "OTHER_FORMAT"])
+assert result.exit_code == 2
 assert "'OTHER_FORMAT' is not one of 'text', 'html', 'other-format'." in result.stderr
 ```
 
@@ -277,6 +292,7 @@ def cli(format):
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--format", "oThER-forMAt"])
+assert result.exit_code == 2
 assert "'oThER-forMAt' is not one of 'text', 'html', 'other-format'." in result.stderr
 ```
 
@@ -324,6 +340,7 @@ So even though we still override the `__str__` method, user inputs are now match
 
 ```{click:run}
 result = invoke(cli, args=["--format", "OTHER_FORMAT"])
+assert result.exit_code == 0
 assert result.output == "Selected format: <Format.OTHER_FORMAT: 'other-format'>\n"
 ```
 
@@ -332,6 +349,7 @@ And not the `str()` representation:
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--format", "other-format"])
+assert result.exit_code == 2
 assert "'other-format' is not one of 'text', 'html', 'other_format'." in result.stderr
 ```
 
@@ -340,6 +358,7 @@ Still, as you can see above, the choice strings are [lower-cased, as per `EnumCh
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "--format [text|html|other_format]" in result.stdout
 ```
 
@@ -392,6 +411,7 @@ def cli(format):
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "--format [custom-text|custom-html|custom-other-format]" in result.stdout
 ```
 
@@ -428,6 +448,7 @@ def cli(format):
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "--format [plain-text|rich-html]" in result.stdout
 ```
 
@@ -435,6 +456,7 @@ Members keep round-tripping through the transformed spelling, so defaults declar
 
 ```{click:run}
 result = invoke(cli, args=["--format", "rich-html"])
+assert result.exit_code == 0
 assert result.output == "Selected format: <Format.RICH_HTML: 'rich_html'>\n"
 ```
 
@@ -483,6 +505,7 @@ This renders into much better help messages, where the default value is displaye
 ```{click:run}
 :emphasize-result-lines: 6
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "--format [text|html|other-format]" in result.stdout
 assert "[default: html]" in result.stdout
 ```
@@ -634,6 +657,7 @@ You can now see the name aliases `ongoing` and `fresh` are now featured in the h
 ```{click:run}
 :emphasize-result-lines: 6-7
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "--state [new|in_progress|completed]" in result.stdout
 assert "--state-name [new|in_progress|ongoing|completed|fresh]" in result.stdout
 assert "--state-value [new|in_progress|completed|done]" in result.stdout
@@ -643,6 +667,7 @@ And both names and values aliases are properly recognized, and normalized to the
 
 ```{click:run}
 result = invoke(cli, args=["--state", "in_progress", "--state-name", "ongoing", "--state-value", "done"])
+assert result.exit_code == 0
 assert result.output == (
     "Selected state:       <State.IN_PROGRESS: 'in_progress'>\n"
     "Selected state-name:  <State.IN_PROGRESS: 'in_progress'>\n"
@@ -688,11 +713,13 @@ def cli(strategy):
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "--strategy [select-older|discard-newest]" in result.stdout
 ```
 
 ```{click:run}
 result = invoke(cli, args=["--strategy", "discard-newest"])
+assert result.exit_code == 0
 assert result.output == "Selected strategy: <Strategy.SELECT_OLDER: 1>\n"
 ```
 
@@ -723,6 +750,7 @@ def tag_cli(tags):
 
 ```{click:run}
 result = invoke(tag_cli, args=["--tags", "alpha,gamma"])
+assert result.exit_code == 0
 assert result.output == "Selected tags: ('alpha', 'gamma')\n"
 ```
 
@@ -730,6 +758,7 @@ The metavar enumerates the accepted values inline, parallel to `click.Choice`:
 
 ```{click:run}
 result = invoke(tag_cli, args=["--help"])
+assert result.exit_code == 0
 assert "[alpha,beta,gamma]" in result.stdout
 ```
 
@@ -737,6 +766,7 @@ Unknown values fail at parse time with a `BadParameter`:
 
 ```{click:run}
 result = invoke(tag_cli, args=["--tags", "alpha,delta"])
+assert result.exit_code == 2
 assert "Unknown value(s): 'delta'" in result.stderr
 assert "Accepted: alpha, beta, gamma" in result.stderr
 ```
@@ -745,6 +775,7 @@ Tokens match the choices regardless of case, as with `EnumChoice`, and surroundi
 
 ```{click:run}
 result = invoke(tag_cli, args=["--tags", "AlPhA, BETA"])
+assert result.exit_code == 0
 # Matching ignores case, and normalizes back to the canonical case from `choices`:
 assert result.output == "Selected tags: ('alpha', 'beta')\n"
 ```

@@ -18,6 +18,7 @@ def my_cli():
 ```{click:run}
 :emphasize-result-lines: 1
 result = invoke(my_cli, args=["--verbosity", "DEBUG"])
+assert result.exit_code == 0
 assert "Set <Logger click_extra (DEBUG)> to DEBUG." in result.stderr, "missing DEBUG message"
 assert "Set <RootLogger root (DEBUG)> to DEBUG." in result.stderr, "missing DEBUG message"
 ```
@@ -27,6 +28,7 @@ Each logger's level prints as a debug message. They are set to `DEBUG` at the st
 ```{click:run}
 :emphasize-result-lines: 35-36
 result = invoke(my_cli, args=["--help"])
+assert result.exit_code == 0
 assert "--verbosity" in result.stdout, "missing --verbosity option"
 ```
 
@@ -72,17 +74,20 @@ def vanilla_command():
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(vanilla_command, args=["--help"])
+assert result.exit_code == 0
 assert "--verbosity LEVEL  Either CRITICAL, ERROR, WARNING, INFO, DEBUG." in result.stdout, "missing --verbosity option"
 ```
 
 ```{click:run}
 result = invoke(vanilla_command)
+assert result.exit_code == 0
 assert result.stdout == "It works!\n"
 assert not result.stderr
 ```
 
 ```{click:run}
 result = invoke(vanilla_command, args=["--verbosity", "INFO"])
+assert result.exit_code == 0
 assert result.stdout == "It works!\n"
 assert "We're printing stuff." in result.stderr
 ```
@@ -103,18 +108,21 @@ def verbose_command():
 
 ```{click:run}
 result = invoke(verbose_command, args=["--help"])
+assert result.exit_code == 0
 assert "-v, --verbose" in result.stdout
 assert "--verbosity" not in result.stdout
 ```
 
 ```{click:run}
 result = invoke(verbose_command)
+assert result.exit_code == 0
 assert result.stdout == "It works!\n"
 assert not result.stderr
 ```
 
 ```{click:run}
 result = invoke(verbose_command, args=["-v"])
+assert result.exit_code == 0
 assert result.stdout == "It works!\n"
 assert "We're printing stuff." in result.stderr
 ```
@@ -143,6 +151,7 @@ By default the command reports `WARNING` and above:
 
 ```{click:run}
 result = invoke(weather)
+assert result.exit_code == 0
 assert "Strong winds expected." in result.stderr
 assert "Sky is clear." not in result.stderr
 ```
@@ -151,6 +160,7 @@ A single `-q` drops the level one step to `ERROR`, hiding the warning:
 
 ```{click:run}
 result = invoke(weather, args=["-q"])
+assert result.exit_code == 0
 assert "Sensor offline." in result.stderr
 assert "Strong winds expected." not in result.stderr
 ```
@@ -159,6 +169,7 @@ Repeat it to go quieter still; `-qq` keeps only `CRITICAL`:
 
 ```{click:run}
 result = invoke(weather, args=["-qq"])
+assert result.exit_code == 0
 assert "Storm warning issued." in result.stderr
 assert "Sensor offline." not in result.stderr
 ```
@@ -167,6 +178,7 @@ Since `-v` and `-q` form a single signed counter, mixing them nets out. `-v -q` 
 
 ```{click:run}
 result = invoke(weather, args=["-v", "-q"])
+assert result.exit_code == 0
 assert "Strong winds expected." in result.stderr
 assert "Sky is clear." not in result.stderr
 ```
@@ -194,12 +206,14 @@ def kettle():
 
 ```{click:run}
 result = invoke(kettle)
+assert result.exit_code == 0
 assert "Descaling due." in result.output
 assert "Element" not in result.output
 ```
 
 ```{click:run}
 result = invoke(kettle, args=["--debug"])
+assert result.exit_code == 0
 assert "Element drawing 2.4 kW." in result.output
 ```
 
@@ -211,6 +225,7 @@ for args in (
     ["--debug", "--verbosity", "CRITICAL"],
 ):
     result = invoke(kettle, args=args)
+    assert result.exit_code == 0
     assert "Element drawing 2.4 kW." in result.output, args
 ```
 
@@ -242,6 +257,7 @@ The `--verbosity` option print by default all messages at the `WARNING` level an
 ```{click:run}
 from textwrap import dedent
 result = invoke(my_cli)
+assert result.exit_code == 0
 assert result.stderr == dedent("""\
     \x1b[31m\x1b[1mcritical\x1b[0m: Complete meltdown!
     \x1b[31merror\x1b[0m: Does not compute.
@@ -255,12 +271,14 @@ But each level can be selected with the option:
 ```{click:run}
 from textwrap import dedent
 result = invoke(my_cli, args=["--verbosity", "CRITICAL"])
+assert result.exit_code == 0
 assert result.stderr == "\x1b[31m\x1b[1mcritical\x1b[0m: Complete meltdown!\n"
 ```
 
 ```{click:run}
 from textwrap import dedent
 result = invoke(my_cli, args=["--verbosity", "ERROR"])
+assert result.exit_code == 0
 assert result.stderr == dedent("""\
     \x1b[31m\x1b[1mcritical\x1b[0m: Complete meltdown!
     \x1b[31merror\x1b[0m: Does not compute.
@@ -271,6 +289,7 @@ assert result.stderr == dedent("""\
 ```{click:run}
 from textwrap import dedent
 result = invoke(my_cli, args=["--verbosity", "WARNING"])
+assert result.exit_code == 0
 assert result.stderr == dedent("""\
     \x1b[31m\x1b[1mcritical\x1b[0m: Complete meltdown!
     \x1b[31merror\x1b[0m: Does not compute.
@@ -282,6 +301,7 @@ assert result.stderr == dedent("""\
 ```{click:run}
 from textwrap import dedent
 result = invoke(my_cli, args=["--verbosity", "INFO"])
+assert result.exit_code == 0
 assert result.stderr == dedent("""\
     \x1b[31m\x1b[1mcritical\x1b[0m: Complete meltdown!
     \x1b[31merror\x1b[0m: Does not compute.
@@ -294,6 +314,7 @@ assert result.stderr == dedent("""\
 ```{click:run}
 from textwrap import dedent
 result = invoke(my_cli, args=["--verbosity", "DEBUG"])
+assert result.exit_code == 0
 assert result.stderr == dedent("""\
     \x1b[34mdebug\x1b[0m: Set <Logger click_extra (DEBUG)> to DEBUG.
     \x1b[34mdebug\x1b[0m: Set <RootLogger root (DEBUG)> to DEBUG.
@@ -395,6 +416,7 @@ That way the `root` logger keeps its default format, while the custom logger use
 ```{click:run}
 from textwrap import dedent
 result = invoke(custom_logger_cli)
+assert result.exit_code == 0
 assert dedent("""\
     \x1b[33mwarning\x1b[0m: Root logger warning
     \x1b[33mwarning\x1b[0m | app_logger | Custom warning
@@ -407,6 +429,7 @@ And changing the verbosity level will only affect the custom logger:
 ```{click:run}
 from textwrap import dedent
 result = invoke(custom_logger_cli, args=["--verbosity", "INFO"])
+assert result.exit_code == 0
 assert dedent("""\
     \x1b[33mwarning\x1b[0m: Root logger warning
     \x1b[33mwarning\x1b[0m | app_logger | Custom warning
@@ -446,6 +469,7 @@ In that case the default behavior doesn't change and messages are rendered in th
 ```{click:run}
 from textwrap import dedent
 result = invoke(root_verbosity_cli)
+assert result.exit_code == 0
 assert dedent("""\
     \x1b[33mwarning\x1b[0m: Root logger warning
     \x1b[33mwarning\x1b[0m | app_logger | Custom warning
@@ -458,6 +482,7 @@ Changing the verbosity level now reaches both loggers. `app_logger` has no level
 ```{click:run}
 from textwrap import dedent
 result = invoke(root_verbosity_cli, args=["--verbosity", "INFO"])
+assert result.exit_code == 0
 assert dedent("""\
     \x1b[33mwarning\x1b[0m: Root logger warning
     info: Root logger info
@@ -620,6 +645,7 @@ def root_format_cli():
 ```{click:run}
 from textwrap import dedent
 result = invoke(root_format_cli)
+assert result.exit_code == 0
 assert dedent("""\
     \x1b[33mwarning\x1b[0m | root | Root logger warning
     \x1b[33mwarning\x1b[0m | my_logger | Custom warning
@@ -630,6 +656,7 @@ assert dedent("""\
 ```{click:run}
 from textwrap import dedent
 result = invoke(root_format_cli, args=["--verbosity", "INFO"])
+assert result.exit_code == 0
 assert dedent("""\
     \x1b[33mwarning\x1b[0m | root | Root logger warning
     info | root | Root logger info
@@ -674,6 +701,7 @@ import logging
 from click_extra.logging import StreamHandler
 
 result = invoke(forecast)
+assert result.exit_code == 0
 assert result.stderr == "\x1b[33mwarning\x1b[0m: Frost tonight.\n"
 
 # The handler of the application is still attached, and received the record.
@@ -722,6 +750,7 @@ Without `-v`, only `CRITICAL` and `ERROR` messages are shown:
 
 ```{click:run}
 result = invoke(shifted_cli)
+assert result.exit_code == 0
 assert "critical message" in result.output
 assert "error message" in result.output
 assert "warning message" not in result.output
@@ -731,6 +760,7 @@ With `-v`, the level increases by one step from `ERROR` to `WARNING`:
 
 ```{click:run}
 result = invoke(shifted_cli, args=["-v"])
+assert result.exit_code == 0
 assert "critical message" in result.output
 assert "error message" in result.output
 assert "warning message" in result.output
@@ -741,6 +771,7 @@ The help message reflects the custom base level:
 
 ```{click:run}
 result = invoke(shifted_cli, args=["--help"])
+assert result.exit_code == 0
 assert "Increase the default ERROR verbosity" in result.stdout
 ```
 
@@ -775,6 +806,7 @@ def vanilla_command(ctx):
 ```{click:run}
 from textwrap import dedent
 result = invoke(vanilla_command, args=["--verbosity", "INFO"])
+assert result.exit_code == 0
 assert dedent("""\
     Level from context: <LogLevel.INFO: 20>
     Level from logger: 'INFO'

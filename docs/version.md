@@ -28,6 +28,7 @@ def cli():
 ```{click:run}
 :emphasize-result-lines: 5
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert "--version" in result.output
 ```
 
@@ -35,6 +36,7 @@ The default version message is the same as Click's default, but colored:
 
 ```{click:run}
 result = invoke(cli, args=["--version"])
+assert result.exit_code == 0
 assert result.output == "\x1b[97m\x1b[1mcli\x1b[0m, version \x1b[32m1.2.3\x1b[0m\n"
 ```
 
@@ -160,6 +162,7 @@ def my_own_cli():
 
 ```{click:run}
 result = invoke(my_own_cli, args=["--version"])
+assert result.exit_code == 0
 assert result.output == (
     "✨ \x1b[97m\x1b[1mmy-own-cli\x1b[0m v\x1b[32m1.2.3\x1b[0m - \x1b[97m\x1b[1mclick_extra.sphinx\x1b[0m\n"
 )
@@ -232,6 +235,7 @@ Here is the result of the `--version` option:
 
 ```{click:run}
 result = invoke(greet, args=["--version"])
+assert result.exit_code == 0
 assert result.output == "\x1b[97m\x1b[1mgreet\x1b[0m, version \x1b[32mNone\x1b[0m\n"
 ```
 
@@ -265,6 +269,7 @@ if __name__ == "__main__":
 
 ```{click:run}
 result = invoke(greet, args=["--version"])
+assert result.exit_code == 0
 assert result.output == "\x1b[97m\x1b[1mgreet\x1b[0m, version \x1b[32m0.9.3-alpha\x1b[0m\n"
 ```
 
@@ -296,6 +301,7 @@ def dev_cli():
 ```{click:run}
 import re
 result = invoke(dev_cli, args=["--version"])
+assert result.exit_code == 0
 assert re.fullmatch(
     r"\x1b\[97m\x1b\[1mdev-cli\x1b\[0m, version \x1b\[32m1\.2\.3\.dev0(\+[a-f0-9]{4,64})?\x1b\[0m\n",
     result.output,
@@ -327,6 +333,7 @@ def prebaked_cli():
 
 ```{click:run}
 result = invoke(prebaked_cli, args=["--version"])
+assert result.exit_code == 0
 assert result.output == "\x1b[97m\x1b[1mprebaked-cli\x1b[0m, version \x1b[32m1.2.3.dev0+abc1234\x1b[0m\n"
 ```
 
@@ -532,6 +539,7 @@ def cli():
 
 ```{click:run}
 result = invoke(cli, args=["--version"])
+assert result.exit_code == 0
 assert result.output == (
     "\x1b[32m\x1b[1mcli\x1b[0m\x1b[36m "
     "v\x1b[0m\x1b[93m\x1b[41m1.2.3\x1b[0m\x1b[36m 🔥 "
@@ -562,6 +570,7 @@ def cli():
 
 ```{click:run}
 result = invoke(cli, args=["--version"])
+assert result.exit_code == 0
 assert result.output == f"cli, version 1.2.3\n"
 ```
 
@@ -677,6 +686,7 @@ from click_extra import strip_ansi
 from click_extra.cli import demo
 
 result = invoke(demo, args=["--version"])
+assert result.exit_code == 0
 plain = strip_ansi(result.output)
 assert "█" in plain
 assert "click-extra, version " in plain.replace("Click Extra", "click-extra")
@@ -712,6 +722,7 @@ Which is great to see how each variable is populated and styled:
 :emphasize-result-lines: 15
 import re
 result = invoke(version_in_logs, ["--verbosity", "DEBUG"])
+assert result.exit_code == 0
 assert "\n\x1b[34mdebug\x1b[0m: Version string template variables:\n" in result.output
 ```
 
@@ -745,6 +756,7 @@ assert result.exit_code == 0
 ```{click:run}
 import re
 result = invoke(version_metadata)
+assert result.exit_code == 0
 assert re.fullmatch((
     r"version = 1.2.3\n"
     r"package_name = click_extra.sphinx\n"
@@ -791,6 +803,7 @@ assert result.exit_code == 0
 ```{click:run}
 import re
 result = invoke(template_rendering)
+assert result.exit_code == 0
 assert re.fullmatch((
     r"Version string ~> "
     r"\x1b\[97m\x1b\[1mtemplate-rendering\x1b\[0m, version \x1b\[32m1.2.3\x1b\[0m\n"

@@ -422,6 +422,7 @@ Which results in:
 ```{click:run}
 from textwrap import dedent
 result = invoke(bare_cli, args=["--help"])
+assert result.exit_code == 0
 assert result.output == dedent(
     """\
     \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[97m\x1b[1mbare-cli\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
@@ -458,6 +459,7 @@ And now you get:
 :emphasize-result-lines: 5-9
 from textwrap import dedent
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert result.stdout.startswith(dedent(
     """\
     \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[97m\x1b[1mcli\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
@@ -731,6 +733,7 @@ Which results in `[default: INFO]` being featured in the help message:
 ```{click:run}
 :emphasize-result-lines: 36
 result = invoke(cli, args=["--help"])
+assert result.exit_code == 0
 assert (
     "                          \x1b[2m[\x1b[0m\x1b[2mdefault: \x1b[0m\x1b[32m\x1b[2m\x1b[3mINFO\x1b[0m\x1b[2m]\x1b[0m\n"
 ) in result.stdout

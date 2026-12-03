@@ -162,6 +162,7 @@ def hello_world(name):
 ```{click:run}
 from textwrap import dedent
 result = invoke(hello_world, args=["--help"])
+assert result.exit_code == 0
 assert result.stdout.startswith(dedent(
     """\
     \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[97m\x1b[1mhello-world\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
@@ -206,6 +207,7 @@ Which renders in Sphinx as if it was executed in a terminal code block:
 
 ```{click:run}
 result = invoke(hello_world, args=["--name", "Joe"])
+assert result.exit_code == 0
 assert "Hello, " in result.output
 assert "Joe" in result.output
 ```

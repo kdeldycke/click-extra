@@ -65,6 +65,7 @@ Whose help screen renders as:
 :mirror:
 from textwrap import dedent
 result = invoke(hello, args=["--help"])
+assert result.exit_code == 0
 assert result.output == dedent(
     """\
     Usage: hello [OPTIONS]
@@ -107,6 +108,7 @@ And now you get:
 :mirror:
 from textwrap import dedent
 result = invoke(hello, args=["--help"])
+assert result.exit_code == 0
 assert result.output.startswith(dedent("""\
     \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[97m\x1b[1mhello\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
 
@@ -157,6 +159,7 @@ Which now renders to:
 ```{click:run}
 :emphasize-result-lines: 9-12
 result = invoke(hello, args=["--help"])
+assert result.exit_code == 0
 assert "--config LOCATION" in result.output
 ```
 
@@ -180,6 +183,7 @@ def hello(count, name):
 ```{click:run}
 :emphasize-result-lines: 9-10
 result = invoke(hello, args=["--help"])
+assert result.exit_code == 0
 assert "--hello-conf CONF_FILE  Loads CLI config." in result.output
 ```
 
@@ -217,6 +221,7 @@ See how the configuration option is grouped with others:
 :emphasize-result-lines: 6-9
 from textwrap import dedent
 result = invoke(hello, args=["--help"])
+assert result.exit_code == 0
 assert dedent(
     """\
     Cool options: [at least 1 required]
