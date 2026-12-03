@@ -12,7 +12,8 @@
 - Name the machine's architecture on the version screen and in bug reports when the interpreter's differs, with `extra-platforms` `15.0.0` or later.
 - Fix MyST docstrings converting a link or a footnote reference inside inline code, and keeping the backticks of a double-backtick link label.
 - Fix the `__init__` docstrings of `Command`, `Spinner`, `OperationTrail`, `EnumChoice` and `NoConfigOption` failing the nitpicky docs build of a project that subclasses them.
-- Fix type checkers refusing the options of `Command`, like `examples`, passed to the `command` method of a `Group`.
+- Fix type checkers reading `command`, `group`, `option`, `argument`, `help_option` and `version_option` imported from `click_extra` as Click's own decorators.
+- Fix type checkers refusing the options of `Command` and `Group`, like `examples`, passed to the `command` and `group` methods of a `Group`.
 - Fix the `default_debug_uncolored_version_details`, `default_debug_colored_version_details`, `default_debug_uncolored_log_start` and `default_debug_colored_log_start` regexes rejecting the 64-character hashes of a SHA-256 Git repository.
 - Skip the tests that run `git` where no `git` command runs, like in a build sandbox.
 

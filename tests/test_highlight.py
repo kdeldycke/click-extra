@@ -2172,12 +2172,12 @@ def test_keyword_collection(invoke, assert_output_regex):
     def command4():
         echo("Run click-extra command #4...")
 
-    color_cli1.section(  # type: ignore[attr-defined]
+    color_cli1.section(
         "Subcommand group 1",
         command1,
         command2,
     )
-    color_cli1.section(  # type: ignore[attr-defined]
+    color_cli1.section(
         "Extra commands",
         command3,
         command4,

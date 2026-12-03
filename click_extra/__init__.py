@@ -69,10 +69,11 @@ from __future__ import annotations
 
 TYPE_CHECKING = False
 # Mypy override: the `from click import *` / `from cloup import *` star imports
-# below make mypy resolve these re-implemented names to the click or cloup base class,
-# which hides click-extra's own attributes. Declaring the correct types here first,
-# before the star imports, makes mypy treat the later bindings as no-redefs and keeps
-# click-extra's subclasses canonical for consumers of this package.
+# below make mypy resolve these re-implemented names to the click or cloup original,
+# which hides click-extra's own attributes and signatures. Declaring the correct
+# types here first, before the star imports, makes mypy treat the later bindings as
+# no-redefs and keeps click-extra's classes and decorators canonical for consumers
+# of this package. tests/test_commands.py names any re-implemented name missing here.
 # The .bug_report, .capture, .markdown, .progress, .project, .test_suite, .testing
 # and .trail entries have no runtime counterpart: those symbols are served lazily
 # by the module __getattr__ hook at the bottom of this file, so this block is also
@@ -81,6 +82,7 @@ if TYPE_CHECKING:
     from types import ModuleType
     from typing import Any
 
+    from .accessibility import clear, echo_via_pager
     from .bug_report import (
         compact_frames,
         culprit_function,
@@ -92,6 +94,14 @@ if TYPE_CHECKING:
     from .capture.svg import AUTO_HOLD
     from .commands import Command, Context, Group
     from .context import pass_context
+    from .decorators import (
+        argument,
+        command,
+        group,
+        help_option,
+        option,
+        version_option,
+    )
     from .highlight import HelpFormatter
     from .markdown.blocks import region_markers, replace_region
     from .markdown.myst import (
@@ -225,7 +235,7 @@ from .config import (
     serialize_content,
 )
 from .context import pass_context
-from .decorators import (  # type: ignore[no-redef]
+from .decorators import (
     accessible_option,
     argument,
     color_option,

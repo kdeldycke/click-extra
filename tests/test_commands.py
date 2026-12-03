@@ -427,15 +427,9 @@ LAZY_REGISTRIES = (
 """The registries of names the package root serves through its `__getattr__`."""
 
 
-@pytest.mark.once
-@pytest.mark.parametrize("registry", LAZY_REGISTRIES)
-def test_lazy_exports_are_declared_and_typed(registry):
-    """Each lazy name is in ``__all__``, typed, and resolves to its source object.
-
-    A lazy name has no binding until its first access, so the ``TYPE_CHECKING``
-    import in ``click_extra/__init__.py`` is what shows it to type checkers.
-    """
-    typed = {
+def _typed_root_names() -> set[str]:
+    """The names that the `TYPE_CHECKING` block of `click_extra/__init__.py` imports."""
+    return {
         alias.asname or alias.name
         for node in ast.parse(inspect.getsource(click_extra)).body
         if isinstance(node, ast.If)
@@ -445,11 +439,48 @@ def test_lazy_exports_are_declared_and_typed(registry):
         if isinstance(child, ast.ImportFrom)
         for alias in child.names
     }
+
+
+@pytest.mark.once
+@pytest.mark.parametrize("registry", LAZY_REGISTRIES)
+def test_lazy_exports_are_declared_and_typed(registry):
+    """Each lazy name is in ``__all__``, typed, and resolves to its source object.
+
+    A lazy name has no binding until its first access, so the ``TYPE_CHECKING``
+    import in ``click_extra/__init__.py`` is what shows it to type checkers.
+    """
+    typed = _typed_root_names()
     for name, module in getattr(click_extra, registry).items():
         assert name in click_extra.__all__, name
         assert name in typed, f"{name} has no TYPE_CHECKING import"
         source = importlib.import_module(f"click_extra.{module}")
         assert getattr(click_extra, name) is getattr(source, name), name
+
+
+@pytest.mark.once
+def test_reimplemented_exports_are_typed():
+    """Each Click or Cloup name that click-extra re-implements is typed as its own.
+
+    The star imports of `click` and `cloup` bind their names before the package
+    root imports its own, and mypy keeps the first binding of a name. So a
+    re-implemented name needs a `TYPE_CHECKING` import ahead of the star imports.
+    Without it, a type checker reads `from click_extra import group` as Click's
+    `group`, and the group it decorates as a `click.Group`.
+    """
+    star_bound = {name for name in vars(click) if not name.startswith("_")}
+    star_bound.update(cloup.__all__)
+    typed = _typed_root_names()
+    untyped = sorted(
+        name
+        for node in ast.parse(inspect.getsource(click_extra)).body
+        if isinstance(node, ast.ImportFrom) and node.level
+        for name in (alias.asname or alias.name for alias in node.names)
+        if name in star_bound
+        and name not in typed
+        and getattr(click_extra, name)
+        not in (getattr(click, name, None), getattr(cloup, name, None))
+    )
+    assert not untyped, f"No TYPE_CHECKING import for: {', '.join(untyped)}"
 
 
 @pytest.mark.once
@@ -530,7 +561,7 @@ def all_command_cli():
     def click_subcommand():
         echo("Run click subcommand...")
 
-    command_cli1.section(  # type: ignore[attr-defined]
+    command_cli1.section(
         "Subcommand group",
         click_extra_subcommand,
         cloup_subcommand,
@@ -1131,6 +1162,25 @@ def test_group_command_takes_the_options_of_command():
 
     assert isinstance(pick, click_extra.Command)
     assert pick.examples == (("Pick a mango", "orchard pick mango"),)
+
+
+def test_group_group_takes_the_options_of_group():
+    """`Group.group` passes the options of Click Extra's `Group` on.
+
+    Cloup types the method without them, so the override serves the type checker.
+    The subgroup still takes the class of its parent, with its examples.
+    """
+
+    @group()
+    def orchard():
+        pass
+
+    @orchard.group(examples=(("Prune a pear", "orchard prune pear"),))
+    def prune():
+        pass
+
+    assert type(prune) is type(orchard)
+    assert prune.examples == (("Prune a pear", "orchard prune pear"),)
 
 
 @pytest.mark.parametrize(
@@ -2488,10 +2538,7 @@ def test_option_priorities_leave_processing_order_alone(invoke):
 
     declared = ["chop", "simmer", "zest"]
     assert [p.name for p in cli.params] == declared
-    assert [
-        p.name
-        for p in cli.ungrouped_options  # type: ignore[attr-defined]
-    ] == ["zest", "simmer", "chop"]
+    assert [p.name for p in cli.ungrouped_options] == ["zest", "simmer", "chop"]
 
     result = invoke(cli, "--help", color=False)
     assert result.exit_code == 0
@@ -2513,7 +2560,7 @@ def test_option_priorities_match_flags_then_destination():
     def cli(sweet, plate):
         """Kitchen."""
 
-    priority = cli.param_priority  # type: ignore[attr-defined]
+    priority = cli.param_priority
     assert priority(cli.params[0]) == DEFAULT_PRIORITY
 
     @command(params=[], option_priorities={"--savory": 1, "plate": 2})
@@ -2524,11 +2571,8 @@ def test_option_priorities_match_flags_then_destination():
 
     # `--savory` is the secondary flag of the `sweet` destination, and `plate` is
     # matched by destination name rather than by flag.
-    priority = keyed.param_priority  # type: ignore[attr-defined]
-    assert [
-        p.name
-        for p in keyed.ungrouped_options  # type: ignore[attr-defined]
-    ] == ["sweet", "plate"]
+    priority = keyed.param_priority
+    assert [p.name for p in keyed.ungrouped_options] == ["sweet", "plate"]
     assert priority(keyed.params[0]) == 1
     assert priority(keyed.params[1]) == 2
 
@@ -2542,8 +2586,8 @@ def test_option_priorities_never_reorder_positional_arguments():
     def cli(first, second):
         """Kitchen."""
 
-    arguments = cli.arguments  # type: ignore[attr-defined]
-    priority = cli.param_priority  # type: ignore[attr-defined]
+    arguments = cli.arguments
+    priority = cli.param_priority
     assert [p.name for p in arguments] == ["first", "second"]
     assert all(priority(p) == DEFAULT_PRIORITY for p in arguments)
 

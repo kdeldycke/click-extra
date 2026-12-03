@@ -83,12 +83,13 @@ TYPE_CHECKING = False
 if TYPE_CHECKING:
     from collections.abc import Callable, Generator, Mapping, Sequence
     from types import TracebackType
-    from typing import Any, Final, NoReturn, TypeVar
+    from typing import Any, Final, NoReturn, Self, TypeVar
 
     from .table import TableFormat, THeader
     from .version import VersionScreen
 
     CommandT = TypeVar("CommandT", bound=click.Command)
+    GroupT = TypeVar("GroupT", bound=click.Group)
 
 logger = logging.getLogger(__name__)
 
@@ -1762,6 +1763,33 @@ class Group(Command, cloup.Group):  # type: ignore[misc]
         These overloads accept them, and the call runs Cloup's own `command`.
         """
         return super().command(*args, **kwargs)
+
+    @overload
+    def group(self, name: Callable[..., Any], /) -> Self: ...
+
+    @overload
+    def group(
+        self, name: str | None = None, cls: None = None, **kwargs: Any
+    ) -> Callable[[Callable[..., Any]], Self]: ...
+
+    @overload
+    def group(
+        self, name: str | None = None, *, cls: type[GroupT], **kwargs: Any
+    ) -> Callable[[Callable[..., Any]], GroupT]: ...
+
+    @overload
+    def group(
+        self, name: str | None, cls: type[GroupT], **kwargs: Any
+    ) -> Callable[[Callable[..., Any]], GroupT]: ...
+
+    def group(self, *args: Any, **kwargs: Any) -> Any:
+        """Declare a subgroup, of the class of this group by default.
+
+        Cloup types `group` without `**kwargs` unless `cls` is passed, so a type
+        checker refuses the options that {class}`Group` adds, like `help_command`.
+        These overloads accept them, and the call runs Cloup's own `group`.
+        """
+        return super().group(*args, **kwargs)
 
     def add_command(  # type: ignore[override]
         self,
