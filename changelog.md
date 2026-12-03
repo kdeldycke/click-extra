@@ -1,5 +1,10 @@
 # Changelog
 
+## [`10.5.1.dev0` (unreleased)](https://github.com/kdeldycke/click-extra/compare/v10.5.0...main)
+
+> [!WARNING]
+> This version is **not released yet** and is under active development.
+
 ## [`10.5.0` (2026-12-03)](https://github.com/kdeldycke/click-extra/compare/v10.4.0...v10.5.0)
 
 - Add the `git_repository` and `git_object_format` pytest fixtures, which run a test in a SHA-1 and in a SHA-256 Git repository.
