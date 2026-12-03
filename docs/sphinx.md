@@ -718,7 +718,7 @@ Loaded Extensions
 
 (...)
 * myst_parser (5.2.0)
-* click_extra.sphinx (10.3.1)
+* click_extra.sphinx (10.4.0)
 
 Traceback
 =========

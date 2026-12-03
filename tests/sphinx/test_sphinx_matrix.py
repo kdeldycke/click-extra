@@ -72,15 +72,15 @@ from click_extra.sphinx.matrix import (
     update_matrix_blocks,
 )
 
-pytestmark = pytest.mark.skipif(
-    shutil.which("git") is None,
-    reason="matrix generation walks git tags, so the whole module needs a git binary",
-)
+from ..conftest import skip_without_git
+
+pytestmark = skip_without_git
 """Skip the module when git is missing, instead of failing every test.
 
-The sibling ``conftest.py`` skips the tree when Sphinx or MyST-Parser is absent.
-Git is the third thing this module needs, and the only one that is a binary
-rather than an import, so that guard cannot cover it.
+Matrix generation walks git tags. The sibling ``conftest.py`` skips the tree
+when Sphinx or MyST-Parser is absent. Git is the third thing this module needs,
+and the only one that is a binary rather than an import, so that guard cannot
+cover it.
 """
 
 MATRIX_MODULE = "click_extra.sphinx.matrix"

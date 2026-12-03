@@ -551,12 +551,12 @@ class Spinner:
         :param timer: append the elapsed wall-clock time to the spinner, and to
             any final {meth}`~click_extra.Spinner.ok`,
             {meth}`~click_extra.Spinner.fail` or {meth}`~click_extra.Spinner.skip`
-            line. `None` (the default) follows the CLI's `--time` / `--no-time` flag, as an
-            {class}`~click_extra.trail.OperationTrail` does. `True` forces it on
-            with {func}`~click_extra.humanize.format_duration`'s compact format
-            (`2.3s`, `1:05`, then `1:02:03`), `False` forces it off, and a
-            callable `(seconds: float) -> str` formats the duration yourself,
-            like ``timer=lambda s: f"{s / 60:.0f}m"`` for whole minutes.
+            line. `None` (the default) follows the CLI's `--time` / `--no-time`
+            flag, as an {class}`~click_extra.trail.OperationTrail` does. `True`
+            forces it on with {func}`~click_extra.humanize.format_duration`'s
+            compact format (`2.3s`, `1:05`, then `1:02:03`), `False` forces it
+            off, and a callable `(seconds: float) -> str` formats the duration
+            yourself, like ``timer=lambda s: f"{s / 60:.0f}m"`` for whole minutes.
         :param timer_style: a {class}`~click_extra.styling.Style` for the timer,
             parentheses included, in place of `style` there
             (`Style(dim=True)` to set the clock back from the label). A `timer`

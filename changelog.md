@@ -9,11 +9,12 @@
 - Add an `input` argument to `run_cli()`, which writes its text to the standard input of the child.
 - Add a `secrets` argument to `run_cli()` and `format_cli_prompt()`, which show each secret as `SECRET_MASK` (`***`) in the prompt line and the logged output.
 - Make `deep_merge()` public at the package root: it merges two mappings, and the dictionaries nested in them key by key.
-- Name the machine's architecture on the version screen and in bug reports when the interpreter's differs, under `extra-platforms` `15.0.0`.
+- Name the machine's architecture on the version screen and in bug reports when the interpreter's differs, with `extra-platforms` `15.0.0` or later.
 - Fix MyST docstrings converting a link or a footnote reference inside inline code, and keeping the backticks of a double-backtick link label.
 - Fix the `__init__` docstrings of `Command`, `Spinner`, `OperationTrail`, `EnumChoice` and `NoConfigOption` failing the nitpicky docs build of a project that subclasses them.
 - Fix type checkers refusing the options of `Command`, like `examples`, passed to the `command` method of a `Group`.
-- Fix `default_debug_uncolored_version_details` and `default_debug_colored_version_details` rejecting the 64-character hashes of a SHA-256 Git repository.
+- Fix the `default_debug_uncolored_version_details`, `default_debug_colored_version_details`, `default_debug_uncolored_log_start` and `default_debug_colored_log_start` regexes rejecting the 64-character hashes of a SHA-256 Git repository.
+- Skip the tests that run `git` where no `git` command runs, like in a build sandbox.
 
 ## [`10.4.0` (2026-11-27)](https://github.com/kdeldycke/click-extra/compare/v10.3.1...v10.4.0)
 

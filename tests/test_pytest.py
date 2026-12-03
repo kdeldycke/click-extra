@@ -17,14 +17,15 @@
 
 from __future__ import annotations
 
+import inspect
 import os
 import re
-import subprocess
 from pathlib import Path
 
 import click
 import pytest
 
+import click_extra.pytest
 from click_extra import (
     command,
     echo,
@@ -53,6 +54,9 @@ from click_extra.pytest import (
     default_options_uncolored_help,
 )
 from click_extra.testing import REGEX_NEWLINE, unescape_regex
+from click_extra.version_facts import run_git
+
+from .conftest import commit_harvest
 
 
 @pytest.mark.parametrize(
@@ -177,31 +181,31 @@ def test_runner_lets_a_test_ask_for_color(runner):
     assert strip_ansi(result.stdout) == "Apricot\n"
 
 
-def _git(repository: Path, *args: str) -> str:
-    """Run git in *repository* and return its output, stripped."""
-    return subprocess.run(
-        ["git", "-C", str(repository), *args],
-        capture_output=True,
-        text=True,
-        encoding="UTF-8",
-        check=True,
-    ).stdout.strip()
-
-
 def test_git_repository_takes_each_object_format(git_repository, git_object_format):
     """The repository uses the object format its run is parametrized with."""
-    assert _git(git_repository, "rev-parse", "--show-object-format") == (
+    assert run_git("rev-parse", "--show-object-format", cwd=git_repository) == (
         git_object_format
     )
 
 
 def test_git_repository_commits_without_signing(git_repository, git_object_format):
     """A commit needs no signing key, and its hash has the length of the format."""
-    (git_repository / "harvest.txt").write_text("papaya\n", encoding="UTF-8")
-    _git(git_repository, "add", "harvest.txt")
-    _git(git_repository, "commit", "--quiet", "--message", "Record the harvest")
-    head = _git(git_repository, "rev-parse", "HEAD")
+    commit_harvest(git_repository)
+    head = run_git("rev-parse", "HEAD", cwd=git_repository, check=True)
+    assert head
     assert len(head) == {"sha1": 40, "sha256": 64}[git_object_format]
+
+
+def test_git_repository_skips_without_git(monkeypatch, tmp_path):
+    """A test requesting the repository skips where no `git` command runs.
+
+    A build sandbox can leave Git out of its inputs: the test is then skipped
+    rather than errored.
+    """
+    monkeypatch.setenv("PATH", str(tmp_path / "no-git"))
+    create_repository = inspect.unwrap(click_extra.pytest.git_repository)
+    with pytest.raises(pytest.skip.Exception, match="Git does not run"):
+        create_repository(git_object_format="sha1", tmp_path=tmp_path)
 
 
 @pytest.mark.parametrize(
@@ -239,11 +243,9 @@ def test_version_details_match_each_object_format(
     The version option reads the hashes of `git_repository` instead of the hashes
     of the checkout running the tests.
     """
-    (git_repository / "harvest.txt").write_text("papaya\n", encoding="UTF-8")
-    _git(git_repository, "add", "harvest.txt")
-    _git(git_repository, "commit", "--quiet", "--message", "Record the harvest")
+    commit_harvest(git_repository)
     if abbrev:
-        _git(git_repository, "config", "core.abbrev", abbrev)
+        run_git("config", "core.abbrev", abbrev, cwd=git_repository, check=True)
 
     @click.command
     @verbosity_option

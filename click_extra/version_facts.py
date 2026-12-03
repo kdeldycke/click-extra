@@ -599,10 +599,11 @@ def resolve_license(meta: PackageMetadata | None) -> str | None:
 def platform_label() -> str:
     """Current platform and CPU architecture, as displayed to the user.
 
-    The architecture is the one of the interpreter. When the machine has another
-    one, the label also names it, like `Windows x86-64 (AMD64), ARM64 (AArch64)
-    machine` for an x64 Python on Windows for ARM. `extra-platforms` `15.0.0`
-    tells the two apart.
+    From `extra-platforms` `15.0.0` on, the architecture is the one of the
+    interpreter, and the label also names the one of the machine when the two
+    differ, like `Windows x86-64 (AMD64), ARM64 (AArch64) machine` for an x64
+    Python on Windows for ARM. An earlier release detects one architecture,
+    which the label names alone.
 
     ```{todo}
     Import `machine_architecture` from `extra_platforms` and drop the `getattr`

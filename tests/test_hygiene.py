@@ -186,7 +186,8 @@ def test_hash_patterns_take_both_object_formats() -> None:
     """A pattern taking a 40-character hexadecimal run takes a 64-character one too.
 
     A SHA-1 repository names a commit with 40 hexadecimal characters, and a SHA-256
-    one with 64. Git 3.0 makes SHA-256 the default for a new repository.
+    one with 64. Git plans to make SHA-256 the default for a new repository in
+    version `3.0`.
     """
     capped = [
         f"{path.relative_to(ROOT)}:{number}: {line.strip()}"

@@ -316,6 +316,9 @@ def highlight_bin_name(program: str, theme: HelpTheme | None = None) -> str:
 def _secret_fragments(secrets: Iterable[str]) -> tuple[str, ...]:
     """List the strings to mask for `secrets`: each secret, and each of its lines.
 
+    A bare string is one secret, not a series of one-character secrets, the way
+    {func}`args_cleanup` takes a bare string as one argument.
+
     {func}`run_cli` logs the output of its child one line at a time, so no record
     holds a secret that spans several lines. Each line of such a secret is masked
     on its own, without the whitespace around it, which also covers a secret read
@@ -323,7 +326,7 @@ def _secret_fragments(secrets: Iterable[str]) -> tuple[str, ...]:
     dropped.
     """
     fragments: set[str] = set()
-    for secret in secrets:
+    for secret in flatten((secrets,)):
         fragments.add(secret)
         fragments.update(line.strip() for line in secret.splitlines())
     fragments.discard("")
@@ -426,7 +429,8 @@ def format_cli_prompt(
         passes `PS C:\>`; `None` keeps {data}`~click_extra.execution.PROMPT`,
         which is this platform's.
     :param secrets: strings to hide from the line, like a password that an
-        argument or an environment value carries. An empty string hides nothing.
+        argument or an environment value carries. A bare string is one secret.
+        An empty string hides nothing.
     :return: the styled prompt line.
     """
     active_theme = get_current_theme() if theme is None else theme
@@ -1382,14 +1386,16 @@ def run_cli(
         cast to a string; see {func}`args_cleanup`.
     :param input: text to write to the `stdin` of the child, like the parameter
         of {func}`subprocess.run`, encoded as UTF-8 with the `errors` handler. A
-        thread of its own writes it, then closes the pipe, so the child reads the
-        end of its input after the text. The calling thread keeps waiting on the
-        child meanwhile: the `timeout` and Ctrl+C still stop a child that never
-        reads its input, however long the text is. A child that exits before it
-        reads all of it leaves the rest unread, which is no error. The call
-        returns once the text is written or refused, as
-        {meth}`subprocess.Popen.communicate` does. The text is never logged, since
-        it can hold a script or a secret: a `DEBUG` line gives its length.
+        text that the handler cannot encode raises {exc}`UnicodeEncodeError`
+        before the child starts. A thread of its own writes the text, then
+        closes the pipe, so the child reads the end of its input after the text.
+        The calling thread keeps waiting on the child meanwhile: the `timeout`
+        and Ctrl+C still stop a child that never reads its input, however long
+        the text is. A child that exits before it reads all of it leaves the rest
+        unread, which is no error. The call returns once the text is written or
+        refused, as {meth}`subprocess.Popen.communicate` does. The text is never
+        logged, since it can hold a script or a secret: a `DEBUG` line gives its
+        length.
     :param extra_env: environment variables forced over the inherited environment
         for this call (see {func}`~click_extra.envvar.env_copy`). They are part of
         the disclosed prompt line, since reproducing the call requires them.
@@ -1407,12 +1413,13 @@ def run_cli(
         `record.label` itself. Applied to the prompt line and to every output
         line, so an interleaved log attributes each command as well as what it
         printed.
-    :param secrets: strings to hide from the logs, like a password or a key.
-        Each shows as {data}`~click_extra.execution.SECRET_MASK` in every record
-        this call logs: in the arguments and `extra_env` values of the prompt
-        line, as {func}`format_cli_prompt` hides them, and in each output line. A
-        secret that spans several lines is also hidden line by line, since the
-        output is logged one line at a time. The returned
+    :param secrets: strings to hide from the logs, like a password or a key. A
+        bare string is one secret. Each shows as
+        {data}`~click_extra.execution.SECRET_MASK` in every record this call
+        logs: in the arguments and `extra_env` values of the prompt line, as
+        {func}`format_cli_prompt` hides them, and in each output line. A secret
+        that spans several lines is also hidden line by line, since the output
+        is logged one line at a time. The returned
         {class}`subprocess.CompletedProcess` and a raised
         {exc}`subprocess.TimeoutExpired` keep the raw text, which callers parse:
         their command line and output still hold each secret, so do not log them
@@ -1420,9 +1427,9 @@ def run_cli(
     :param merge_stderr: route the child's `stderr` into `stdout` so the OS
         interleaves both in write order. The result's `stderr` is then `None`,
         like a {func}`subprocess.run` call with `stderr=STDOUT`.
-    :param errors: decoding error handler for the child's output. The default
-        `"replace"` swaps undecodable bytes for `�`; pass
-        `"backslashreplace"` to keep them inspectable as escapes.
+    :param errors: error handler for the decoding of the child's output, and for
+        the encoding of `input`. The default `"replace"` swaps undecodable bytes
+        for `�`; pass `"backslashreplace"` to keep them inspectable as escapes.
     :param windows_creation_flags: extra Windows process-creation flags, OR-ed
         with the always-on `CREATE_NO_WINDOW`. No-op off Windows.
     :param start_new_session: make the child lead its own POSIX session and
@@ -1468,6 +1475,10 @@ def run_cli(
         log = logging.getLogger()
     clean_args = args_cleanup(args)
     assert clean_args, "No CLI to run."
+    if input is not None:
+        # Raises here, before the spawn, the error that the writer thread would
+        # meet where no caller sees it, with the child reading an empty input.
+        input.encode("UTF-8", errors)
     # Listed once, then read by every log record of this call.
     fragments = _secret_fragments(secrets)
 

@@ -207,6 +207,7 @@ Issues that click-extra solved with local workarounds first. The fix was later c
 - [`#2516` - Split extra help item computing with help record rendering](https://github.com/pallets/click/issues/2516) / [`#2517`](https://github.com/pallets/click/pull/2517)
 - [`#3501` - `isolated_filesystem()` is not thread safe](https://github.com/pallets/click/issues/3501) / [`#3700`](https://github.com/pallets/click/issues/3700) / [`#3704`](https://github.com/pallets/click/pull/3704)
 - [`#2524` - Click tests fails on Python `3.12.0-beta.1`](https://github.com/pallets/click/issues/2524)
+- [`#3571` - `click.progressbar` doesn't show full completion when using `show_pos=True` combined with `update_min_steps`](https://github.com/pallets/click/issues/3571) / [`#3769`](https://github.com/pallets/click/pull/3769)
 
 ### [`cloup`](https://github.com/janluke/cloup)
 
@@ -329,7 +330,7 @@ The nearest prior art is [`ewels/rich-codex`](https://github.com/ewels/rich-code
 
 ### Themes and palettes
 
-click-extra ships [seven built-in themes](theme.md#built-in-themes) (`dark`, `light`, `dracula`, `monokai`, `nord`, `solarized-dark`, plus a monochrome `manpage`) and covers every surface an end user reaches for: the [`--theme` flag](theme.md#the-theme-option), a [machine-wide `CLICK_EXTRA_THEME` variable](theme.md#environment-variables) next to the per-CLI `<CLI>_THEME`, and — alone in the Click ecosystem — [new themes and overrides declared in the CLI's own `--config` file](theme.md#themes-from-your-config-file) (`[tool.<cli>.themes.<name>]`). Click itself has no theme system (formatter-level customization is still WIP upstream), and the competing rich help layers stop at Python and environment variables:
+click-extra ships [seven built-in themes](theme.md#built-in-themes) (`dark`, `light`, `dracula`, `monokai`, `nord`, `solarized-dark`, plus a monochrome `manpage`) and covers every surface an end user reaches for: the [`--theme` flag](theme.md#the-theme-option), a [machine-wide `CLICK_EXTRA_THEME` variable](theme.md#environment-variables) next to the per-CLI `<CLI>_THEME`, and, alone in the Click ecosystem, [new themes and overrides declared in the CLI's own `--config` file](theme.md#themes-from-your-config-file) (`[tool.<cli>.themes.<name>]`). Click itself has no theme system (formatter-level customization is still WIP upstream), and the competing rich help layers stop at Python and environment variables:
 
 - [`click#561` - Add Custom Formatter System](https://github.com/pallets/click/issues/561): open since 2016, the prerequisite for a Click-native theme API.
 - [`click#3097` - WIP: Help page customization low level api](https://github.com/pallets/click/pull/3097): open PR exploring the formatter customization Click maintainers committed to in `#561`.
@@ -389,12 +390,6 @@ click-extra's [`Spinner`](spinner.md) is a thread-animated, indeterminate progre
 - [`click-spinner#36` - Spinner left last symbol on cmd](https://github.com/click-contrib/click-spinner/issues/36) / [`click-spinner#37`](https://github.com/click-contrib/click-spinner/pull/37): merged upstream in 2026; click-extra erases the line with `\r\x1b[K` rather than a non-destructive `\b` that lingers in terminals like VS Code.
 - [`click-spinner#41` - Fix output in corner cases](https://github.com/click-contrib/click-spinner/pull/41): open; click-extra always erases on exit and never rings the bell on a disabled or redirected stream.
 - [`click-spinner#42` - Printing to stdout breaks the spinner](https://github.com/click-contrib/click-spinner/issues/42): closed upstream in 2026; click-extra defaults to `stderr` so `stdout` data stays clean, and its `echo()` method prints above the animation without corrupting it.
-
-### Progress bar
-
-click-extra's [`progressbar`](spinner.md#progress-bars) is a drop-in for `click.progressbar` that also repairs a rendering bug in Click's own bar:
-
-- [`click#3571` - `click.progressbar` doesn't show full completion when using `show_pos=True` combined with `update_min_steps`](https://github.com/pallets/click/issues/3571): open; a bar whose length is not a multiple of `update_min_steps` freezes its position below completion (`14/20` instead of `20/20`). click-extra's wrapper flushes the trailing sub-threshold steps on finish so the final position renders.
 
 ### Option parsing
 
@@ -528,7 +523,7 @@ PRs and issues still pending upstream.
 ### [`click`](https://github.com/pallets/click)
 
 - [`#3880` - Split `PAGER` and `EDITOR` with a Windows-specific `shlex` equivalent](https://github.com/pallets/click/pull/3880)
-- [`#3878` - Print `\x04` and `\x1a` input bytes as `^D` and `^Z` in `CliRunner`](https://github.com/pallets/click/pull/3878)
+- [`#3878` - Print `\x04` and `\x1a` input bytes as `^D` and `^Z` in `CliRunner`](https://github.com/pallets/click/pull/3878): merged, targeted at `8.6.0`.
 - [`#3827` - Require a parameter name to be a non-keyword Python identifier](https://github.com/pallets/click/pull/3827)
 - [`#3036` - Add support for `set` and `frozenset` as native Click types](https://github.com/pallets/click/issues/3036)
 

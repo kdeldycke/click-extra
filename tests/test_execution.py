@@ -1111,6 +1111,22 @@ def test_run_cli_drops_the_input_a_child_exits_before_reading(monkeypatch):
     assert not failures
 
 
+def test_run_cli_raises_on_an_input_it_cannot_encode(caplog):
+    """A text that the `errors` handler cannot encode raises before the spawn.
+
+    The writer thread would otherwise meet the error where no caller sees it,
+    while the child read an empty input and the call succeeded.
+    """
+    with caplog.at_level(logging.DEBUG), pytest.raises(UnicodeEncodeError):
+        run_cli(
+            (sys.executable, "-c", "import sys; sys.stdin.read()"),
+            input="pear " + chr(0xDCFF),
+            errors="strict",
+            timeout=60,
+        )
+    assert not [r for r in caplog.records if "Spawned PID" in r.getMessage()]
+
+
 def test_run_cli_masks_secrets_in_every_record(caplog):
     """No record holds a secret, from an argument, an environment value or the
     output.
@@ -1336,6 +1352,13 @@ def test_format_cli_prompt_honors_an_explicit_theme():
             ("",),
             "DESSERT=tart eat plum pie",
             id="empty-secret",
+        ),
+        pytest.param(
+            ("eat", "pear", "plum"),
+            None,
+            "pear",
+            "eat '***' plum",
+            id="bare-string",
         ),
     ),
 )

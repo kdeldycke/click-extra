@@ -177,7 +177,9 @@ GIT_OBJECT_FORMATS = ("sha1", "sha256")
 """The object formats of a Git repository, the current default first.
 
 A SHA-256 repository names each commit, tree and blob with 64 hexadecimal
-characters instead of 40. Git 3.0 makes it the default for a new repository.
+characters instead of 40. Git
+[plans to make it the default](https://git-scm.com/docs/BreakingChanges) for a
+new repository in version `3.0`.
 """
 
 
@@ -196,23 +198,27 @@ def git_repository(git_object_format: str, tmp_path: Path) -> Path:
     commit and tag signing, so a commit works whatever the user's Git
     configuration holds.
 
-    A Git release that cannot create the format skips the test.
+    The test skips where no `git` command runs, like a build sandbox that leaves
+    Git out, and where the Git release cannot create the format.
     """
     path = tmp_path / "repository"
-    result = subprocess.run(
-        [
-            "git",
-            "init",
-            "--quiet",
-            "--initial-branch=main",
-            f"--object-format={git_object_format}",
-            str(path),
-        ],
-        capture_output=True,
-        text=True,
-        encoding="UTF-8",
-        check=False,
-    )
+    try:
+        result = subprocess.run(
+            [
+                "git",
+                "init",
+                "--quiet",
+                "--initial-branch=main",
+                f"--object-format={git_object_format}",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="UTF-8",
+            check=False,
+        )
+    except OSError as error:
+        pytest.skip(f"Git does not run: {error}")
     if result.returncode:
         pytest.skip(
             f"Git cannot create a {git_object_format} repository:"

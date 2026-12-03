@@ -901,6 +901,10 @@ test-matrix.full-include = [
   { os = "ubuntu-26.04-arm", python-version = "3.15", click-version = "main", cloup-version = "master", state = "unstable" },
   { os = "ubuntu-26.04-arm", python-version = "3.15t", click-version = "main", cloup-version = "master", state = "unstable" },
 ]
+# quart 0.23 requires Python 3.13, and the `tests` job of tests.yaml installs it
+# on every Python of the matrix, 3.11 included. Keep its pins at 0.22.0, the last
+# release that installs there.
+workflow-pins.ignore = [ "quart" ]
 # The suite also checks docs/ and readme.md: the test_docs_* modules,
 # test_readme and test_sphinx_crossrefs read them. This list replaces the
 # canonical filter of tests.yaml, so a change to those files runs the tests too.

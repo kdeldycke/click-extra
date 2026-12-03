@@ -195,7 +195,7 @@ def isolate_user_config(isolated_app_dir):
 
 ### `git_repository` and `git_object_format`
 
-{py:func}`~click_extra.pytest.git_repository` creates an empty Git repository under `tmp_path` and returns its path. Each test that requests it runs twice: once in a SHA-1 repository, and once in a SHA-256 one, where every commit, tree and blob hash has 64 hexadecimal characters instead of 40. {py:func}`~click_extra.pytest.git_object_format` names the format of the current run:
+{py:func}`~click_extra.pytest.git_repository` creates an empty Git repository under `tmp_path` and returns its path. Each test that requests it runs twice: once in a SHA-1 repository, and once in a SHA-256 one, where every commit, tree and blob hash has 64 hexadecimal characters instead of 40. {py:func}`~click_extra.pytest.git_object_format` names the format of the current run, one of {py:data}`~click_extra.pytest.GIT_OBJECT_FORMATS`:
 
 ```{code-block} python
 :caption: `test_harvest.py`
@@ -213,7 +213,7 @@ def test_head_hash(git_repository, git_object_format):
     assert len(head) == {"sha1": 40, "sha256": 64}[git_object_format]
 ```
 
-The repository sets a commit author and turns off commit and tag signing, so a commit works whatever the user's Git configuration holds. A Git release that cannot create a SHA-256 repository skips that run.
+The repository sets a commit author and turns off commit and tag signing, so a commit works whatever the user's Git configuration holds. A test skips where no `git` command runs, like in a build sandbox that leaves Git out. A Git release that cannot create a SHA-256 repository skips that run.
 
 <a name="assert-output-regex"></a>
 

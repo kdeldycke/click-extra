@@ -87,7 +87,7 @@ from click_extra.version_facts import (
     run_git,
 )
 
-from .conftest import skip_windows_colors
+from .conftest import commit_harvest, skip_windows_colors, skip_without_git
 
 # Regex matching the version with optional PEP 440 local version suffix for dev
 # versions (like "7.6.0.dev0+abc1234"). The short hash of a SHA-256 repository
@@ -311,10 +311,7 @@ def test_context_meta(invoke, cmd_decorator, git_repository, assert_output_regex
     The Git fields come from `git_repository`, not from the checkout running the
     tests.
     """
-    (git_repository / "harvest.txt").write_text("papaya\n", encoding="UTF-8")
-    git = ("git", "-C", str(git_repository))
-    subprocess.run((*git, "add", "harvest.txt"), check=True)
-    subprocess.run((*git, "commit", "--quiet", "--message", "Pick"), check=True)
+    commit_harvest(git_repository)
 
     @cmd_decorator
     @version_option(fields={"git_repo_path": git_repository})
@@ -1509,6 +1506,7 @@ def test_resolve_git_dirty(monkeypatch, status_output, expected):
     assert resolve_git_dirty() == expected
 
 
+@skip_without_git
 @pytest.mark.parametrize(
     ("branch", "expected"),
     (
@@ -1553,6 +1551,7 @@ def test_run_git_decodes_a_branch_name(tmp_path, branch, expected):
     assert run_git("rev-parse", "--abbrev-ref", "HEAD", cwd=tmp_path) == expected
 
 
+@skip_without_git
 def test_run_git_returns_nothing_or_raises_on_failure(tmp_path, monkeypatch):
     """A failing command returns `None`, or raises when asked to."""
     # A folder outside any repository: the command exits with an error.
@@ -1579,6 +1578,7 @@ def test_run_git_gives_up_after_its_timeout(tmp_path, monkeypatch):
     assert excinfo.value.timeout == pytest.approx(0.1)
 
 
+@skip_without_git
 def test_run_git_keeps_an_empty_last_field(tmp_path):
     """Only the final newline goes: the empty field ending a line stays.
 

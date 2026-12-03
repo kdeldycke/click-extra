@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import io
 import os
+import shutil
 import subprocess
 import threading
 import time
@@ -37,10 +38,12 @@ from click_extra.pytest import (  # noqa: F401
     runner,
 )
 from click_extra.theme import THEME_ENVVAR
+from click_extra.version_facts import run_git
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
+    from pathlib import Path
 
 
 @pytest.fixture(scope="session")
@@ -111,6 +114,16 @@ skip_windows_colors = skip_windows(reason="Click overstrip colors on Windows")
 See:
 - https://github.com/pallets/click/issues/2111
 - https://github.com/pallets/click/issues/2110
+"""
+
+skip_without_git = pytest.mark.skipif(
+    shutil.which("git") is None, reason="needs a git binary on the PATH"
+)
+"""Skips a test that runs `git` where no `git` command is on the `PATH`.
+
+A build sandbox can leave Git out of its inputs: such a test is then skipped
+instead of failed. A test requesting the `git_repository` fixture needs no
+marker, as the fixture skips on its own.
 """
 
 
@@ -211,3 +224,17 @@ def wait_until(predicate: Callable[[], bool], timeout: float = 3.0) -> bool:
             return True
         time.sleep(0.01)
     return predicate()
+
+
+def commit_harvest(repository: Path) -> None:
+    """Commit a `harvest.txt` file in `repository`, so its `HEAD` names a commit."""
+    (repository / "harvest.txt").write_text("papaya\n", encoding="UTF-8")
+    run_git("add", "harvest.txt", cwd=repository, check=True)
+    run_git(
+        "commit",
+        "--quiet",
+        "--message",
+        "Record the harvest",
+        cwd=repository,
+        check=True,
+    )

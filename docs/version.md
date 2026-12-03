@@ -567,7 +567,7 @@ assert result.output == f"cli, version 1.2.3\n"
 
 ## Environment information
 
-{func}`~click_extra.version_facts.env_summary` names the interpreter and the platform in one line, the two facts a bug report needs first. The platform also names the architecture of the machine when the interpreter has another one, like an x64 Python on Windows for ARM, with `extra-platforms` `15.0.0` or later. Add it to the message of a plain `--version`:
+{func}`~click_extra.version_facts.env_summary` names the interpreter and the platform in one line, the two facts a bug report needs first. The platform also names the architecture of the machine when the interpreter has another one, like an x64 Python on Windows for ARM. That needs `extra-platforms` `15.0.0` or later. Add the line to the message of a plain `--version`:
 
 ```{click:source}
 :emphasize-lines: 7
@@ -595,6 +595,10 @@ assert re.fullmatch((
 ```
 
 The message is a plain string, built when the decorator runs, so any other fact joins it the same way: from the standard library's [`platform`](https://docs.python.org/3/library/platform.html) module, or from anywhere else. The [version screen](#version-screen) seats the same two facts beside a logo.
+
+```{todo}
+Drop the `extra-platforms` `15.0.0` caveat of this section once the floor of that dependency in `pyproject.toml` reaches it. {func}`~click_extra.version_facts.platform_label` drops its `getattr` fallback at the same time.
+```
 
 ```{todo}
 Regroup the bug report helper of [kdeldycke/meta-package-manager](https://github.com/kdeldycke/meta-package-manager) in Click Extra, so the project keeps only the content of its own reports, the override table:
