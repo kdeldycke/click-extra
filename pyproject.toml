@@ -863,10 +863,7 @@ test-matrix.include = [
 # Keep the prerelease Python 3.16 probe to a single early-warning cell
 # (ubuntu-26.04-arm, released Click/Cloup); hold it off every other runner.
 # repomatic emits one unstable 3.16 probe row per OS in the axis, and these
-# excludes trim all but the fastest runner. They apply to both matrices, but
-# the PR matrix axes carry no ubuntu-26.04 or 3.16 values, so `metadata` logs
-# "Dropping no-op exclude" warnings for that matrix only: the full-matrix rows
-# stay live (verified: removing them adds the three 3.16 cells back).
+# excludes trim all but the fastest runner.
 test-matrix.exclude = [
   { os = "ubuntu-26.04", python-version = "3.16" },
   { os = "macos-26", python-version = "3.16" },
