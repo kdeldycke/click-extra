@@ -449,6 +449,10 @@ linkcheck_ignore = [
     # CI runners, while they serve the same pages elsewhere and the lychee run in
     # the same job checks them fine.
     r"https://(packages\.)?guix\.gnu\.org/",
+    # crates.io answers the linkcheck builder with 404 from CI runners, while it
+    # serves the same crate pages elsewhere. Also excluded from the lychee run
+    # (see [tool.lychee] in pyproject.toml).
+    r"https://crates\.io/crates/",
     # VirusTotal analysis pages are a JS app that rate-limits bots, and the
     # binaries catalog links one per released binary. Also excluded from the
     # lychee run (see [tool.lychee] in pyproject.toml).
