@@ -9,6 +9,9 @@
 
 ## [`10.5.0` (2026-12-03)](https://github.com/kdeldycke/click-extra/compare/v10.4.0...v10.5.0)
 
+> [!NOTE]
+> `10.5.0` is available on [🐍 PyPI](https://pypi.org/project/click-extra/10.5.0/) and [🐙 GitHub](https://github.com/kdeldycke/click-extra/releases/tag/v10.5.0).
+
 - Add the `git_repository` and `git_object_format` pytest fixtures, which run a test in a SHA-1 and in a SHA-256 Git repository.
 - Add an `input` argument to `run_cli()`, which writes its text to the standard input of the child.
 - Add a `secrets` argument to `run_cli()` and `format_cli_prompt()`, which show each secret as `SECRET_MASK` (`***`) in the prompt line and the logged output.
