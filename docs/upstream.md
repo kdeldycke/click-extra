@@ -155,7 +155,6 @@ Documentation:
 ### [`furo`](https://github.com/pradyunsg/furo)
 
 - [`#657` - Use the reference `HtmlFormatter` class defined on `PygmentsBridge`](https://github.com/pradyunsg/furo/pull/657)
-- [`#426` - Allow GitHub edit link without Read the Docs](https://github.com/pradyunsg/furo/pull/426)
 
 ### [`cloup`](https://github.com/janluke/cloup)
 
@@ -284,7 +283,7 @@ Open upstream, and fixed here:
 
 The same defect reaches the tools built on that exporter:
 
-- [`rich-codex#34` - emojis break alignments](https://github.com/ewels/rich-codex/issues/34): an emoji-heavy capture comes out misaligned, the reporter guessing at "two different widths of emojis used during placement and then rendering". The maintainer answered that it would be difficult or impossible to fix and suspected an upstream cause, without naming one. It is `rich#2742` above, reported a year later and still open. [`ewels/rich-codex`](https://github.com/ewels/rich-codex) draws its images with Rich's `Console.save_svg()`, so it inherits the whole list; its own captures are otherwise actively maintained, and it solved the committed-image churn below on its own terms, deriving a stable id from the output path rather than leaving it to the caller.
+- [`rich-codex#34` - emojis break alignments](https://github.com/ewels/rich-codex/issues/34): the defect of `rich#2742` above, fixed in 2026 by [`rich-codex#66`](https://github.com/ewels/rich-codex/pull/66), which embeds the fonts in the SVG. [`ewels/rich-codex`](https://github.com/ewels/rich-codex) also solved the committed-image churn below on its own terms, deriving a stable id from the output path rather than leaving it to the caller.
 
 Committing an exported image to a repository is its own problem, and Rich answers it with a parameter where `render_svg` answers it by construction:
 
@@ -512,6 +511,10 @@ click-extra maintains a [local patch](https://github.com/kdeldycke/click-extra/b
 
 - [`#1119` - Batch syntax for consecutive same-type directives](https://github.com/executablebooks/MyST-Parser/issues/1119): one `{eval-rst}` block holding every `.. autodata::` line covers the batch.
 
+### [`furo`](https://github.com/pradyunsg/furo)
+
+- [`#426` - Allow GitHub edit link without Read the Docs](https://github.com/pradyunsg/furo/pull/426): closed unmerged, as furo added the same support in [`pradyunsg/furo@509c558`](https://github.com/pradyunsg/furo/commit/509c558905cb5127402fdbb9d36166eb34fc1ef2).
+
 ## Open upstream
 
 PRs and issues still pending upstream.
@@ -547,6 +550,12 @@ PRs and issues still pending upstream.
 
 ### [`sphinx`](https://github.com/sphinx-doc/sphinx)
 
+- [`#14891` - On Python 3.14+, autodoc's annotation copy drops the fields a `TypedDict` inherits](https://github.com/sphinx-doc/sphinx/issues/14891)
+- [`#14890` - autodoc lists source-only annotations only after it has loaded a data or attribute member of their module](https://github.com/sphinx-doc/sphinx/issues/14890)
+- [`#14885` - Parallel read let a `:canonical:` alias replace the definition of a Python object](https://github.com/sphinx-doc/sphinx/issues/14885)
+- [`#14815` - Record only the objects a module defines in `viewcode`](https://github.com/sphinx-doc/sphinx/pull/14815)
+- [`#14809` - List the `todolist` entries document by document](https://github.com/sphinx-doc/sphinx/pull/14809)
+- [`#14624` - Fix duplicate nested admonition titles on todolist pages](https://github.com/sphinx-doc/sphinx/pull/14624)
 - [`#11986` - A class with a `__setattr__` method raising an exception cannot be rendered by Sphinx's autodoc](https://github.com/sphinx-doc/sphinx/issues/11986)
 
 ### [`uv`](https://github.com/astral-sh/uv)
