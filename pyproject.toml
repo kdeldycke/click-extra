@@ -904,6 +904,8 @@ test-matrix.full-include = [
 # quart 0.23 requires Python 3.13, and the `tests` job of tests.yaml installs it
 # on every Python of the matrix, 3.11 included. Keep its pins at 0.22.0, the last
 # release that installs there.
+# XXX Drop this entry with the upgrade to repomatic 8.5.0, which holds such a pin
+# by itself: https://github.com/kdeldycke/repomatic/commit/ee0baba42490aa4a4e700e463161bdf821c00981
 workflow-pins.ignore = [ "quart" ]
 # The suite also checks docs/ and readme.md: the test_docs_* modules,
 # test_readme and test_sphinx_crossrefs read them. This list replaces the
