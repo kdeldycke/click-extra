@@ -1,9 +1,11 @@
 # Changelog
 
-## [`10.5.1.dev0` (unreleased)](https://github.com/kdeldycke/click-extra/compare/v10.5.0...main)
+## [`10.5.2.dev0` (unreleased)](https://github.com/kdeldycke/click-extra/compare/v10.5.1...main)
 
 > [!WARNING]
 > This version is **not released yet** and is under active development.
+
+## [`10.5.1` (2026-12-05)](https://github.com/kdeldycke/click-extra/compare/v10.5.0...v10.5.1)
 
 - Add `mask_secrets()`, which masks the secrets of a text the way `run_cli()` masks its log, like the output it returns.
 - Size the `auto` columns of a table from the width of the terminal, not from the 80-column width that `max_content_width` sets for help screens.
