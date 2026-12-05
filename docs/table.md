@@ -618,7 +618,7 @@ Declaring it here rather than in a positional list keeps the width attached to i
 
 ### Auto width
 
-`"auto"` hands a column whatever the terminal has left, once the decoration of the format and the width of the other columns are paid for. Several `auto` columns share that remainder evenly, and none is ever resolved below `MIN_COLUMN_WIDTH`:
+`"auto"` hands a column whatever the terminal has left, once the decoration of the format and the width of the other columns are paid for. Several `auto` columns share that remainder: a column whose content fits in an even share keeps its natural width, and the others split the rest of its share. No `auto` column is ever resolved below `MIN_COLUMN_WIDTH`:
 
 ```{click:source}
 from click_extra import command, pass_context
@@ -641,7 +641,7 @@ assert result.exit_code == 0
 assert max(len(line) for line in result.stdout.splitlines()) <= 60
 ```
 
-The available width is resolved the way a help screen resolves its own, so the `terminal_width` and `max_content_width` context settings drive tables as well.
+A table spans the whole terminal. `max_content_width` caps the help screens only, at 80 columns by default, to keep their prose readable. The `terminal_width` context setting overrides the terminal, as in the example above, and so does the 80-column width that `CliRunner` forces while a command runs.
 
 ### Formats honoring widths
 

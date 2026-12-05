@@ -6,6 +6,8 @@
 > This version is **not released yet** and is under active development.
 
 - Add `mask_secrets()`, which masks the secrets of a text the way `run_cli()` masks its log, like the output it returns.
+- Size the `auto` columns of a table from the width of the terminal, not from the 80-column width that `max_content_width` sets for help screens.
+- Give the width that a narrow `auto` column of a table leaves unused to its other `auto` columns.
 - Fix the dead-link check of `click_extra.sphinx` reporting the links of a page that an older build left in the output folder.
 
 ## [`10.5.0` (2026-12-03)](https://github.com/kdeldycke/click-extra/compare/v10.4.0...v10.5.0)

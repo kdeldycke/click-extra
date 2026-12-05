@@ -31,6 +31,8 @@ from wcwidth import list_term_programs, wcswidth, width as cell_width
 from click_extra import (
     BadParameter,
     Color,
+    Command,
+    Context,
     MissingExtraError,
     Style,
     columns_option,
@@ -1390,10 +1392,24 @@ def test_auto_width_fits_the_terminal(monkeypatch):
 
 
 def test_auto_width_shares_the_remainder(monkeypatch):
-    """Several `auto` columns split what is left evenly."""
+    """A narrow `auto` column leaves the rest of its share to a wide one."""
     monkeypatch.setenv("COLUMNS", "60")
     output = render_table(WRAP_DATA, WRAP_HEADERS, max_column_widths="auto")
     assert max(len(line) for line in output.splitlines()) <= 60
+    # An even split would wrap the note after "about the", at 26 columns.
+    assert "A very long note about the weather that will" in output
+
+
+def test_auto_width_spans_a_wide_terminal(monkeypatch):
+    """`auto` fills a terminal wider than the 80 columns of a help screen."""
+    monkeypatch.setenv("COLUMNS", "200")
+    long_note = f"{WRAP_LONG_CELL} {WRAP_LONG_CELL}"
+    with Context(Command("weather")):
+        output = render_table(
+            (("Paris", long_note),), WRAP_HEADERS, max_column_widths=[None, "auto"]
+        )
+    assert max(len(line) for line in output.splitlines()) > 80
+    assert long_note in output
 
 
 def test_auto_width_floors_at_min_column_width(monkeypatch):
@@ -1406,7 +1422,7 @@ def test_auto_width_floors_at_min_column_width(monkeypatch):
 
 
 def test_auto_width_honors_context_width(invoke):
-    """`auto` reads the width a help screen would use, not the raw terminal."""
+    """`auto` reads the `terminal_width` context setting over the terminal."""
 
     @command(context_settings={"terminal_width": 40})
     @pass_context

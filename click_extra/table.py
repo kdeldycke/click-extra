@@ -43,7 +43,7 @@ from itertools import zip_longest
 from types import SimpleNamespace
 
 import click
-from click import echo
+from click import echo, formatting
 
 from . import context
 from ._utils import AUTO
@@ -810,16 +810,21 @@ def _render_tabulate(
 
 
 def _available_width() -> int:
-    """Total width a table may occupy, resolved like a help screen.
+    """Total width a table may occupy: the width of the terminal.
 
-    Reads the formatter of the current context, so the `terminal_width` and
-    `max_content_width` context settings drive tables exactly as they drive
-    help output and {func}`~click_extra.tree.render_command_tree`. Falls back
-    to the raw terminal size outside any Click context.
+    A help screen stops at `max_content_width`, 80 columns by default, to keep
+    its prose readable. A table of data needs the whole terminal, so that cap
+    does not apply here. The `terminal_width` context setting still overrides the
+    terminal, and so does the width {class}`click.testing.CliRunner` forces while
+    a command runs, which keeps the output of a test independent of the terminal
+    that runs it.
     """
     ctx = click.get_current_context(silent=True)
-    if ctx is not None:
-        return ctx.make_formatter().width
+    if ctx is not None and ctx.terminal_width is not None:
+        return ctx.terminal_width
+    # Read at call time: `CliRunner` sets it only while a command runs.
+    if formatting.FORCED_WIDTH is not None:
+        return formatting.FORCED_WIDTH
     return shutil.get_terminal_size().columns
 
 
@@ -880,45 +885,56 @@ def _resolve_auto_widths(
 ) -> list[int | None]:
     """Turn every {data}`AUTO_WIDTH` entry into a concrete character count.
 
-    An `auto` column absorbs whatever the terminal has left once the
-    decoration of the format and the width of the other columns are paid for.
-    Several `auto` columns share that remainder evenly, and none is ever
-    resolved below {data}`MIN_COLUMN_WIDTH`.
+    The `auto` columns share whatever the terminal has left once the decoration
+    of the format and the width of the other columns are paid for. A column whose
+    content fits in an even share keeps its natural width, and the other `auto`
+    columns split the rest of its share. No `auto` column is ever resolved below
+    {data}`MIN_COLUMN_WIDTH`.
     """
-    auto_width = MIN_COLUMN_WIDTH
+    resolved: list[int | None] = [
+        width if isinstance(width, int) else None for width in widths
+    ]
+    auto_columns = [index for index, width in enumerate(widths) if width == AUTO_WIDTH]
     # Measuring the terminal and the natural render is only worth it when a
     # column actually asked for it.
-    if AUTO_WIDTH in widths:
-        natural = _natural_column_widths(table_data, headers)
-        natural.extend([0] * (len(widths) - len(natural)))
-        available = _available_width()
+    if not auto_columns:
+        return resolved
 
-        if table_format is TableFormat.VERTICAL:
-            # Vertical stacks one cell per line, so a column competes with the
-            # label gutter rather than with its neighbors.
-            label_width = max((_visible_width(h) for h in headers or ()), default=0)
-            budget = available - label_width - len(" | ")
-        else:
-            fixed = 0
-            auto_count = 0
-            for index, width in enumerate(widths):
-                if width == AUTO_WIDTH:
-                    auto_count += 1
-                elif isinstance(width, int):
-                    fixed += min(natural[index], width)
-                else:
-                    fixed += natural[index]
-            decoration = _decoration_width(table_data, headers, table_format, natural)
-            budget = (available - decoration - fixed) // auto_count
+    natural = _natural_column_widths(table_data, headers)
+    natural.extend([0] * (len(widths) - len(natural)))
+    available = _available_width()
 
-        auto_width = max(budget, MIN_COLUMN_WIDTH)
+    if table_format is TableFormat.VERTICAL:
+        # Vertical stacks one cell per line, so a column competes with the
+        # label gutter rather than with its neighbors.
+        label_width = max((_visible_width(h) for h in headers or ()), default=0)
+        budget = max(available - label_width - len(" | "), MIN_COLUMN_WIDTH)
+        for index in auto_columns:
+            resolved[index] = budget
+        return resolved
 
-    return [
-        auto_width
-        if width == AUTO_WIDTH
-        else (width if isinstance(width, int) else None)
-        for width in widths
-    ]
+    fixed = sum(
+        min(natural[index], width) if isinstance(width, int) else natural[index]
+        for index, width in enumerate(widths)
+        if width != AUTO_WIDTH
+    )
+    decoration = _decoration_width(table_data, headers, table_format, natural)
+    remaining = available - decoration - fixed
+
+    # Settle the narrowest columns first. Once one does not fit in an even
+    # share, no wider one does either, and they all split what is left.
+    pending = sorted(auto_columns, key=lambda index: natural[index])
+    while pending:
+        share = remaining // len(pending)
+        if natural[pending[0]] > share:
+            break
+        index = pending.pop(0)
+        # The column renders at its natural width: the share is only its limit.
+        resolved[index] = max(share, MIN_COLUMN_WIDTH)
+        remaining -= natural[index]
+    for index in pending:
+        resolved[index] = max(remaining // len(pending), MIN_COLUMN_WIDTH)
+    return resolved
 
 
 def _resolve_column_widths(
