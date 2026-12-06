@@ -472,8 +472,8 @@ assert result.stdout.startswith(dedent(
 This let you replace the preset options by your own set, tweak their order and fine-tune their defaults.
 
 ````{admonition} Duplicate options
-:class: caution
-If you try to add option decorators to a command which already have them by default, you will end up with duplicate entries ([as seen in issue #232](https://github.com/kdeldycke/click-extra/issues/232)):
+:class: note
+Option decorators add your own options to the preset of `@command` and `@group`. When a decorator declares the name of a default option, its option replaces that default option:
 
 ```{click:source}
 :emphasize-lines: 4
@@ -485,21 +485,18 @@ def cli():
     pass
 ```
 
-See how the `--version` option shows up twice: once in the command's own section, and once more where Click Extra lists its own.
+See how the `--version` option shows up once, in the command's own section:
 
 ```{click:run}
-:emphasize-result-lines: 5,56
+:emphasize-result-lines: 5
 result = invoke(cli, args=["--help"])
 version_line = (
     "  \x1b[36m\x1b[1m--version\x1b[0m                    Show the version and exit.\n"
 )
-assert result.stdout.count(version_line) == 2
-assert result.stdout.endswith(version_line)
+assert result.stdout.count(version_line) == 1
 ```
 
-This is by design: decorators are cumulative, to allow you to add your own options to the preset of `@command` and `@group`.
-
-But notice the `UserWarning` log messages: `The parameter --version is used more than once. Remove its duplicate as parameters should be unique.`. Duplicate options are not a good practice: avoid them.
+One shared name is enough: a `-v` that you declare also removes the default `-v`/`--verbose` option.
 
 The command's own `--version` sits right before `-h, --help` because Click appends its generated `--help` option at the end of the command's own options.
 ````

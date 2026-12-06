@@ -26,6 +26,7 @@ import importlib
 import logging
 import os
 import sys
+import weakref
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -241,6 +242,41 @@ def _assign_option_groups(params: Sequence[click.Parameter]) -> None:
                 param.group = groups[title]  # type: ignore[attr-defined]
 
 
+_DEFAULT_PARAMS: weakref.WeakSet[click.Parameter] = weakref.WeakSet()
+"""The options {func}`default_params` built, to tell them apart from the others.
+
+Read by {func}`_drop_shadowed_defaults`. The set holds weak references, so an option
+leaves it when the command that holds the option is deleted.
+"""
+
+
+def _drop_shadowed_defaults(params: list[click.Parameter]) -> None:
+    """Remove from `params` each default option that another option names again.
+
+    An option the CLI author declares with a name of a default option replaces that
+    default option, like a `@table_format_option` on a `@command`. One shared name is
+    enough, so a declared `-v` also removes the default `-v`/`--verbose` option.
+
+    Without this, the command holds two options with one name. Its help screen lists
+    both, Click 8 warns and gives the value to the option declared last, and the
+    parser rewrite of Click 9 raises a `TypeError`.
+
+    Two options the author declares with one name are both kept, for Click to report.
+    """
+    declared = {
+        spelling
+        for param in params
+        if param not in _DEFAULT_PARAMS
+        for spelling in param_spellings(param)
+    }
+    params[:] = [
+        param
+        for param in params
+        if param not in _DEFAULT_PARAMS
+        or not declared.intersection(param_spellings(param))
+    ]
+
+
 def default_params(screen: VersionScreen | None = None) -> list[click.Option]:
     """Default additional options added to `@command` and `@group`.
 
@@ -346,6 +382,7 @@ def default_params(screen: VersionScreen | None = None) -> list[click.Option]:
         VersionOption(screen=screen),
     ]
     _assign_option_groups(params)
+    _DEFAULT_PARAMS.update(params)
     return params
 
 
@@ -828,6 +865,8 @@ class Command(  # type: ignore[misc]
         ```
         """
         super().__init__(*args, **kwargs)
+
+        _drop_shadowed_defaults(self.params)
 
         self.report_url = report_url
 

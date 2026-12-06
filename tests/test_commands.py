@@ -44,6 +44,7 @@ from click_extra import (
     LazySubcommand,
     VersionOption,
     argument,
+    color_option,
     command,
     echo,
     group,
@@ -53,10 +54,13 @@ from click_extra import (
     render_command_tree,
     render_help,
     render_manpages,
+    table_format_option,
+    verbosity_option,
     version_option,
 )
 from click_extra.cli import LAZY_SUBCOMMANDS, demo
 from click_extra.commands import (
+    _DEFAULT_PARAMS,
     DEFAULT_OPTION_GROUPS,
     DEFAULT_PRIORITY,
     default_params,
@@ -891,8 +895,8 @@ def test_duplicate_option(invoke):
 
     result = invoke(cli, "--help", color=False)
     version_line = "  --version                    Show the version and exit.\n"
-    # The CLI's own --version opens its section, ungrouped alongside --help. The
-    # injected duplicate closes the introspection section at the far end.
+    # The CLI's own --version opens its section, ungrouped alongside --help, and
+    # replaces the default one of the introspection section.
     assert result.stdout.startswith(
         "Usage: cli [OPTIONS]\n"
         "\n"
@@ -900,10 +904,39 @@ def test_duplicate_option(invoke):
         f"{version_line}"
         "  -h, --help                   Show this message and exit.\n"
     )
-    assert result.stdout.endswith(version_line)
-    assert result.stdout.count(version_line) == 2
+    assert result.stdout.count(version_line) == 1
     assert not result.stderr
     assert result.exit_code == 0
+
+
+@pytest.mark.parametrize(
+    ("option_decorator", "spelling"),
+    [
+        pytest.param(color_option, "--color", id="color"),
+        pytest.param(table_format_option, "--table-format", id="table-format"),
+        pytest.param(verbosity_option, "--verbosity", id="verbosity"),
+        pytest.param(version_option, "--version", id="version"),
+    ],
+)
+def test_declared_option_replaces_default_option(option_decorator, spelling):
+    """An option declared with the name of a default option replaces it.
+
+    Two options with one name make Click 8 warn, and the parser rewrite of Click 9
+    raise a `TypeError`.
+    """
+
+    @command
+    @option_decorator
+    def cli():
+        pass
+
+    holders = [param for param in cli.params if spelling in param.opts]
+    assert len(holders) == 1
+    assert holders[0] not in _DEFAULT_PARAMS
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        cli.get_params(click.Context(cli))
 
 
 def test_no_option_leaks_between_subcommands(invoke, assert_output_regex):

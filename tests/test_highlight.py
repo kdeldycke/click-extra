@@ -2138,7 +2138,7 @@ def test_keyword_collection(invoke, assert_output_regex):
     @option_group(
         "Group 1",
         option("-a", "--o1"),
-        option("-b", "--o2"),
+        option("-c", "--o2"),
     )
     @cloup.option_group(
         "Group 2",
@@ -2188,7 +2188,7 @@ def test_keyword_collection(invoke, assert_output_regex):
         r"\n"
         r"\x1b\[94m\x1b\[4mGroup 1:\x1b\[0m\n"
         r"  \x1b\[36m\x1b\[1m-a\x1b\[0m, \x1b\[36m\x1b\[1m--o1\x1b\[0m \x1b\[36m\x1b\[2m\x1b\[3mTEXT\x1b\[0m\n"
-        r"  \x1b\[36m\x1b\[1m-b\x1b\[0m, \x1b\[36m\x1b\[1m--o2\x1b\[0m \x1b\[36m\x1b\[2m\x1b\[3mTEXT\x1b\[0m\n"
+        r"  \x1b\[36m\x1b\[1m-c\x1b\[0m, \x1b\[36m\x1b\[1m--o2\x1b\[0m \x1b\[36m\x1b\[2m\x1b\[3mTEXT\x1b\[0m\n"
         r"\n"
         r"\x1b\[94m\x1b\[4mGroup 2:\x1b\[0m\n"
         r"  \x1b\[36m\x1b\[1m--o3\x1b\[0m \x1b\[36m\x1b\[2m\x1b\[3mMY_VAR\x1b\[0m\n"

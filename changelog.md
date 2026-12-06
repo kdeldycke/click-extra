@@ -8,6 +8,7 @@
 - Add `mask_secrets()`, which masks the secrets of a text the way `run_cli()` masks its log, like the output it returns.
 - Size the `auto` columns of a table from the width of the terminal, not from the 80-column width that `max_content_width` sets for help screens.
 - Give the width that a narrow `auto` column of a table leaves unused to its other `auto` columns.
+- Let an option that a command declares replace the default option of the same name, like `--version`, instead of listing both.
 - Fix the dead-link check of `click_extra.sphinx` reporting the links of a page that an older build left in the output folder.
 - Fix `click:tree` and `click:config` rendering their summary table after the sections they generate, and the root anchor of `click:tree` at the page end.
 - Fix `python:render` with `:show-source:` rendering its source after the sections that its output generates.
