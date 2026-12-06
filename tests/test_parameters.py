@@ -31,7 +31,6 @@ from textwrap import dedent
 
 import click
 import pytest
-from click.parser import _split_opt
 from extra_platforms import is_windows
 
 from click_extra import (
@@ -74,6 +73,7 @@ from click_extra.commands import default_params
 from click_extra.config import NO_CONFIG
 from click_extra.logging import StreamHandler
 from click_extra.param_tools import (
+    _split_opt,
     canonical_param_name,
     iter_params_for_display,
     iter_subcommands,

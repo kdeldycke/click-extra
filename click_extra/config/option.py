@@ -48,7 +48,6 @@ from click import (
     get_current_context,
 )
 from click.core import ParameterSource
-from click.parser import _split_opt
 
 from .. import context
 from .._utils import (
@@ -63,6 +62,7 @@ from ..logging import LogLevel, requested_level
 from ..param_tools import (
     PARAM_PATH_SEP,
     ParamStructure,
+    _split_opt,
     canonical_param_name,
     require_sibling_param,
     resolve_flag_value,

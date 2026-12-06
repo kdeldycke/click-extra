@@ -21,6 +21,12 @@ the `--params` table. One helper per question keeps their answers from drifting
 apart: which parameters a command lists and in which order, what each one is
 called, what it accepts, and how its help text reads once Click's markers are
 taken out.
+
+```{todo}
+Drop the `click.parser` import of `_split_opt` and the `make_parser` branch of
+{func}`parse_command_line` once the Click floor reaches `9.0`, which removes
+both.
+```
 """
 
 from __future__ import annotations
@@ -28,6 +34,7 @@ from __future__ import annotations
 import inspect
 import logging
 import re
+from collections import defaultdict
 from enum import Enum
 from functools import cache, cached_property, reduce
 from itertools import chain
@@ -42,10 +49,23 @@ from click.core import _format_deprecated_label
 from . import context
 from ._utils import set_nested
 
+# Click 9 removes the `click.parser` module, and keeps this helper in a private
+# module of its own.
+try:
+    from click.parser import _split_opt
+except ImportError:
+    from click._base_utils import _split_opt  # type: ignore[import-not-found,no-redef]
+
 TYPE_CHECKING = False
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator, Sequence
     from typing import Any, ClassVar, Literal
+
+_CLICK_HAS_MAKE_PARSER = hasattr(click.Command, "make_parser")
+"""Whether Click parses through a parser object, as Click 8 does.
+
+Click 9 removes `Command.make_parser`, and parses in `Command.parse_args` itself.
+"""
 
 logger = logging.getLogger(__name__)
 
@@ -846,14 +866,71 @@ def walk_command_params(
             )
 
 
+def parse_command_line(
+    command: click.Command,
+    ctx: click.Context,
+    args: Iterable[str],
+) -> tuple[dict[str, Any], list[str], list[click.Parameter]]:
+    """Parse `args` the way `command` does, without processing any parameter.
+
+    Returns what Click gives to `Parameter.handle_parse_result`: the value
+    collected for each parameter name, the arguments no parameter took, and the
+    parameters in the order the command line gives them. The value is the last
+    occurrence on the command line, or the list of every occurrence for an option
+    with `multiple` set. No callback runs, and nothing reaches `ctx.params`.
+
+    As in Click, a parsing error is raised, unless `ctx.resilient_parsing` is
+    set: the values collected before the error are then returned.
+
+    ```{note}
+    Click 8 parses through a parser object that `Command.make_parser` builds.
+    Click 9 parses in `Command.parse_args` itself, right before it processes the
+    parameters: this function runs the private steps of that parse alone, then
+    keeps the last occurrence of each value the way `Command.parse_args` does.
+    ```
+    """
+    if _CLICK_HAS_MAKE_PARSER:
+        return command.make_parser(ctx).parse_args(args=list(args))
+
+    token_normalize_func = ctx.token_normalize_func
+
+    def normalize(name: str) -> str:
+        if token_normalize_func is None:
+            return name
+        prefix, name = _split_opt(name)
+        return f"{prefix}{token_normalize_func(name)}"
+
+    params = command.get_params(ctx)
+    tables = command._build_opt_tables(params, normalize)  # type: ignore[attr-defined]
+    values: defaultdict[str, list[Any]] = defaultdict(list)
+    param_order: list[click.Parameter] = []
+    rest: list[str] = []
+    try:
+        command._scan_tokens(  # type: ignore[attr-defined]
+            ctx, list(args), tables, normalize, values, param_order, rest
+        )
+        command._assign_args(  # type: ignore[attr-defined]
+            ctx, tables.arg_params, rest, values, param_order
+        )
+    except click.UsageError:
+        if not ctx.resilient_parsing:
+            raise
+    opts = {
+        param.name: found if param.multiple else found[-1]
+        for param in params
+        if param.name is not None and (found := values.get(param.name))
+    }
+    return opts, rest, param_order
+
+
 def replay_raw_args(subject_ctx: click.Context) -> dict[str, Any]:
     """Re-parse the captured raw arguments to recover per-parameter values.
 
     Click discards the pre-parsed arguments once processing is done, so the
     value and provenance of each parameter cannot be read back directly. When
     {data}`~click_extra.context.RAW_ARGS` was captured on the context (by
-    `Command`/`Group`), replaying it through a fresh parser rebuilds the
-    `opts` mapping that `Parameter.consume_value` consults, without re-firing
+    `Command`/`Group`), replaying it through {func}`parse_command_line` rebuilds
+    the `opts` mapping that `Parameter.consume_value` consults, without re-firing
     eager callbacks: `handle_parse_result` is never called here, only the
     parser.
 
@@ -863,6 +940,5 @@ def replay_raw_args(subject_ctx: click.Context) -> dict[str, Any]:
     raw_args = context.get(subject_ctx, context.RAW_ARGS)
     if raw_args is None:
         return {}
-    parser = subject_ctx.command.make_parser(subject_ctx)
-    opts, _, _ = parser.parse_args(args=list(raw_args))
+    opts, _, _ = parse_command_line(subject_ctx.command, subject_ctx, raw_args)
     return opts

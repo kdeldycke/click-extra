@@ -68,6 +68,7 @@ from .param_tools import (
     child_context,
     iter_subcommands,
     param_spellings,
+    parse_command_line,
     resolve_param_help,
 )
 from .parameters import ExtraOption
@@ -1274,9 +1275,8 @@ class Command(  # type: ignore[misc]
         if not on_cli and not any(var in os.environ for var in envvars):
             return
 
-        parser = self.make_parser(ctx)
         try:
-            opts, _, param_order = parser.parse_args(args=args.copy())
+            opts, _, param_order = parse_command_line(self, ctx, args)
             # Accessible first: it lowers the color default the color options read.
             # Within each group, respect the relative command-line order so the last
             # of --color / --no-color wins, matching the regular loop's arbitration.
