@@ -290,31 +290,32 @@ class PythonRenderBaseDirective(PythonDirective):
         rendered twice.
         """
         results = [] if "mirror" in self.options else self.runner.run_python(self)
+        render = bool(self.show_results and results)
 
-        children: list[nodes.Node] = []
-
+        lines: list[str] = []
         if self.show_source:
-            children += parse_into_section(
-                self,
-                self.render_code_block(self.content, "python"),
-            )
+            lines += self.render_code_block(self.content, "python")
+        if render and self.forced_parser is None:
+            # Host parser: reuse the surrounding state machine so cross
+            # references and Sphinx-aware roles resolve naturally. The source
+            # and the output go through one parse: a heading of the output
+            # files its section under the page, and parse_into_section puts
+            # what came before that heading, the source included, in front.
+            lines += ["", *results] if lines else results
 
-        if self.show_results and results:
-            if self.forced_parser is None:
-                # Host parser: reuse the surrounding state machine so cross
-                # references and Sphinx-aware roles resolve naturally.
-                children += parse_into_section(self, results)
-            else:
-                section = nodes.section()
-                source_file, _ = self.get_source_info()
-                _parse_with(
-                    self.forced_parser(),
-                    "\n".join(results),
-                    self.state.document.settings,
-                    section,
-                    source_file,
-                )
-                children += section.children
+        children: list[nodes.Node] = parse_into_section(self, lines) if lines else []
+
+        if render and self.forced_parser is not None:
+            section = nodes.section()
+            source_file, _ = self.get_source_info()
+            _parse_with(
+                self.forced_parser(),
+                "\n".join(results),
+                self.state.document.settings,
+                section,
+                source_file,
+            )
+            children += section.children
 
         return children
 

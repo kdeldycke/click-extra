@@ -197,6 +197,39 @@ def test_python_render_host_myst_injects_heading(sphinx_app_myst):
     assert "Body text under the generated heading." in html
 
 
+def test_python_render_source_comes_before_generated_sections(sphinx_app_myst):
+    """The source of the block comes first, then its output, then the page.
+
+    The output opens on a paragraph, then prints a heading whose section the
+    parser files under the page: the source block and that paragraph must
+    still come before it. Each string is split in the source, so each search
+    below can only find the rendered output, or only the source block.
+    """
+    content = dedent("""
+        # Orchard
+
+        ```{python:render}
+        :show-source:
+        print("Pears " + "ripen in autumn.")
+        print()
+        print("## " + "Harvest")
+        print()
+        print("Apples " + "follow in winter.")
+        ```
+
+        Closing words.
+    """)
+    html = sphinx_app_myst.build_document(content)
+    assert html is not None
+    assert (
+        html.index('class="highlight-python')
+        < html.index("Pears ripen in autumn.")
+        < html.index(">Harvest<")
+        < html.index("Apples follow in winter.")
+        < html.index("Closing words.")
+    )
+
+
 def test_python_render_host_rst_injects_admonition(sphinx_app_rst):
     """``python:render`` in an rST host: stdout is parsed as reST."""
     content = dedent("""
