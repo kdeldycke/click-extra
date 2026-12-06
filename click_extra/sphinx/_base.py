@@ -162,8 +162,21 @@ def parse_into_section(
     of the *file* when they are left to default; `myst-parser` drops them and
     re-renders the joined text against the offset alone.
     ```
+
+    ```{note}
+    `myst-parser` files the section of each generated heading under the open
+    section of the level above it, which belongs to the page, while what comes
+    before the first heading stays in the container. Returned as they are,
+    that content would land after the last generated section: the summary
+    table of `click:tree` at the bottom of the reference, and the anchor of its
+    root help block below the last command. So that content goes in front of
+    the first new section, in the section that holds it, and nothing is
+    returned: each new section stays at the level its heading asked for.
+    ```
     """
     section = nodes.section()
+    document = directive.state.document
+    known = {id(node) for node in document.findall(nodes.section)}
     source_file, _ = directive.get_source_info()
     offset = directive.abs_content_offset
     directive.state.nested_parse(
@@ -175,7 +188,19 @@ def parse_into_section(
         offset - directive.lineno if directive.is_myst_syntax else offset,
         section,
     )
-    return section.children
+    # The traversal visits a section before the sections it holds, so the first
+    # new one is the outermost.
+    first = next(
+        (node for node in document.findall(nodes.section) if id(node) not in known),
+        None,
+    )
+    parent = None if first is None else first.parent
+    if first is None or parent is None:
+        return section.children
+    index = parent.index(first)
+    for offset, node in enumerate(list(section.children)):
+        parent.insert(index + offset, node)
+    return []
 
 
 def make_cleanup(attr: str) -> Callable[[Sphinx, nodes.document], None]:

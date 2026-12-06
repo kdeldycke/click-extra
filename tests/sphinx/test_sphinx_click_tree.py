@@ -107,8 +107,9 @@ def test_click_tree_no_table_and_no_root(sphinx_app_myst):
     assert "Boil water for tea." in html
     # Root help heading is gone.
     assert "Help screen" not in html
-    # Summary table is gone: no anchor-linking cells.
-    assert 'href="#kitchen-boil"' not in html
+    # Summary table is gone. Its links cannot prove it: the heading of each
+    # section links to its own anchor too.
+    assert "<table" not in html
 
 
 def test_click_tree_max_depth_truncates_walk(sphinx_app_myst):
@@ -255,6 +256,80 @@ def test_click_tree_links_every_command_to_its_own_section(sphinx_app_myst):
     assert anchors == ["kitchen", "kitchen-5-spice", "kitchen-7-spice", "kitchen-creme"]
     for anchor in anchors:
         assert f'id="{anchor}"' in html
+
+
+def test_click_tree_summary_table_opens_the_reference(sphinx_app_myst):
+    """The summary table comes first, then the help blocks, then the page."""
+    content = KITCHEN_CLI + dedent("""
+        # Kitchen
+
+        ```{click:tree} kitchen
+        ```
+
+        Closing words.
+    """)
+    html = sphinx_app_myst.build_document(content)
+    assert html is not None
+    assert (
+        html.index("<table")
+        < html.index("Help screen")
+        < html.index("Usage: kitchen pantry jars")
+        < html.index("Closing words.")
+    )
+
+
+def _heading_opened_by(html: str, anchor: str) -> str | None:
+    """Text of the heading that the element carrying `anchor` opens.
+
+    :return: `None` when a section ends between the anchor and the next
+        heading, or when no heading follows: the anchor then opens no section.
+    """
+    start = html.index(f'id="{anchor}"')
+    heading = re.compile(r"<h[1-6][^>]*>(.*?)</h[1-6]>", re.DOTALL).search(html, start)
+    if heading is None or "</section>" in html[start : heading.start()]:
+        return None
+    text = re.sub(r"<[^>]+>", "", heading.group(1))
+    return text.replace("&#160;", " ").replace("\xa0", " ").replace("¶", "").strip()
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    (
+        pytest.param(
+            "",
+            {
+                "kitchen": "Help screen",
+                "kitchen-boil": "kitchen boil",
+                "kitchen-pantry": "kitchen pantry",
+                "kitchen-pantry-jars": "kitchen pantry jars",
+            },
+            id="default-prefix",
+        ),
+        pytest.param(
+            ":anchor-prefix: mk\n",
+            {
+                "mk": "Help screen",
+                "mk-boil": "kitchen boil",
+                "mk-pantry": "kitchen pantry",
+                "mk-pantry-jars": "kitchen pantry jars",
+            },
+            id="custom-anchor-prefix",
+        ),
+    ),
+)
+def test_click_tree_anchors_open_their_sections(sphinx_app_myst, options, expected):
+    """Each anchor of the summary table sits on the section of its command.
+
+    The root anchor differs from the slug of the `Help screen` heading, and a
+    custom `:anchor-prefix:` makes every anchor differ from the slug of its
+    heading: none of them can reach its section through the heading alone.
+    """
+    content = KITCHEN_CLI + f"\n```{{click:tree}} kitchen\n{options}```\n"
+    html = sphinx_app_myst.build_document(content)
+    assert html is not None
+    for anchor, heading in expected.items():
+        assert html.count(f'id="{anchor}"') == 1, anchor
+        assert _heading_opened_by(html, anchor) == heading, anchor
 
 
 def test_click_tree_walks_subcommands_like_the_tree_option(sphinx_app_myst):

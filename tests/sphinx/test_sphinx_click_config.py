@@ -131,6 +131,21 @@ def test_click_config_default_and_toml_literal(value, default, literal):
     assert _toml_value(value) == literal
 
 
+def test_click_config_summary_table_opens_the_reference(sphinx_app_myst):
+    """The summary table comes first, then the option sections, then the page."""
+    content = MARKET_SEED + dedent("""
+        # Market
+
+        ```{click:config} market
+        ```
+
+        Closing words.
+    """)
+    html = sphinx_app_myst.build_document(content)
+    assert html is not None
+    assert html.index("<table") < html.index('id="city"') < html.index("Closing words.")
+
+
 def test_click_config_renders_table_and_sections(sphinx_app_myst):
     """The directive expands into a summary table + one section per option."""
     content = MARKET_SEED + dedent("""
