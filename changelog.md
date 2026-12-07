@@ -12,6 +12,7 @@
 - Fix the dead-link check of `click_extra.sphinx` reporting the links of a page that an older build left in the output folder.
 - Fix `click:tree` and `click:config` rendering their summary table after the sections they generate, and the root anchor of `click:tree` at the page end.
 - Fix `python:render` with `:show-source:` rendering its source after the sections that its output generates.
+- Fix the refresh of a mirror region that ends its page, which dropped the final newline of the page.
 
 ## [`10.5.0` (2026-12-03)](https://github.com/kdeldycke/click-extra/compare/v10.4.0...v10.5.0)
 

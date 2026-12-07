@@ -503,6 +503,20 @@ def test_rewrite_mirrors_refreshes_every_mirror_src_spelling(opening):
     assert rewrite_mirrors(text, "<test>") == expected
 
 
+@pytest.mark.parametrize(
+    ("text", "marker"),
+    (
+        ('```{python:render}\n:mirror:\nprint("| kiwi |")\n```\n', MIRROR_MARKER_END),
+        ('<!-- mirror-src\nprint("| kiwi |")\n-->\n', MIRROR_SRC_MARKER_END),
+    ),
+)
+def test_rewrite_mirrors_keeps_the_final_newline(text, marker):
+    """A page that ends on a mirror region keeps its final newline, refresh after refresh."""
+    once = rewrite_mirrors(text, "<test>")
+    assert once.endswith(f"\n| kiwi |\n\n{marker}\n")
+    assert rewrite_mirrors(once, "<test>") == once
+
+
 def test_mirror_rewrite_inserts_region():
     """A mirror block with no region yet gets one inserted below the fence."""
     out = _rewrite_mirror_regions(_MIRROR_TABLE_BLOCK, "<test>")

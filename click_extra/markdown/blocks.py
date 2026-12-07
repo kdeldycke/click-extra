@@ -410,7 +410,9 @@ def _rewrite_fenced_regions(
         # Collapse the gap to the following content to a single blank line.
         while resume < total and not lines[resume].strip():
             resume += 1
-        if resume < total:
+        # The empty last line that `split` leaves is the final newline of a
+        # document that ends on the region: keep it.
+        if resume < total or not lines[-1]:
             chunk.append("")
         return chunk, resume
 
