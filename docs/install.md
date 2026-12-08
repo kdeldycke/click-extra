@@ -37,7 +37,7 @@ assert "Usage:" in result.output
 
 ````{tab-item} Specific version
 ```shell-session
-$ uvx click-extra@10.5.0
+$ uvx click-extra@10.5.1
 ```
 ````
 
