@@ -225,7 +225,7 @@ jobs:
 
       - name: Run CLI via pipx
         run: |
-          uv --no-progress tool install 'pipx==1.19.1'
+          uv --no-progress tool install 'pipx==1.19.2'
           pipx run                                                      click-extra --version
           pipx run --spec click-extra                                   click-extra --version
           pipx run --spec git+https://github.com/kdeldycke/click-extra  click-extra --version
