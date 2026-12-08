@@ -1,5 +1,10 @@
 # Changelog
 
+## [`10.5.2.dev0` (unreleased)](https://github.com/kdeldycke/click-extra/compare/v10.5.1...main)
+
+> [!WARNING]
+> This version is **not released yet** and is under active development.
+
 ## [`10.5.1` (2026-12-08)](https://github.com/kdeldycke/click-extra/compare/v10.5.0...v10.5.1)
 
 - Add `mask_secrets()`, which masks the secrets of a text the way `run_cli()` masks its log, like the output it returns.
