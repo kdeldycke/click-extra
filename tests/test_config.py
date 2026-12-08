@@ -718,14 +718,8 @@ def test_conf_default_url_displayed_as_given(invoke, url):
     assert result.exit_code == 0
 
 
-@pytest.mark.parametrize(
-    "conf_path",
-    [
-        pytest.param(Path("dummy.toml"), id="not-exist"),
-        pytest.param(Path().parent, id="not-file"),
-    ],
-)
-def test_conf_not_found(invoke, simple_config_cli, conf_path):
+def test_conf_not_found(invoke, simple_config_cli):
+    conf_path = Path("dummy.toml")
     result = invoke(
         simple_config_cli,
         "--config",
@@ -735,6 +729,35 @@ def test_conf_not_found(invoke, simple_config_cli, conf_path):
     )
     assert not result.stdout
     assert f"Load configuration matching {conf_path}\n" in result.stderr
+    assert "critical: No configuration file found.\n" in result.stderr
+    assert result.exit_code == 2
+
+
+def test_conf_directory(invoke, simple_config_cli, create_config, tmp_path):
+    """An explicit --config folder is searched with the supported formats."""
+    create_config(tmp_path / "conf.toml", "[config-cli1]\ndummy_flag = true\n")
+    result = invoke(
+        simple_config_cli,
+        "--config",
+        str(tmp_path),
+        "default",
+        color=False,
+    )
+    assert result.stdout == "dummy_flag = True\nmy_list = ()\nint_parameter = 10\n"
+    assert result.exit_code == 0
+
+
+def test_conf_empty_directory(invoke, simple_config_cli, tmp_path):
+    """A folder holding no file of a supported format matches nothing."""
+    result = invoke(
+        simple_config_cli,
+        "--config",
+        str(tmp_path),
+        "default",
+        color=False,
+    )
+    assert not result.stdout
+    assert f"Load configuration matching {tmp_path}\n" in result.stderr
     assert "critical: No configuration file found.\n" in result.stderr
     assert result.exit_code == 2
 

@@ -1088,8 +1088,8 @@ class ConfigOption(ConfigDiscovery, ExtraOption, ParamStructure):
         help screen reports what that install can really parse. The complete pattern
         of any CLI stays available in the output of `--params`.
 
-        The trailing separator marks the value as a folder, since it is a search base
-        and not a location the option accepts back.
+        The trailing separator marks the value as a folder, which is a search base:
+        `--config` accepts it back and searches it with the same file patterns.
         """
         show = self.show_file_patterns
         if show is None:

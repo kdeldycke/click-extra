@@ -94,6 +94,9 @@ class ConfigDiscovery:
         stop_at: Path | str | Literal[Sentinel.VCS] | None
 
         @property
+        def _file_pattern_glob(self) -> str: ...
+
+        @property
         def search_pattern_flags(self) -> int: ...
 
         def parse_conf(
@@ -193,7 +196,9 @@ class ConfigDiscovery:
         correctly scoped to the same directory.
 
         `root_dir` is `None` for entirely magic patterns that will be
-        evaluated relative to the current working directory.
+        evaluated relative to the current working directory. A `pattern` naming a
+        folder searches it with the file patterns of the supported formats, the
+        way the default pattern searches its own folder.
 
         Stops when reaching the root folder, the `stop_at` boundary, or an
         inaccessible directory.
@@ -207,8 +212,11 @@ class ConfigDiscovery:
                 root_dir = resolved.parent
                 file_pattern = resolved.name
             else:
+                # A folder is a search base, like the one the default pattern
+                # names: the formats of the supported files apply inside it. A
+                # path holding no such file matches nothing.
                 root_dir = resolved
-                file_pattern = ""
+                file_pattern = self._file_pattern_glob
         else:
             parts = Path(pattern).parts
             magic_idx = next(i for i, part in enumerate(parts) if self._is_magic(part))
