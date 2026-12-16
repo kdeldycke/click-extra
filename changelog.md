@@ -6,6 +6,7 @@
 > This version is **not released yet** and is under active development.
 
 - Add `mask_secrets()`, which masks the secrets of a text the way `run_cli()` masks its log, like the output it returns.
+- Add `click_extra_prune_build_artifacts`, which deletes an empty `_sources/` folder after an HTML build, and the `.buildinfo` markers in a GitHub Actions build.
 - Size the `auto` columns of a table from the width of the terminal, not from the 80-column width that `max_content_width` sets for help screens.
 - Give the width that a narrow `auto` column of a table leaves unused to its other `auto` columns.
 - Let an option that a command declares replace the default option of the same name, like `--version`, instead of listing both.

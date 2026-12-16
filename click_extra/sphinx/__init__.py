@@ -46,6 +46,7 @@ from sphinx.util import logging
 from .. import __version__
 from ..pygments import AnsiHtmlFormatter
 from . import (
+    build_artifacts,
     changelog,
     crosshair,
     doctrees,
@@ -323,6 +324,11 @@ def setup(app: Sphinx) -> ExtensionMetadata:
     # Fail the build on the warning types a project lists (see
     # fail_on_warnings.py). Inert until `click_extra_fail_on_warnings` names one.
     fail_on_warnings.setup(app)
+
+    # Delete the build markers and an empty `_sources/` folder once the build
+    # ends (see build_artifacts.py). Inert until
+    # `click_extra_prune_build_artifacts` is set.
+    build_artifacts.setup(app)
 
     return {
         "version": __version__,

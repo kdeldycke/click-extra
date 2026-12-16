@@ -1112,6 +1112,12 @@ Sphinx warns about a cross-reference it cannot resolve, but writes a raw HTML li
 
 Each warning has the `click_extra.dead_link` type, so `--fail-on-warning` fails the build on it. List the type in `suppress_warnings` to turn the check off, or in `click_extra_fail_on_warnings` to fail the build on dead links alone: see [failing on chosen warnings](#failing-on-chosen-warnings). A builder that writes no HTML skips the check.
 
+## Build markers out of a published tree
+
+The HTML builder writes `.buildinfo` into the output folder, and `.buildinfo.bak` when the configuration changed, whatever the settings: they record the configuration of the build. It also creates `_sources/` before it reads `html_copy_source`, so a project that turns that setting off gets an empty folder. A deploy that uploads dot files, like `wrangler deploy`, publishes the two markers with the site.
+
+Set `click_extra_prune_build_artifacts = True` in `conf.py` to delete an empty `_sources/` folder once a build ends. In a GitHub Actions build, the extension also deletes the two markers. A local build keeps them: an incremental build needs `.buildinfo` to see a changed setting of the HTML output.
+
 ## Lean doctrees for `{eval-rst}` pages
 
 Sphinx pickles the doctree of each page it reads, and leaves the build environment out of the pickle. myst-parser parses an [`{eval-rst}` block](https://myst-parser.readthedocs.io/en/latest/syntax/roles-and-directives.html#how-directives-parse-content) into a separate document, which holds the environment, and the nodes it moves into the page keep a reference to that document. Without a fix, each page with such a block pickles the whole environment with its doctree: on a project with an API reference, these doctrees weigh megabytes each, which costs disk space, memory and build time.
