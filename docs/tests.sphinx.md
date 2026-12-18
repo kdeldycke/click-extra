@@ -16,6 +16,7 @@
    tests.sphinx.conftest
    tests.sphinx.test_sphinx
    tests.sphinx.test_sphinx_announcement
+   tests.sphinx.test_sphinx_build_artifacts
    tests.sphinx.test_sphinx_changelog
    tests.sphinx.test_sphinx_click
    tests.sphinx.test_sphinx_click_config

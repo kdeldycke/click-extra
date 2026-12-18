@@ -19,6 +19,7 @@
    :maxdepth: 4
 
    click_extra.sphinx.announcement
+   click_extra.sphinx.build_artifacts
    click_extra.sphinx.changelog
    click_extra.sphinx.click
    click_extra.sphinx.click_reference
