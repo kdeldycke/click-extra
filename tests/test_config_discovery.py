@@ -46,14 +46,14 @@ from click_extra.config.discovery import _DEFAULT_MAGIC_CHARACTERS
             False,
             ("subdir",),
             True,
-            lambda p: [(str(p / "subdir"), "config.toml")],
+            lambda p, _: [(str(p / "subdir"), "config.toml")],
             id="no-search",
         ),
         pytest.param(
             True,
             ("level1", "level2", "level3"),
             True,
-            lambda p: [
+            lambda p, _: [
                 (str(p / "level1" / "level2" / "level3"), "config.toml"),
                 (str(p / "level1" / "level2"), "config.toml"),
                 (str(p / "level1"), "config.toml"),
@@ -65,11 +65,11 @@ from click_extra.config.discovery import _DEFAULT_MAGIC_CHARACTERS
             True,
             ("level1", "level2", "level3"),
             False,
-            lambda p: [
-                (str(p / "level1" / "level2" / "level3"), ""),
-                (str(p / "level1" / "level2"), ""),
-                (str(p / "level1"), ""),
-                (str(p), ""),
+            lambda p, glob: [
+                (str(p / "level1" / "level2" / "level3"), glob),
+                (str(p / "level1" / "level2"), glob),
+                (str(p / "level1"), glob),
+                (str(p), glob),
             ],
             id="directory-path",
         ),
@@ -77,14 +77,14 @@ from click_extra.config.discovery import _DEFAULT_MAGIC_CHARACTERS
             True,
             (),
             True,
-            lambda p: [(str(p), "config.toml")],
+            lambda p, _: [(str(p), "config.toml")],
             id="shallow-reaches-root",
         ),
         pytest.param(
             True,
             ("a", "b", "c"),
             True,
-            lambda p: [
+            lambda p, _: [
                 (str(p / "a" / "b" / "c"), "config.toml"),
                 (str(p / "a" / "b"), "config.toml"),
                 (str(p / "a"), "config.toml"),
@@ -119,7 +119,8 @@ def test_parent_patterns(
         assert isinstance(config_opt, ConfigOption)
         patterns = list(config_opt.parent_patterns(input_path))
 
-    expected = expected_start(tmp_path)
+    # A folder is searched with the file patterns of the supported formats.
+    expected = expected_start(tmp_path, config_opt._file_pattern_glob)
     for i, exp in enumerate(expected):
         assert patterns[i] == exp, f"Pattern {i} mismatch"
 
