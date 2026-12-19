@@ -536,6 +536,23 @@ def _release_files(
     return {tag: memo.files[project_root, tag] for tag in tags}
 
 
+def _release_tags(
+    project_root: Path, tag_pattern: str, tags_sort: str
+) -> list[tuple[str, str]]:
+    """Return `(tag, iso_date)` for each tag of `project_root` matching `tag_pattern`.
+
+    The tags come in `tags_sort` order, those below a `version_floor` included:
+    the labels of the release rows read this whole history (see
+    {func}`_spans_full_major`).
+    """
+    tag_re = re.compile(tag_pattern)
+    return [
+        (tag, iso_date)
+        for tag, iso_date in _tag_history(project_root, tags_sort)
+        if tag_re.match(tag)
+    ]
+
+
 def _walk_tags(
     project_root: Path,
     *,
@@ -551,15 +568,13 @@ def _walk_tags(
     dependency axes so both read history identically, and in two git calls
     whatever the number of tags: see `_tag_history` and `_release_files`.
     """
-    tag_re = re.compile(tag_pattern)
     floor_key = _version_sort_key(version_floor) if version_floor else None
     # Drop tags below the package-version floor before any blob is read: no
     # point paying that cost for excluded releases.
     selected = [
         (tag, iso_date)
-        for tag, iso_date in _tag_history(project_root, tags_sort)
-        if tag_re.match(tag)
-        and (floor_key is None or _version_sort_key(tag) >= floor_key)
+        for tag, iso_date in _release_tags(project_root, tag_pattern, tags_sort)
+        if floor_key is None or _version_sort_key(tag) >= floor_key
     ]
     files = _release_files(project_root, [tag for tag, _ in selected])
     return [(tag, iso_date, *files[tag]) for tag, iso_date in selected]
@@ -680,25 +695,46 @@ def python_matrix_groups(
 
 
 def _spans_full_major(
-    first_tag: str, last_tag: str, next_first_tag: str | None
+    first_tag: str,
+    last_tag: str,
+    next_first_tag: str | None,
+    history: Sequence[str] | None = None,
 ) -> bool:
     """Whether a group covers an entire major series (so it labels as `X.x`).
 
-    True when the group stays within one major, starts at that major's `.0`
-    minor, and the chronologically newer group has moved on to a higher major
-    (or there is none, for the latest group). `next_first_tag` is the first
-    tag of that newer group, or `None`. The `.0` start guards against a
-    floored partial major (`4.9.x` onward is not `4.x`), and the higher-major
-    successor guards against a major that is split across several groups.
+    The group has to stay within one major. `history` lists every release the
+    groups were cut from, in their order. With it, the group covers its major
+    when no release of that major falls outside the group, whatever minor the
+    group starts at: `0.1.0` to `0.2.0` reads `0.x` in a project whose first
+    release is `0.1.0`.
+
+    Without `history`, the group has to start at the `.0` minor of its major,
+    and the chronologically newer group has to move on to a higher major (or
+    not exist, for the latest group). `next_first_tag` is the first tag of that
+    newer group, or `None`. The `.0` start guards against a floored partial
+    major (`4.9.x` onward is not `4.x`), and the higher-major successor guards
+    against a major that is split across several groups. The offline columns
+    of a dependency take this path: they start at the floors of the ranges,
+    and a floor says nothing of the older releases of its major.
 
     A bare major carries no minor to read, and `9` starts major 9 just as
     `9.0` does. {func}`_column_candidates` builds one from a `>=9` floor
-    whenever the release list is empty, which is the documented offline path.
+    whenever the release list is empty.
     """
     first = _version_parts(first_tag)
     last = _version_parts(last_tag)
+    if first[0] != last[0]:
+        return False
+    if history is not None:
+        start = history.index(first_tag)
+        end = history.index(last_tag)
+        return all(
+            start <= index <= end
+            for index, release in enumerate(history)
+            if _version_parts(release)[0] == first[0]
+        )
     first_minor = first[1] if len(first) > 1 else "0"
-    if first[0] != last[0] or first_minor != "0":
+    if first_minor != "0":
         return False
     if next_first_tag is None:
         return True
@@ -775,6 +811,7 @@ def _range_labels(
     *,
     older: tuple[str, str, str] | None = None,
     descending: bool = False,
+    history: Sequence[str] | None = None,
 ) -> list[str]:
     """Label each `(first_tag, last_tag, first_date)` group of a newest-first list.
 
@@ -786,6 +823,10 @@ def _range_labels(
     the list short: the oldest label still shows the exact version a split
     minor starts at, `6.0.1` → `6.1.x` rather than `6.0.x` → `6.1.x`, which
     would claim the `6.0.0` release left out. `descending` flips every label.
+
+    `history` lists every release the groups were cut from, when that list is
+    complete. A group then spans a full major when it holds every release of
+    its major, whatever the newer group is (see {func}`_spans_full_major`).
     """
     neighbors = [*bounds, older] if older else list(bounds)
     labels = []
@@ -797,7 +838,7 @@ def _range_labels(
                 first_tag,
                 last_tag,
                 is_latest=index == 0,
-                full_major=_spans_full_major(first_tag, last_tag, newer_first),
+                full_major=_spans_full_major(first_tag, last_tag, newer_first, history),
                 split_start=_same_minor(first_tag, older_last),
                 split_end=_same_minor(last_tag, newer_first),
                 first_date=first_date,
@@ -866,6 +907,7 @@ def _render_matrix(
     row_order: str,
     leading_headers: Sequence[str] = (),
     older: PythonMatrixGroup | DependencyMatrixGroup | None = None,
+    history: Sequence[str] | None = None,
 ) -> str:
     """Render the release ranges of a matrix as a GitHub-flavored markdown table.
 
@@ -876,12 +918,14 @@ def _render_matrix(
     version columns, centered, and `leading_headers` the cells before them,
     left-aligned like the label. Rows sit newest first unless `row_order` is
     {data}`OLDEST_FIRST`. `older` is the range just below the oldest row, when
-    the support envelope leaves it out (see {func}`_range_labels`).
+    the support envelope leaves it out, and `history` lists every release tag
+    (see {func}`_range_labels` for both).
     """
     ordered = list(reversed(groups))
     labels = _range_labels(
         [(first, last, date) for first, last, date, _ in ordered],
         older=(older.first_tag, older.last_tag, older.first_date) if older else None,
+        history=history,
     )
     rows = [
         [row_label, *cells]
@@ -941,6 +985,14 @@ class _Grid(NamedTuple):
 
     cells: list[list[str]]
     """One cell per range and version."""
+
+    offline: bool = False
+    """Whether the floors of the ranges stand in for the column versions.
+
+    So they do when PyPI lists no release of the dependency (see
+    {func}`_column_candidates`). A column then starts at a floor, which says
+    nothing of the older releases of its major.
+    """
 
 
 def _python_grid(
@@ -1034,17 +1086,20 @@ def python_matrix_table(
     :raises ValueError: on an unrecognized `column_order` or `row_order`.
     """
     _validate_orders(column_order, row_order)
-    grid = _python_grid(
-        project_root,
-        tag_pattern=tag_pattern,
-        tags_sort=tags_sort,
-        python_floor=python_floor,
-        version_floor=version_floor,
-        release_dates=release_dates,
-    )
+    # The grid and the row labels read the same tag listing.
+    with memoized_history():
+        grid = _python_grid(
+            project_root,
+            tag_pattern=tag_pattern,
+            tags_sort=tags_sort,
+            python_floor=python_floor,
+            version_floor=version_floor,
+            release_dates=release_dates,
+        )
+        history = _release_tags(project_root, tag_pattern, tags_sort)
     if grid is None:
         return ""
-    groups, versions, _, cells = grid
+    groups, versions, _, cells, _ = grid
     first_row, first_column = _envelope(cells, full_history=full_history)
     columns = list(range(first_column, len(versions)))
     if column_order == NEWEST_FIRST:
@@ -1069,6 +1124,7 @@ def python_matrix_table(
         [f"`{versions[column]}`" for column in columns],
         row_order=row_order,
         older=groups[first_row - 1] if first_row else None,
+        history=[tag for tag, _ in history],
     )
 
 
@@ -1570,6 +1626,7 @@ def _dependency_grid(
                 spec_sets, end_dates, major_caps, strict=True
             )
         ],
+        offline=not releases,
     )
 
 
@@ -1622,25 +1679,30 @@ def dependency_matrix_table(
         answer for `dep_name`.
     """
     _validate_orders(column_order, row_order)
-    grid = _dependency_grid(
-        project_root,
-        dep_name,
-        tag_pattern=tag_pattern,
-        tags_sort=tags_sort,
-        version_floor=version_floor,
-        require_releases=require_releases,
-    )
+    # The grid and the row labels read the same tag listing.
+    with memoized_history():
+        grid = _dependency_grid(
+            project_root,
+            dep_name,
+            tag_pattern=tag_pattern,
+            tags_sort=tags_sort,
+            version_floor=version_floor,
+            require_releases=require_releases,
+        )
+        history = _release_tags(project_root, tag_pattern, tags_sort)
     if grid is None:
         return ""
-    groups, versions, _, cells = grid
+    groups, versions, _, cells, offline = grid
     first_row, first_column = _envelope(cells, full_history=full_history)
     shown = range(first_row, len(groups))
 
-    # Label the columns the way the rows are labeled, newest first.
+    # Label the columns the way the rows are labeled, newest first. Offline
+    # columns start at floors, which hide the older releases of a major.
     bins = list(reversed(_dependency_columns(cells, shown)))
     column_labels = _range_labels(
         [(versions[first], versions[last], "") for first, last in bins],
         descending=column_order == NEWEST_FIRST,
+        history=None if offline else versions,
     )
     # Drop the oldest columns, outside the envelope. Labeled before the drop,
     # the oldest column left still names the exact release it starts at.
@@ -1678,6 +1740,7 @@ def dependency_matrix_table(
         row_order=row_order,
         leading_headers=["Spec"] if show_spec else [],
         older=groups[first_row - 1] if first_row else None,
+        history=[tag for tag, _ in history],
     )
 
 
