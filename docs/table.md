@@ -530,16 +530,16 @@ assert result.exit_code == 0
 
 ## Two-axis tables
 
-When both the rows and the columns list values, like temperatures by city and month, the top-left cell can name both axes. `corner_header()` builds that cell:
+When both the rows and the columns list values, like temperatures by city and month, the top-left cell can name both axes. A `CornerHeader` in first place of the headers builds that cell:
 
 ```{click:source}
-from click_extra import command, corner_header, pass_context
+from click_extra import CornerHeader, command, pass_context
 
 @command
 @pass_context
 def climate(ctx):
     """Print average high temperatures, in °C."""
-    headers = (corner_header("City", "Month"), "Jan", "Apr", "Jul", "Oct")
+    headers = (CornerHeader("City", "Month"), "Jan", "Apr", "Jul", "Oct")
     data = (
         ("Paris", 7, 16, 25, 16),
         ("Oslo", 0, 10, 22, 10),
@@ -554,6 +554,16 @@ assert "↓ City \\ Month →" in result.stdout
 ```
 
 The rows read downward from `City`, and the columns rightward from `Month`. The [`matrix` directive](python-directives.md#the-matrix-directive) labels its compatibility tables the same way.
+
+In a data format, a header names a field, so the corner keeps the name of the row axis alone:
+
+```{click:run}
+result = invoke(climate, args=["--table-format", "csv"])
+assert result.exit_code == 0
+assert result.stdout.splitlines()[0] == "City,Jan,Apr,Jul,Oct"
+```
+
+The `vertical` format keeps the row axis alone too. The formats that read a lone backslash as markup, like `rst` and `github`, get it escaped. `corner_header()` returns the label as a plain string, the same in every format.
 
 In a Sphinx build, the `click_extra.sphinx` extension keeps the first column of a table with such a label on one line. On a narrow screen, the table scrolls sideways instead of wrapping its row labels. Any table gets it when its top-left cell opens on the `↓` arrow. It also highlights the row and the column under the pointer: see [Crosshair on two-axis tables](sphinx.md#crosshair-on-two-axis-tables). A cell holding ✅, ❌ or `–` alone, like those of a [compatibility matrix](python-directives.md#the-support-envelope), is tinted green, red or grey.
 

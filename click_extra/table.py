@@ -36,6 +36,7 @@ import os
 import re
 import shutil
 from contextvars import ContextVar
+from dataclasses import dataclass
 from enum import Enum
 from functools import cache, partial
 from io import StringIO
@@ -70,9 +71,9 @@ if TYPE_CHECKING:
     MaxColumnWidths = Sequence[ColumnWidth] | ColumnWidth
     """Width limits of a table: one entry per column, or a scalar for all of them."""
 
-    THeader: TypeAlias = "str | ColumnSpec | None"
-    """One entry of a table's `headers`: a plain label, or a
-    {class}`~click_extra.columns.ColumnSpec`."""
+    THeader: TypeAlias = "str | ColumnSpec | CornerHeader | None"
+    """One entry of a table's `headers`: a plain label, a
+    {class}`~click_extra.columns.ColumnSpec`, or a {class}`CornerHeader`."""
 
     TColumnDef: TypeAlias = "ColumnSpec | str"
     """One column definition of {class}`~click_extra.table_options.SortByOption`
@@ -1017,27 +1018,39 @@ def _normalize_column_def(column: TColumnDef) -> tuple[str | None, str | None]:
     return (column.label, column.id if column.sortable else None)
 
 
+def _header_def(
+    header: THeader, table_format: TableFormat
+) -> tuple[str | None, str | None]:
+    """Coerce one entry of a table's `headers` to a `(label, column_id)` tuple.
+
+    A {class}`CornerHeader` takes the label of `table_format`, and carries no
+    column ID, like a plain string.
+    """
+    if isinstance(header, ColumnSpec):
+        return _normalize_column_def(header)
+    if isinstance(header, CornerHeader):
+        return header.label(table_format), None
+    return header, None
+
+
 def _split_header_defs(
     headers: Sequence[THeader] | None,
+    table_format: TableFormat,
 ) -> tuple[
     Sequence[str | None] | None,
     tuple[tuple[str | None, str | None], ...] | None,
 ]:
     """Split header definitions into render labels and sortable column defs.
 
-    `headers` entries may be plain strings (a label carrying no column ID) or
-    {class}`~click_extra.columns.ColumnSpec` instances. Returns the labels to render and
-    the `(label, column_id)` definitions, the latter `None` when no entry carries a
+    `headers` entries may be plain strings (a label carrying no column ID),
+    {class}`~click_extra.columns.ColumnSpec` instances, or a {class}`CornerHeader`
+    labeled for `table_format`. Returns the labels to render and the
+    `(label, column_id)` definitions, the latter `None` when no entry carries a
     sortable column ID (nothing to sort on).
     """
     if headers is None:
         return None, None
-    defs = tuple(
-        _normalize_column_def(header)
-        if isinstance(header, ColumnSpec)
-        else (header, None)
-        for header in headers
-    )
+    defs = tuple(_header_def(header, table_format) for header in headers)
     labels = [label for label, _ in defs]
     if not any(col_id for _, col_id in defs):
         return labels, None
@@ -1068,15 +1081,16 @@ def _resolve_table_inputs(
     table_data: Sequence[Sequence[str | None]],
     headers: Sequence[THeader] | None,
     sort_key: Callable[[Sequence[str | None]], Any] | None,
+    table_format: TableFormat,
 ) -> tuple[Sequence[Sequence[str | None]], Sequence[str | None] | None]:
     """Split header definitions and apply the resolved row sort.
 
     The shared preamble of {func}`render_table` and {func}`print_table`: the
-    render labels are split from the sortable column definitions, the active
-    `--sort-by` selection is resolved when no explicit `sort_key` is given,
-    and rows are sorted when a key applies.
+    render labels of `table_format` are split from the sortable column
+    definitions, the active `--sort-by` selection is resolved when no explicit
+    `sort_key` is given, and rows are sorted when a key applies.
     """
-    labels, header_defs = _split_header_defs(headers)
+    labels, header_defs = _split_header_defs(headers, table_format)
     if sort_key is None and header_defs:
         sort_key = _context_sort_key(header_defs)
     if sort_key is not None:
@@ -1092,6 +1106,31 @@ start of its first header cell: see {mod}`click_extra.sphinx.tables`.
 """
 
 
+_AXIS_NAME_FORMATS = frozenset(
+    {
+        *CSV_FORMATS,
+        *SERIALIZATION_FORMATS,
+        TableFormat.TSV,
+        TableFormat.VERTICAL,
+    },
+)
+"""Formats where a {class}`CornerHeader` keeps the name of its row axis alone."""
+
+_CORNER_SEPARATORS: dict[TableFormat, str] = {
+    TableFormat.GITHUB: "\\\\",
+    TableFormat.LATEX_RAW: "\\textbackslash{}",
+    TableFormat.PIPE: "\\\\",
+    TableFormat.RST: "\\\\",
+}
+"""The backslash of a {class}`CornerHeader` in the formats reading a lone one as
+markup. Every other format shows it as is, or escapes it itself, like `latex`."""
+
+
+def _corner_label(rows: str, columns: str, separator: str) -> str:
+    """Join the two axes of a corner label around `separator`."""
+    return f"{CORNER_GLYPH} {rows} {separator} {columns} →"
+
+
 def corner_header(rows: str, columns: str) -> str:
     r"""Name both axes of a two-axis table in its top-left header cell.
 
@@ -1103,8 +1142,49 @@ def corner_header(rows: str, columns: str) -> str:
     The two arrows come from the same Unicode block, and the system fonts of
     macOS `27.3`, like SF Pro, SF Mono and Arial, draw both. They lack `↴`,
     which a browser then draws from another font, in another weight.
+
+    The label is the same in every format. For the headers of
+    {func}`render_table` or {func}`print_table`, use a {class}`CornerHeader`,
+    which adapts the label to the format.
     """
-    return f"{CORNER_GLYPH} {rows} \\ {columns} →"
+    return _corner_label(rows, columns, "\\")
+
+
+@dataclass(frozen=True)
+class CornerHeader:
+    r"""Top-left header of a two-axis table, which names both of its axes.
+
+    Put it first in the `headers` of {func}`render_table` or {func}`print_table`.
+    Its label depends on the format of the table:
+
+    - Most formats show the label of {func}`corner_header`, like
+      `↓ City \ Month →`.
+    - `github`, `pipe` and `rst` double its backslash. reST reads a backslash
+      followed by a space as an escaped space, and drops both. Markdown shows a
+      single backslash either way, and `mdformat` writes the doubled one, so a
+      table written to a Markdown file stays the same after formatting.
+    - `latex-raw` writes it as `\textbackslash{}`: TeX reads a backslash
+      followed by a space as a space.
+    - The CSV, TSV and serialization formats show the name of the row axis
+      alone, like `City`: a header there names a field. So does `vertical`,
+      which lists the fields of each row one per line, with no column to the
+      right of the label.
+    """
+
+    rows: str
+    """What the first column lists, read downward."""
+
+    columns: str
+    """What the other headers list, read rightward."""
+
+    def label(self, table_format: TableFormat) -> str:
+        """Return the text of this header in a table of `table_format`."""
+        if table_format in _AXIS_NAME_FORMATS:
+            return self.rows
+        separator = _CORNER_SEPARATORS.get(table_format)
+        if separator is None:
+            return corner_header(self.rows, self.columns)
+        return _corner_label(self.rows, self.columns, separator)
 
 
 def _render_rows(
@@ -1159,14 +1239,12 @@ def render_table(
         headers. Silently dropped by formats outside
         {data}`~click_extra.table.WRAPPABLE_FORMATS`.
     """
-    table_data, labels = _resolve_table_inputs(table_data, headers, sort_key)
+    table_format = table_format or DEFAULT_FORMAT
+    table_data, labels = _resolve_table_inputs(
+        table_data, headers, sort_key, table_format
+    )
     return _render_rows(
-        table_data,
-        headers,
-        labels,
-        table_format or DEFAULT_FORMAT,
-        max_column_widths,
-        **kwargs,
+        table_data, headers, labels, table_format, max_column_widths, **kwargs
     )
 
 
@@ -1254,7 +1332,9 @@ def print_table(
         `table_format` is not installed.
     """
     table_format = table_format or DEFAULT_FORMAT
-    table_data, labels = _resolve_table_inputs(table_data, headers, sort_key)
+    table_data, labels = _resolve_table_inputs(
+        table_data, headers, sort_key, table_format
+    )
 
     ansi_translator: Callable[[str], str] | None = None
     if table_format.supports_styling and not _color_disabled():

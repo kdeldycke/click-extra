@@ -87,7 +87,7 @@ from ..markdown.blocks import (
     update_blocks,
     walk_fences,
 )
-from ..table import TableFormat, corner_header, render_table
+from ..table import CornerHeader, TableFormat, render_table
 from ..version_facts import find_git_root, run_git
 from ._base import ContentOffsetMixin, parse_into_section
 
@@ -848,16 +848,6 @@ def _range_labels(
     return labels
 
 
-def _corner_cell(label: str, axis: str) -> str:
-    """Name the release rows and the version columns in the top-left cell.
-
-    The backslash {func}`~click_extra.table.corner_header` places is doubled:
-    `mdformat` escapes a lone one that way, and a refreshed table must survive
-    a formatting pass unchanged. Both spellings render as a single backslash.
-    """
-    return corner_header(f"`{label}`", axis).replace("\\", "\\\\")
-
-
 def _supported_columns(rows: Iterable[Sequence[str]]) -> Iterator[int]:
     """Yield the column of each {data}`SUPPORTED_CELL` of `rows`, row after row."""
     for row in rows:
@@ -933,7 +923,13 @@ def _render_matrix(
     ]
     if row_order == OLDEST_FIRST:
         rows.reverse()
-    headers = [_corner_cell(label, axis), *leading_headers, *column_labels]
+    # Rendered as `github`, the corner doubles its backslash, as mdformat does:
+    # a refreshed table then survives a formatting pass unchanged.
+    headers: list[CornerHeader | str] = [
+        CornerHeader(f"`{label}`", axis),
+        *leading_headers,
+        *column_labels,
+    ]
     colalign = (
         "left",
         *("left",) * len(leading_headers),

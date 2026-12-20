@@ -369,6 +369,7 @@ from .styling import (
 from .table import (
     AUTO_WIDTH,
     SERIALIZATION_FORMATS,
+    CornerHeader,
     TableFormat,
     corner_header,
     print_data,
@@ -476,6 +477,7 @@ __all__ = [
     "ConfigValidator",
     "ConstraintMixin",
     "Context",
+    "CornerHeader",
     "DateTime",
     "DebugOption",
     "Duration",

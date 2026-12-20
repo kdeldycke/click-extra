@@ -55,6 +55,7 @@ from click_extra.table import (
     SERIALIZATION_FORMATS,
     STYLED_FORMATS,
     WRAPPABLE_FORMATS,
+    CornerHeader,
     TableFormat,
     _apply_default,
     _setup_tabulate,
@@ -171,6 +172,56 @@ def test_unrecognized_format(invoke, cmd_decorator, cmd_type):
 
 def test_corner_header():
     assert corner_header("City", "Month") == "↓ City \\ Month →"
+
+
+@pytest.mark.parametrize(
+    ("table_format", "expected"),
+    (
+        # Most formats show the label of corner_header().
+        (TableFormat.ROUNDED_OUTLINE, "│ ↓ City \\ Month → │ Jan │"),
+        (TableFormat.HTML, "<th>↓ City \\ Month →</th>"),
+        # A backslash the format reads as markup is escaped.
+        (TableFormat.GITHUB, "| ↓ City \\\\ Month → | Jan |"),
+        (TableFormat.PIPE, "| ↓ City \\\\ Month → | Jan |"),
+        (TableFormat.RST, "↓ City \\\\ Month →  Jan"),
+        (TableFormat.LATEX_RAW, "↓ City \\textbackslash{} Month → & Jan"),
+        # A field name, or a label without columns to its right, keeps the rows.
+        (TableFormat.CSV, "City,Jan\r\n"),
+        (TableFormat.TSV, "City \tJan\n"),
+        (TableFormat.JSON, '"City": "Paris"'),
+        (TableFormat.YAML, "- City: Paris\n"),
+        (TableFormat.TOML, 'City = "Paris"\n'),
+        (TableFormat.XML, "<City>Paris</City>"),
+        (TableFormat.VERTICAL, "City | Paris\n"),
+    ),
+)
+def test_corner_header_label_per_format(table_format, expected):
+    output = render_table(
+        [["Paris", "7"]],
+        [CornerHeader("City", "Month"), "Jan"],
+        table_format=table_format,
+    )
+    assert expected in output
+
+
+def test_corner_header_keeps_its_backslash_in_rst():
+    """reST drops a backslash followed by a space, so the corner escapes its own."""
+    publish_doctree = pytest.importorskip("docutils.core").publish_doctree
+    source = render_table(
+        [["Paris", "7"]],
+        [CornerHeader("City", "Month"), "Jan"],
+        table_format=TableFormat.RST,
+    )
+    assert "↓ City \\ Month →" in publish_doctree(source).astext()
+
+
+def test_print_table_corner_header(capsys):
+    print_table(
+        [["Paris", "7"]],
+        [CornerHeader("City", "Month"), "Jan"],
+        table_format=TableFormat.CSV,
+    )
+    assert capsys.readouterr().out == "City,Jan\r\nParis,7\r\n"
 
 
 aligned_table = """\

@@ -61,7 +61,7 @@ from .param_tools import make_resilient_context
 from .project import detect_source_package
 from .spinner import Spinner
 from .spinner_presets import SPINNERS, SpinnerPreset
-from .table import corner_header
+from .table import CornerHeader
 from .theme import AUTO_THEME, ThemeChoice, get_theme_registry, resolve_auto_theme
 from .trail import OperationTrail
 from .types import LazyChoice
@@ -704,7 +704,7 @@ def _render_gradient() -> str:
 
 def _print_color_grid(
     ctx: Context,
-    corner: str,
+    corner: CornerHeader,
     columns: list[tuple[str, dict[str, Any]]],
 ) -> None:
     """Print a table crossing every color with each styled column.
@@ -713,7 +713,10 @@ def _print_color_grid(
     with those arguments, and each of its cells is the row's color name, painted
     in that color and styled the same way.
     """
-    headers = [corner, *(style(name, **kwargs) for name, kwargs in columns)]
+    headers: list[CornerHeader | str] = [
+        corner,
+        *(style(name, **kwargs) for name, kwargs in columns),
+    ]
     table = [
         [style(fg, fg=fg), *(style(fg, fg=fg, **kwargs) for _, kwargs in columns)]
         for fg in _ALL_COLORS
@@ -727,7 +730,7 @@ def demo_colors(ctx: Context) -> None:
     """Render every foreground color against every background color."""
     _print_color_grid(
         ctx,
-        corner_header("Foreground", "Background"),
+        CornerHeader("Foreground", "Background"),
         [(bg, {"bg": bg}) for bg in _ALL_COLORS],
     )
 
@@ -738,7 +741,7 @@ def demo_styles(ctx: Context) -> None:
     """Render every color with each text style (bold, dim, italic, etc.)."""
     _print_color_grid(
         ctx,
-        corner_header("Color", "Style"),
+        CornerHeader("Color", "Style"),
         [(prop, {prop: True}) for prop in _ALL_STYLES],
     )
 
