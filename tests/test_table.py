@@ -170,7 +170,7 @@ def test_unrecognized_format(invoke, cmd_decorator, cmd_type):
 
 
 def test_corner_header():
-    assert corner_header("City", "Month") == "City ↴ \\ Month →"
+    assert corner_header("City", "Month") == "↓ City \\ Month →"
 
 
 aligned_table = """\

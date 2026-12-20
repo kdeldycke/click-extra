@@ -1057,7 +1057,7 @@ The value is `False` by default, because the version anchors replace the `#idN` 
 
 In a [two-axis table](table.md#two-axis-tables), the extension highlights the row and the column of the cell under the pointer, headers included, and outlines the cell itself. A reader of a wide grid can then trace a cell to its row label and its column header without counting columns. Move the pointer over this table to see it:
 
-| City ↴ \\ Month → | Jan | Apr | Jul | Oct |
+| ↓ City \\ Month → | Jan | Apr | Jul | Oct |
 | :---------------- | --: | --: | --: | --: |
 | Paris             |   7 |  16 |  25 |  16 |
 | Oslo              |   0 |  10 |  22 |  10 |
@@ -1065,7 +1065,7 @@ In a [two-axis table](table.md#two-axis-tables), the extension highlights the ro
 
 A cell whose whole content is one link becomes clickable over its full area, like a check mark that links to its evidence.
 
-Both apply only to the tables whose top-left cell holds the `↴` arrow. A table with a merged cell keeps its full-cell links but gets no crosshair, since its cells no longer line up with its columns. The extension writes the stylesheet and the script into the build. The colors come from the theme variables of [Furo](https://github.com/pradyunsg/furo), with a fallback for other themes.
+Both apply only to the tables whose top-left cell opens on the `↓` arrow. A table with a merged cell keeps its full-cell links but gets no crosshair, since its cells no longer line up with its columns. The extension writes the stylesheet and the script into the build. The colors come from the theme variables of [Furo](https://github.com/pradyunsg/furo), with a fallback for other themes.
 
 ## Vertical tab-sets
 

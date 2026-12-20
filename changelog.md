@@ -11,6 +11,7 @@
 - Give the width that a narrow `auto` column of a table leaves unused to its other `auto` columns.
 - Let an option that a command declares replace the default option of the same name, like `--version`, instead of listing both.
 - Label a matrix row or column `X.x` when it holds every release of a major, like `0.x` for a project whose first release is `0.1.0`.
+- Open the label of `corner_header()` on a `↓` arrow, like `↓ City \ Month →`. The Sphinx extension no longer styles a table whose corner holds `↴`: run `click-extra refresh-directives` to update the `matrix` tables of a project.
 - Fix the dead-link check of `click_extra.sphinx` reporting the links of a page that an older build left in the output folder.
 - Fix `click:tree` and `click:config` rendering their summary table after the sections they generate, and the root anchor of `click:tree` at the page end.
 - Fix `python:render` with `:show-source:` rendering its source after the sections that its output generates.

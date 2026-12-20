@@ -32,13 +32,14 @@ from click_extra.sphinx.tables import (
     SUPPORTED_CELL_CLASS,
     UNDECLARED_CELL_CLASS,
 )
-from click_extra.table import corner_header
+from click_extra.table import CORNER_GLYPH, corner_header
 
 
 def test_corner_tables_keep_their_first_column_whole(sphinx_app_myst) -> None:
     """Only a table whose first header cell holds the corner label is marked.
 
-    The glyph in any other header cell marks nothing, and every page links the
+    The glyph in any other header cell marks nothing, nor does a first header
+    cell that holds it after its text, like a sort arrow. Every page links the
     stylesheet the mark hooks into.
     """
     # Doubled backslash: the form mdformat writes in a Markdown source.
@@ -55,11 +56,20 @@ def test_corner_tables_keep_their_first_column_whole(sphinx_app_myst) -> None:
         f"| City | {corner} |\n"
         "| :-- | :-- |\n"
         "| Lima | 22 |\n"
+        "\n"
+        f"| Height {CORNER_GLYPH} | City |\n"
+        "| :-- | :-- |\n"
+        "| 2 m | Quito |\n"
     )
     assert html is not None
     tables = re.findall(r"<table[^>]*>", html)
-    assert len(tables) == 3
-    assert [CORNER_TABLE_CLASS in table for table in tables] == [True, False, False]
+    assert len(tables) == 4
+    assert [CORNER_TABLE_CLASS in table for table in tables] == [
+        True,
+        False,
+        False,
+        False,
+    ]
 
     assert f"_static/{STYLESHEET}" in html
     stylesheet = Path(sphinx_app_myst.outdir) / "_static" / STYLESHEET

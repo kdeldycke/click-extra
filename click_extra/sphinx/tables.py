@@ -27,7 +27,7 @@ A compatibility matrix is such a table, and each of its cells holds the glyph of
 a state (see {mod}`click_extra.sphinx.matrix`). This module tints those cells
 green, red or grey by state, so the shape of the support reads at a glance.
 
-The extension marks every table whose first header cell holds
+The extension marks every table whose first header cell opens on
 {data}`~click_extra.table.CORNER_GLYPH`, and each of its body cells holding a
 state glyph alone, then ships the stylesheet the marks hook into. The
 stylesheet is written into the build rather than packaged as a data file.
@@ -117,7 +117,7 @@ def mark_corner_tables(app: Sphinx, doctree: nodes.document) -> None:
         if header is None:
             continue
         corner = next(header.findall(nodes.entry), None)
-        if corner is None or CORNER_GLYPH not in corner.astext():
+        if corner is None or not corner.astext().strip().startswith(CORNER_GLYPH):
             continue
         table["classes"].append(CORNER_TABLE_CLASS)
         for body in table.findall(nodes.tbody):

@@ -93,7 +93,7 @@ ruff would then read every `{matrix}` fence in the fixtures as an f-string.
 LABEL_DATE_RE = re.compile(r" \(\d{4}-\d{2}-\d{2}\)")
 """The first-release date a row label carries after its lower bound."""
 
-WIDGET_CORNER = "`proj` ↴ \\\\ `widget` →"
+WIDGET_CORNER = "↓ `proj` \\\\ `widget` →"
 """Top-left cell of a ``proj`` table tracking ``widget``, backslash escaped."""
 
 
@@ -603,7 +603,7 @@ def test_python_matrix_table_synthetic(synthetic_repo: Path) -> None:
     table = python_matrix_table(synthetic_repo, "my-project")
     # Header row must carry the label in backticks and the version columns.
     # The top-left cell names both axes, its backslash escaped for Markdown.
-    assert table.startswith("| `my-project` ↴ \\\\ Python → |")
+    assert table.startswith("| ↓ `my-project` \\\\ Python → |")
     # Labels carry no release date unless asked for.
     assert not LABEL_DATE_RE.search(table)
     assert "`3.11`" in table
@@ -883,7 +883,7 @@ def test_update_matrix_blocks_populates_empty_block(synthetic_repo, tmp_path) ->
     )
     assert update_matrix_blocks([doc]) == [doc]
     text = doc.read_text(encoding="UTF-8")
-    assert "| `my-project`" in text
+    assert "| ↓ `my-project`" in text
     assert "✅" in text
     # Options preserved verbatim.
     assert ":package: my-project" in text
@@ -1022,12 +1022,12 @@ def test_refresh_directives_cli(synthetic_repo, tmp_path) -> None:
     # A stale block exits non-zero under --check, without writing.
     result = runner.invoke(refresh_directives_cmd, ["--check", str(doc)])
     assert result.exit_code == 1
-    assert "| `my-project`" not in doc.read_text(encoding="UTF-8")
+    assert "| ↓ `my-project`" not in doc.read_text(encoding="UTF-8")
     # Write mode refreshes the block and names the file.
     result = runner.invoke(refresh_directives_cmd, [str(doc)])
     assert result.exit_code == 0
     assert "refreshed" in result.output
-    assert "| `my-project`" in doc.read_text(encoding="UTF-8")
+    assert "| ↓ `my-project`" in doc.read_text(encoding="UTF-8")
     # A freshly refreshed block is clean.
     result = runner.invoke(refresh_directives_cmd, ["--check", str(doc)])
     assert result.exit_code == 0
@@ -2202,7 +2202,7 @@ def test_update_matrix_blocks_marker_form(synthetic_repo, tmp_path) -> None:
     # Start/end markers preserved; a raw GFM table sits between them.
     assert "<!-- matrix python package=my-project" in text
     assert "<!-- matrix-end -->" in text
-    assert "| `my-project`" in text
+    assert "| ↓ `my-project`" in text
     assert "✅" in text
     # No directive fence: the table is plain Markdown (renders on GitHub).
     assert "```{matrix}" not in text
@@ -2407,7 +2407,7 @@ def test_render_block_default_package_label(
     in its ``pyproject.toml``. The folder name is the fallback."""
     repo = named_repo(tmp_path / "orchard", pyproject)
     table = _render_block("python", options, repo)
-    assert table_header(table)[0].startswith(f"`{expected}` ")
+    assert table_header(table)[0].startswith(f"↓ `{expected}` ")
 
 
 def test_update_matrix_blocks_label_ignores_checkout_name(tmp_path: Path) -> None:
@@ -2418,7 +2418,7 @@ def test_update_matrix_blocks_label_ignores_checkout_name(tmp_path: Path) -> Non
     doc.parent.mkdir()
     doc.write_text("<!-- matrix python -->\n<!-- matrix-end -->\n", encoding="UTF-8")
     assert update_matrix_blocks([doc]) == [doc]
-    assert "| `apricot` " in doc.read_text(encoding="UTF-8")
+    assert "| ↓ `apricot` " in doc.read_text(encoding="UTF-8")
 
     copy = shutil.copytree(repo, tmp_path / "grove")
     assert update_matrix_blocks([copy / "docs" / "install.md"], check=True) == []

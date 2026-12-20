@@ -1084,11 +1084,11 @@ def _resolve_table_inputs(
     return table_data, labels
 
 
-CORNER_GLYPH = "↴"
-"""The arrow {func}`corner_header` places after the row axis.
+CORNER_GLYPH = "↓"
+"""The arrow that opens a {func}`corner_header` label, above the first column.
 
-The Sphinx extension looks for it to find a table with a corner label: see
-{mod}`click_extra.sphinx.tables`.
+The Sphinx extension finds a table with a corner label by this arrow at the
+start of its first header cell: see {mod}`click_extra.sphinx.tables`.
 """
 
 
@@ -1097,9 +1097,14 @@ def corner_header(rows: str, columns: str) -> str:
 
     `rows` says what the first column lists, read downward, and `columns` what
     the other headers list, read rightward: `corner_header("City", "Month")`
-    returns `City ↴ \ Month →`.
+    returns `↓ City \ Month →`. Each arrow sits beside the cells it points at:
+    `↓` above the first column, `→` before the other headers.
+
+    The two arrows come from the same Unicode block, and the system fonts of
+    macOS `27.3`, like SF Pro, SF Mono and Arial, draw both. They lack `↴`,
+    which a browser then draws from another font, in another weight.
     """
-    return f"{rows} {CORNER_GLYPH} \\ {columns} →"
+    return f"{CORNER_GLYPH} {rows} \\ {columns} →"
 
 
 def _render_rows(

@@ -180,7 +180,7 @@ See [three states, two sources](python-directives.md#three-states-two-sources). 
 
 <!-- matrix python -->
 
-| `click-extra` ↴ \\ Python → | `3.15` | `3.14` | `3.13` | `3.12` | `3.11` | `3.10` | `3.9` | `3.8` | `3.7` |
+| ↓ `click-extra` \\ Python → | `3.15` | `3.14` | `3.13` | `3.12` | `3.11` | `3.10` | `3.9` | `3.8` | `3.7` |
 | :-------------------------- | :----: | :----: | :----: | :----: | :----: | :----: | :---: | :---: | :---: |
 | `10.x`                      |   ✅   |   ✅   |   ✅   |   ✅   |   ✅   |   ❌   |  ❌   |  ❌   |  ❌   |
 | `9.3.2` → `9.5.x`           |   ✅   |   ✅   |   ✅   |   ✅   |   ✅   |   ✅   |  ❌   |  ❌   |  ❌   |
@@ -200,7 +200,7 @@ Click Extra wraps Click, so the two are tightly coupled and the matrix of suppor
 
 <!-- matrix click -->
 
-| `click-extra` ↴ \\ `click` → | `8.5.1` | `8.5.0` |
+| ↓ `click-extra` \\ `click` → | `8.5.1` | `8.5.0` |
 | :--------------------------- | :-----: | :-----: |
 | `10.3.x` → `10.x`            |   ✅    |   ❌    |
 | `10.0.x` → `10.2.x`          |   ✅    |   ✅    |
@@ -213,7 +213,7 @@ Click Extra's commands and groups subclass those of [Cloup](https://github.com/j
 
 <!-- matrix cloup -->
 
-| `click-extra` ↴ \\ `cloup` → | `4.0.0` | `3.1.x` ← `3.0.7` |
+| ↓ `click-extra` \\ `cloup` → | `4.0.0` | `3.1.x` ← `3.0.7` |
 | :--------------------------- | :-----: | :---------------: |
 | `10.x`                       |   ✅    |        ❌         |
 | `6.0.x` → `9.5.x`            |   ✅    |        ✅         |
@@ -224,7 +224,7 @@ Click Extra's commands and groups subclass those of [Cloup](https://github.com/j
 
 Standalone executables of the demo CLI's latest release are available as direct downloads for several platforms and architectures:
 
-| Platform ↴ \\ Architecture → | `arm64`                                                                                                                                     | `x64`                                                                                                                                   |
+| ↓ Platform \\ Architecture → | `arm64`                                                                                                                                     | `x64`                                                                                                                                   |
 | :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------- |
 | **Linux**                    | [Download `click-extra-linux-arm64.bin`](https://github.com/kdeldycke/click-extra/releases/latest/download/click-extra-linux-arm64.bin)     | [Download `click-extra-linux-x64.bin`](https://github.com/kdeldycke/click-extra/releases/latest/download/click-extra-linux-x64.bin)     |
 | **macOS**                    | [Download `click-extra-macos-arm64.bin`](https://github.com/kdeldycke/click-extra/releases/latest/download/click-extra-macos-arm64.bin)     | [Download `click-extra-macos-x64.bin`](https://github.com/kdeldycke/click-extra/releases/latest/download/click-extra-macos-x64.bin)     |

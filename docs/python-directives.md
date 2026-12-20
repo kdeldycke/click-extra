@@ -262,7 +262,7 @@ and the updater fills in the table below the options, regenerated from every `vM
 ```{matrix} python
 :package: click-extra
 
-| `click-extra` ↴ \\ Python → | `3.15` | `3.14` | `3.13` | `3.12` | `3.11` | `3.10` | `3.9` | `3.8` | `3.7` |
+| ↓ `click-extra` \\ Python → | `3.15` | `3.14` | `3.13` | `3.12` | `3.11` | `3.10` | `3.9` | `3.8` | `3.7` |
 | :-------------------------- | :----: | :----: | :----: | :----: | :----: | :----: | :---: | :---: | :---: |
 | `10.x`                      |   ✅   |   ✅   |   ✅   |   ✅   |   ✅   |   ❌   |  ❌   |  ❌   |  ❌   |
 | `9.3.2` → `9.5.x`           |   ✅   |   ✅   |   ✅   |   ✅   |   ✅   |   ✅   |  ❌   |  ❌   |  ❌   |
@@ -312,7 +312,7 @@ This project uses it for the [Click](install.md#click-compatibility) and [Cloup]
 ```{matrix} click
 :package: click-extra
 
-| `click-extra` ↴ \\ `click` → | `8.5.1` | `8.5.0` |
+| ↓ `click-extra` \\ `click` → | `8.5.1` | `8.5.0` |
 | :--------------------------- | :-----: | :-----: |
 | `10.3.x` → `10.x`            |   ✅    |   ❌    |
 | `10.0.x` → `10.2.x`          |   ✅    |   ✅    |
