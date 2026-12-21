@@ -7,12 +7,12 @@ name: 🔬 Tests
       - main
     paths:
       - click_extra/**
-      - docs/**
       - tests/**
       - pyproject.toml
-      - readme.md
       - uv.lock
       - .github/workflows/tests.yaml
+      - docs/**
+      - readme.md
   pull_request:
     branches-ignore:
       # This filter matches the PR's *base* branch (always `main`), not its
@@ -28,12 +28,12 @@ name: 🔬 Tests
       - prepare-release
     paths:
       - click_extra/**
-      - docs/**
       - tests/**
       - pyproject.toml
-      - readme.md
       - uv.lock
       - .github/workflows/tests.yaml
+      - docs/**
+      - readme.md
   schedule:
     # Run tests monthly to catch regressions from dependency or environment changes.
     - cron: "17 9 1 * *"
@@ -112,7 +112,7 @@ jobs:
         run: >
           uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.6.0' show-metadata
           --output-format github-json --output "$GITHUB_OUTPUT"
-          test_matrix test_matrix_pr latest_stable_python
+          test_matrix test_matrix_pr latest_stable_python npm_min_release_age_days
 
   once-tests:
     name: 🔂 Once tests
@@ -194,6 +194,10 @@ jobs:
     steps:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
+          # The job checks out no code, so the workdir is empty by design. The default `cache-dependency-glob` then
+          # matches no file, and the cache would never invalidate.
+          enable-cache: false
+          ignore-empty-workdir: true
           version: "0.13.9"
       - name: Install Python
         run: uv --no-progress venv --python "${PYTHON_VERSION}"
@@ -224,8 +228,11 @@ jobs:
           uv --no-progress tool uninstall click-extra
 
       - name: Run CLI via pipx
+        env:
+          # pipx is a tool of this job, not its subject, so its install keeps the cooldown that the job lifts.
+          COOLDOWN_DAYS: ${{ fromJSON(needs.metadata.outputs.metadata).npm_min_release_age_days }}
         run: |
-          uv --no-progress tool install 'pipx==1.19.1'
+          uv --no-progress tool install --exclude-newer "P${COOLDOWN_DAYS}D" 'pipx==1.19.1'
           pipx run                                                      click-extra --version
           pipx run --spec click-extra                                   click-extra --version
           pipx run --spec git+https://github.com/kdeldycke/click-extra  click-extra --version
