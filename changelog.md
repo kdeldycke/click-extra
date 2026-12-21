@@ -1,9 +1,6 @@
 # Changelog
 
-## [`10.6.0.dev0` (unreleased)](https://github.com/kdeldycke/click-extra/compare/v10.5.0...main)
-
-> [!WARNING]
-> This version is **not released yet** and is under active development.
+## [`10.6.0` (2026-12-21)](https://github.com/kdeldycke/click-extra/compare/v10.5.0...v10.6.0)
 
 - **Breaking:** Open the label of `corner_header()` on a `↓` arrow, like `↓ City \ Month →`. The Sphinx extension no longer styles a table whose corner holds `↴`: run `click-extra refresh-directives` to update the `matrix` tables of a project.
 - Add `mask_secrets()`, which masks the secrets of a text the way `run_cli()` masks its log, like the output it returns.
