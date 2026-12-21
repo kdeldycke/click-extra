@@ -78,7 +78,7 @@ def load_click_matrix() -> tuple[SpecifierSet, list[str], set[str]]:
         for directive in test_matrix.get("include", ())
         if "click-version" in directive
     )
-    pinned = {entry for entry in versions if entry[0].isdigit()}
+    pinned: set[str] = {entry for entry in versions if entry[0].isdigit()}
     return click.specifier, sorted(versions), pinned
 
 

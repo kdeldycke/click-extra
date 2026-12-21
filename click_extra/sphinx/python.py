@@ -84,7 +84,7 @@ if TYPE_CHECKING:
     from types import CodeType
     from typing import ClassVar
 
-    from docutils.frontend import Values
+    from docutils.frontend import Values  # ty: ignore[deprecated]
     from docutils.parsers import Parser
     from sphinx.application import Sphinx
 
@@ -242,7 +242,7 @@ class PythonRunDirective(PythonDirective):
 def _parse_with(
     parser: Parser,
     text: str,
-    settings: Values | None,
+    settings: Values | None,  # ty: ignore[deprecated]
     parent: nodes.Element,
     source_path: str,
 ) -> None:
@@ -313,7 +313,7 @@ class PythonRenderBaseDirective(PythonDirective):
                 "\n".join(results),
                 self.state.document.settings,
                 section,
-                source_file,
+                source_file,  # ty: ignore[invalid-argument-type]
             )
             children += section.children
 
@@ -359,7 +359,7 @@ class PythonRenderMystDirective(PythonRenderBaseDirective):
     """
 
     @property
-    def forced_parser(self) -> type[Parser]:  # type: ignore[override]
+    def forced_parser(self) -> type[Parser]:  # ty: ignore[incompatible-property-override]
         """The MyST docutils parser, imported on first use."""
         # Deferred import: keeps myst-parser optional for a reST-only project.
         from myst_parser.parsers.docutils_ import Parser as MystParser

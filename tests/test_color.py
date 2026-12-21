@@ -834,7 +834,7 @@ def test_is_a_tty() -> None:
     assert is_a_tty(TTYStringIO()) is True
     assert is_a_tty(io.StringIO()) is False
     # A stream without `isatty` is reported non-interactive, not an error.
-    assert is_a_tty(BareBuffer()) is False  # type: ignore[arg-type]
+    assert is_a_tty(BareBuffer()) is False  # ty: ignore[invalid-argument-type]
 
 
 class _FakeStream:

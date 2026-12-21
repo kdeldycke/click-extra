@@ -191,7 +191,8 @@ def _normalize_strings(field_id: str, value: Any) -> tuple[str, ...]:
     for item in value:
         if not isinstance(item, str):
             raise TypeError(f"Invalid string in {field_id}: {item}")
-    return tuple(item for item in value if item.strip())
+    items: tuple[str, ...] = tuple(item for item in value if item.strip())
+    return items
 
 
 def _normalize_regexes(field_id: str, value: Any) -> tuple[re.Pattern, ...]:
@@ -574,7 +575,7 @@ class CLITestCase:
                 clean_args,
                 extra_env=extra_env,
                 cwd=work_directory,
-                timeout=self.timeout,  # type: ignore[arg-type]
+                timeout=self.timeout,  # ty: ignore[invalid-argument-type]
                 # When the case asserts on the merged stream (output_* directives),
                 # route stderr into stdout so the OS interleaves both in write
                 # order: result.stdout then holds the combined stream and

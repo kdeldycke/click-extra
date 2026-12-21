@@ -68,12 +68,14 @@ Move its entry in `docs/upstream.md` to the upstreamed section.
 from __future__ import annotations
 
 TYPE_CHECKING = False
-# Mypy override: the `from click import *` / `from cloup import *` star imports
-# below make mypy resolve these re-implemented names to the click or cloup original,
-# which hides click-extra's own attributes and signatures. Declaring the correct
-# types here first, before the star imports, makes mypy treat the later bindings as
-# no-redefs and keeps click-extra's classes and decorators canonical for consumers
-# of this package. tests/test_commands.py names any re-implemented name missing here.
+# The `from click import *` / `from cloup import *` star imports below bind the click
+# or cloup original of each name re-implemented here, before the package imports its
+# own. A type checker that keeps the first binding of a name, like mypy, would then
+# hide click-extra's own attributes and signatures. Declaring the correct types here,
+# ahead of the star imports, keeps click-extra's classes and decorators canonical for
+# consumers of this package who type-check with such a checker. ty keeps the last
+# binding, so its run on this repository cannot catch a missing entry:
+# tests/test_commands.py names any re-implemented name missing here.
 # The .bug_report, .capture, .markdown, .progress, .project, .test_suite, .testing
 # and .trail entries have no runtime counterpart: those symbols are served lazily
 # by the module __getattr__ hook at the bottom of this file, so this block is also
@@ -130,12 +132,7 @@ if TYPE_CHECKING:
     from .trail import OperationTrail, trail_line
 
 # Import all click's module-level content to allow for drop-in replacement.
-# Mypy handles star imports poorly, reporting "Module 'X' has no attribute 'Y'":
-# see https://github.com/python/mypy/issues/4930. The ignore mirrors the cloup
-# star import below: the names pre-declared in the TYPE_CHECKING block above are
-# re-implemented by click-extra, so click's originals arrive here as incompatible
-# redefinitions.
-from click import *  # type: ignore[assignment]
+from click import *
 from click._utils import UNSET
 from click.core import ParameterSource
 
@@ -162,7 +159,7 @@ every access reaches Click's shim.
 # Overrides click helpers with cloup's, except the deprecated names of Click that
 # Cloup lists in its `__all__`: see _DEPRECATED_CLICK_EXPORTS.
 if TYPE_CHECKING:
-    from cloup import *  # type: ignore[no-redef, assignment]
+    from cloup import *
 else:
     import cloup as _cloup
 

@@ -482,7 +482,7 @@ def test_lazy_subcommand_is_a_personality(runner, tmp_path, monkeypatch):
     )
     monkeypatch.syspath_prepend(str(tmp_path))
 
-    class LazyKitchen(MulticallGroup, LazyGroup):  # type: ignore[misc]
+    class LazyKitchen(MulticallGroup, LazyGroup):  # ty: ignore[incompatible-method-override]
         """A multicall group importing its subcommands on demand."""
 
     kitchen = LazyKitchen(name="kitchen", lazy_subcommands={"bake": "oven_cmds.bake"})

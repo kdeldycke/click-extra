@@ -125,11 +125,11 @@ class TableFormatOption(ExtraOption):
         # them bound equivalents as instance attributes so this option stays a
         # drop-in on any Click CLI.
         if not isinstance(ctx, commands.Context):
-            ctx.render_table = partial(  # type: ignore[attr-defined]
+            ctx.render_table = partial(  # ty: ignore[invalid-assignment]
                 render_table,
                 table_format=table_format,
             )
-            ctx.print_table = partial(  # type: ignore[attr-defined]
+            ctx.print_table = partial(  # ty: ignore[invalid-assignment]
                 print_table,
                 table_format=table_format,
             )
@@ -451,7 +451,7 @@ class SortByOption(ExtraOption):
         # rebind the instance attribute with the sort baked in, since a plain
         # click.Context has no meta-reading print_table method.
         if not isinstance(ctx, commands.Context):
-            ctx.print_table = partial(  # type: ignore[attr-defined]
+            ctx.print_table = partial(  # ty: ignore[invalid-assignment]
                 print_table,
                 table_format=context.get(ctx, context.TABLE_FORMAT),
                 sort_key=sort_key,

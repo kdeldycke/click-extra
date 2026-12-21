@@ -250,7 +250,7 @@ def nearest_256(r: int, g: int, b: int) -> int:
     ci = [
         min(
             range(6),
-            key=lambda i, v=v: abs(v - _CUBE_VALUES[i]),  # type: ignore[misc]
+            key=lambda i, v=v: abs(v - _CUBE_VALUES[i]),
         )
         for v in (r, g, b)
     ]

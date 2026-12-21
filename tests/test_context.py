@@ -655,7 +655,7 @@ def test_pass_context_typed_for_enhanced_context(invoke):
     Click's own pass_context is typed for the base click.Context, so annotating
     the handler with click-extra's Context (to reach its extra helpers) would
     fail static type checks by parameter contravariance. This must both
-    type-check (mypy covers this file) and forward the active enhanced Context
+    type-check (ty covers this file) and forward the active enhanced Context
     at runtime.
     """
     from click_extra import command, echo, pass_context

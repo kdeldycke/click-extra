@@ -60,7 +60,7 @@ class _ParameterMixin:
 
     # Attributes provided by the `click.Parameter` subclass this mixin is always
     # combined with. Declared here so the methods below can reference them without
-    # mypy flagging them as undefined on the standalone mixin.
+    # ty flagging them as undefined on the standalone mixin.
     multiple: bool
     nargs: int
     deprecated: bool | str
@@ -97,15 +97,15 @@ class _ParameterMixin:
             ).format(
                 param_type=self.param_type_name,
                 name=(
-                    self.spec  # type: ignore[attr-defined]
+                    self.spec  # ty: ignore[missing-attribute]
                     if _CLICK_HAS_PARAMETER_SPEC
-                    else self.human_readable_name  # type: ignore[attr-defined]
+                    else self.human_readable_name  # ty: ignore[missing-attribute]
                 ),
                 extra_message=_format_deprecated_suffix(self.deprecated),
             )
             echo(style(message, fg="red"), err=True)
 
-        return super().process_value(ctx, value)  # type: ignore[misc]
+        return super().process_value(ctx, value)  # ty: ignore[missing-attribute]
 
     def get_default(self, ctx: click.Context, call: bool = True):
         """Override `click.Parameter.get_default()` to support `EnumChoice` types.
@@ -121,7 +121,7 @@ class _ParameterMixin:
         iterable`` check on the default-value path.
         ```
         """
-        default_value = super().get_default(ctx, call)  # type: ignore[misc]
+        default_value = super().get_default(ctx, call)  # ty: ignore[missing-attribute]
 
         if (
             isinstance(self.type, EnumChoice)

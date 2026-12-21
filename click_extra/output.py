@@ -107,7 +107,7 @@ def prep_path(path: Path) -> IO[str]:
         # `None` when the process started without a stdout, like under `pythonw`.
         original = sys.__stdout__
         if original is None or sys.stdout is not original:
-            return sys.stdout
+            return sys.stdout  # ty: ignore[unsound-return]
         try:
             fd = original.fileno()
         except (OSError, ValueError):

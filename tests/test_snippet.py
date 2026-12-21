@@ -80,7 +80,8 @@ def window_paint(svg: str) -> str:
     """The background color a rendered snippet's window is filled with."""
     match = WINDOW_RE.search(svg)
     assert match
-    return match["paint"]
+    paint: str = match["paint"]
+    return paint
 
 
 @pytest.mark.parametrize("background", TerminalBackground)
@@ -289,7 +290,7 @@ def shared_option_names() -> tuple[str, ...]:
         pass
 
     decorated = capture_options(columns_help="")(probe)
-    params: list[Option] = decorated.__click_params__  # type: ignore[attr-defined]
+    params: list[Option] = decorated.__click_params__  # ty: ignore[missing-attribute]
     return tuple(str(param.name) for param in params)
 
 

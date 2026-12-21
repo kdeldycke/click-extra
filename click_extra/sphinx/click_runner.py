@@ -40,7 +40,7 @@ import tempfile
 from functools import partial
 
 import click
-from click.testing import CliRunner, EchoingStdin
+from click.testing import CliRunner, EchoingStdin, Result
 from sphinx.directives import SphinxDirective
 
 from .._utils import patch_attr
@@ -269,7 +269,7 @@ class ClickRunner(CliRunner):
             sys.stdin.buffer.__class__ = TerminatedEchoingStdin
             yield streams
 
-    def invoke(  # type: ignore[override]
+    def invoke(  # ty: ignore[incompatible-method-override]
         self,
         cli,
         args=None,
@@ -280,7 +280,7 @@ class ClickRunner(CliRunner):
         _output_lines=None,
         _show_prompt=True,
         **extra,
-    ) -> click.testing.Result:
+    ) -> Result:
         """Like `CliRunner.invoke` but displays what the user
         would enter in the terminal for env vars, command arguments, and
         prompts.
@@ -380,7 +380,7 @@ class ClickRunner(CliRunner):
                 # Read off the directive rather than the runner: one runner
                 # serves every block of a document, so the flag has to travel
                 # per-invocation.
-                _show_prompt=directive.show_prompt,
+                _show_prompt=directive.show_prompt,  # ty: ignore[missing-attribute]
             ),
             # The module-level helper: Click deprecates the inherited method of
             # the runner.
@@ -401,7 +401,7 @@ class ClickRunner(CliRunner):
                 python_lineno = node.lineno
                 python_line = source_lines[python_lineno - 1]
                 # Compute the absolute line number in the document.
-                doc_lineno = directive.abs_content_offset + python_lineno
+                doc_lineno = directive.abs_content_offset + python_lineno  # ty: ignore[missing-attribute]
                 raise RuntimeError(
                     f"Local variable {node.id!r} at "
                     f"{location}:{directive.name}:{doc_lineno} conflicts with "

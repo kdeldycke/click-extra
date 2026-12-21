@@ -323,10 +323,10 @@ def test_dynamic_subcommand_discovered():
         def list_commands(self, ctx):
             return [*super().list_commands(ctx), "probe"]
 
-        def get_command(self, ctx, name):
-            if name == "probe":
+        def get_command(self, ctx, cmd_name):
+            if cmd_name == "probe":
                 return probe
-            return super().get_command(ctx, name)
+            return super().get_command(ctx, cmd_name)
 
     @group(cls=DynamicGroup)
     def sensors():

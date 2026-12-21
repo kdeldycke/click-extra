@@ -487,7 +487,7 @@ class ClickDirective(ContentOffsetMixin):
         set in the directive class.
         """
         if "language" in self.options:
-            return self.options["language"]  # type: ignore[no-any-return]
+            return self.options["language"]  # ty: ignore[unsound-return]
         if self.arguments:
             return str(self.arguments[0])
         return self.default_language
@@ -635,7 +635,7 @@ class ClickDirective(ContentOffsetMixin):
         Set by the `:screenshot:` option. `None` when the block renders its
         results as a code block, which is the default.
         """
-        return self.options.get("screenshot")  # type: ignore[no-any-return]
+        return self.options.get("screenshot")  # ty: ignore[unsound-return]
 
     @cached_property
     def screenshot_background(self) -> TerminalBackground:
@@ -646,7 +646,7 @@ class ClickDirective(ContentOffsetMixin):
         its capture washes out: see
         {class}`~click_extra.color.TerminalBackground`.
         """
-        return self.options.get(  # type: ignore[no-any-return]
+        return self.options.get(  # ty: ignore[unsound-return]
             "screenshot-background", TerminalBackground.DARK
         )
 
@@ -659,7 +659,7 @@ class ClickDirective(ContentOffsetMixin):
         holding a line Click does not wrap needs to keep on one line: a prompt,
         a wide table, a machine-readable dump.
         """
-        return self.options.get(  # type: ignore[no-any-return]
+        return self.options.get(  # ty: ignore[unsound-return]
             "screenshot-columns", DEFAULT_COLUMNS
         )
 
@@ -711,7 +711,7 @@ class ClickDirective(ContentOffsetMixin):
             or when `:screenshot-start:` or `:screenshot-end:` cut anything but
             a recording, or cut all of it.
         """
-        interval = self.options.get("screenshot-interval")
+        interval: float | None = self.options.get("screenshot-interval")
         subject = self.evaluate(expression, f"click:run: {option}")
 
         if isinstance(subject, Spinner):
@@ -763,7 +763,7 @@ class ClickDirective(ContentOffsetMixin):
                 "when it does not name a spinner or a recording carrying one.",
             )
         self.refuse_cuts(expression)
-        return (recorded, interval)
+        return (recorded, interval)  # ty: ignore[unsound-return]
 
     def refuse_cuts(self, expression: str) -> None:
         """Fail a block cutting a slice out of frames nobody recorded.
@@ -818,8 +818,8 @@ class ClickDirective(ContentOffsetMixin):
         """
         spec = self.options.get("screenshot-emphasize-lines")
         if spec or not self.screenshots_source:
-            return spec  # type: ignore[no-any-return]
-        return self.options.get("emphasize-lines")  # type: ignore[no-any-return]
+            return spec  # ty: ignore[unsound-return]
+        return self.options.get("emphasize-lines")  # ty: ignore[unsound-return]
 
     def screenshot_emphasis(self, total: int) -> tuple[int, ...]:
         """Lines the capture bands, set by `:screenshot-emphasize-lines:`.
@@ -837,7 +837,7 @@ class ClickDirective(ContentOffsetMixin):
         if not spec:
             return ()
         try:
-            wanted = parselinenos(spec, total)
+            wanted: list[int] = parselinenos(spec, total)
         except ValueError as exc:
             raise ValueError(
                 f"click:run: :screenshot-emphasize-lines: {spec!r}: {exc}",
@@ -867,7 +867,7 @@ class ClickDirective(ContentOffsetMixin):
         :param fallback: what to hold for when the block states nothing.
         :return: the pause, in seconds, or the `auto` sentinel.
         """
-        return self.options.get(  # type: ignore[no-any-return]
+        return self.options.get(  # ty: ignore[unsound-return]
             "screenshot-hold", fallback
         )
 

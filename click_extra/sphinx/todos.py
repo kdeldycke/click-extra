@@ -100,6 +100,7 @@ from importlib import import_module
 from importlib.machinery import FileFinder
 from importlib.util import find_spec
 from pathlib import Path
+from typing import cast
 
 from sphinx.ext.todo import todo_node, todolist
 from sphinx.util import logging
@@ -112,7 +113,9 @@ if TYPE_CHECKING:
 
     from docutils import nodes
     from sphinx.application import Sphinx
+    from sphinx.domains.python import PythonDomain
     from sphinx.environment import BuildEnvironment
+    from sphinx.ext.todo import TodoDomain
 
 
 logger = logging.getLogger(__name__)
@@ -273,7 +276,7 @@ def deduplicate_todos(app: Sphinx, doctree: nodes.document, docname: str) -> Non
 
     # `sphinx.ext.todo` may not be among the project's extensions, in which
     # case no domain was ever registered and no page can hold a todolist.
-    domain = app.env.domains.get("todo")
+    domain = cast("TodoDomain | None", app.env.domains.get("todo"))
     if domain is None:
         return
 
@@ -526,7 +529,7 @@ def report_unrendered_todos(app: Sphinx, env: BuildEnvironment) -> None:
     Inert unless the project enables `sphinx.ext.todo` with `todo_include_todos`:
     without it, no `{todo}` renders anywhere, so none can be missing.
     """
-    domain = env.domains.get("todo")
+    domain = cast("TodoDomain | None", env.domains.get("todo"))
     if domain is None or not getattr(app.config, "todo_include_todos", False):
         return
 
@@ -537,7 +540,7 @@ def report_unrendered_todos(app: Sphinx, env: BuildEnvironment) -> None:
             if label is not None:
                 rendered.add(label)
 
-    python_domain = env.domains.get("py")
+    python_domain = cast("PythonDomain | None", env.domains.get("py"))
     modules = python_domain.modules if python_domain is not None else {}
     packages = sorted({name.partition(".")[0] for name in modules})
 

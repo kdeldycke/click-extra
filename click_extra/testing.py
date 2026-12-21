@@ -296,7 +296,7 @@ class CliRunner(click.testing.CliRunner):
     A call passing `color=False` still gets uncolored output.
     """
 
-    def invoke(  # type: ignore[override]
+    def invoke(  # ty: ignore[incompatible-method-override]
         self,
         cli: click.Command,
         *args: TArg | TNestedArgs,
@@ -401,7 +401,7 @@ class CliRunner(click.testing.CliRunner):
 
         # Upgrade the result to the subclass formatting its traceback.
         result.__class__ = Result
-        extra_result: Result = result  # type: ignore[assignment]
+        extra_result: Result = result  # ty: ignore[invalid-assignment]
 
         # `color` has been explicitly set to `False`, so strip all ANSI codes.
         if color is False:
@@ -443,7 +443,7 @@ def unescape_regex(text: str) -> str:
     char_map = {
         escaped_char: chr(single_char)
         for single_char, escaped_char in (
-            re._special_chars_map.items()  # type: ignore[attr-defined]
+            re._special_chars_map.items()  # ty: ignore[missing-attribute]
         )
     }
     char_map.update({r"\x1b": "\x1b"})

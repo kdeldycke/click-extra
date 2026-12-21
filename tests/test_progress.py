@@ -188,7 +188,8 @@ def test_progressbar_draws_on_stderr_by_default():
 def _drawn_positions(stream: TTYStringIO) -> list[str]:
     """The `done/total` tallies a bar drew on `stream`, in order."""
     plain = click.unstyle(stream.getvalue())
-    return re.findall(r"(\d+/\d+)", plain)
+    tallies: list[str] = re.findall(r"(\d+/\d+)", plain)
+    return tallies
 
 
 def test_progressbar_draws_fast_items_once_per_interval():
@@ -196,7 +197,7 @@ def test_progressbar_draws_fast_items_once_per_interval():
     position, however many there are."""
     stream = TTYStringIO()
     bar = click_extra.progressbar(range(1000), show_pos=True, file=stream)
-    bar.clock = lambda: 0.0  # type: ignore[attr-defined]
+    bar.clock = lambda: 0.0  # ty: ignore[missing-attribute]
     with bar:
         for index, _ in enumerate(bar, 1):
             # The position moves on every step, drawn or not.
@@ -215,7 +216,7 @@ def test_progressbar_draws_every_slow_item():
         return now[0]
 
     bar = click_extra.progressbar(range(300), show_pos=True, file=stream)
-    bar.clock = clock  # type: ignore[attr-defined]
+    bar.clock = clock  # ty: ignore[missing-attribute]
     with bar:
         for _ in bar:
             pass
@@ -224,9 +225,9 @@ def test_progressbar_draws_every_slow_item():
 
 def test_progressbar_keeps_an_explicit_update_min_steps():
     """A caller stating `update_min_steps` keeps Click's gate on a count of items."""
-    assert click_extra.progressbar(range(10)).time_gated is True  # type: ignore[attr-defined]
+    assert click_extra.progressbar(range(10)).time_gated is True  # ty: ignore[missing-attribute]
     bar = click_extra.progressbar(range(10), update_min_steps=4)
-    assert bar.time_gated is False  # type: ignore[attr-defined]
+    assert bar.time_gated is False  # ty: ignore[missing-attribute]
     assert bar.update_min_steps == 4
 
 

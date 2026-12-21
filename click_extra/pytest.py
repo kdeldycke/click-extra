@@ -54,8 +54,8 @@ if TYPE_CHECKING:
     """One decorator kind of a matrix: its name, whether to leave it out, and its
     Click, Cloup and Click Extra decorators.
 
-    The decorators are typed `Any`: mypy cannot join Click's overloaded callables
-    with Click Extra's decorator protocols into one iterable type.
+    The decorators are typed `Any`: a row mixes Click's overloaded callables with
+    Click Extra's decorator protocols, and the matrix calls each one the same way.
     """
 
 
@@ -353,7 +353,7 @@ def option_decorators(
 
 
 @pytest.fixture
-def create_config(tmp_path):
+def create_config(tmp_path: Path):
     """A generic fixture to produce a temporary configuration file."""
 
     def _create_config(filename: str | Path, content: str) -> Path:

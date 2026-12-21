@@ -135,7 +135,7 @@ def theme_slot(slot: str) -> IStyle:
     """
 
     def apply(text: str) -> str:
-        return getattr(get_current_theme(), slot)(text)  # type: ignore[no-any-return]
+        return getattr(get_current_theme(), slot)(text)  # ty: ignore[unsound-return]
 
     return apply
 
@@ -180,7 +180,7 @@ class VersionScreen:
 
     def _artwork(self) -> list[str]:
         """The lines of the mark, as its renderer produced them."""
-        logo = self.logo() if callable(self.logo) else self.logo
+        logo: str | Sequence[str] = self.logo() if callable(self.logo) else self.logo  # ty: ignore[invalid-assignment]
         return logo.split("\n") if isinstance(logo, str) else list(logo)
 
     def _block(self) -> tuple[tuple[str, ...], int]:
@@ -221,7 +221,7 @@ class VersionScreen:
         The program name and version take the same styles the plain message gives
         them, so the two renderings of `--version` cannot drift apart on color.
         """
-        facts = self.facts() if callable(self.facts) else self.facts
+        facts: Facts = self.facts() if callable(self.facts) else self.facts  # ty: ignore[invalid-assignment]
         # One column per the longest label, so the values line up without anyone
         # having to declare a width that a later row could outgrow.
         label_width = max((len(label) for label in facts), default=0)
@@ -743,7 +743,8 @@ class VersionOption(ExtraOption):
 
         `None` for a module with no file, like the `__main__` of `python -c`.
         """
-        return getattr(self.module, "__file__", None)
+        file_path: str | None = getattr(self.module, "__file__", None)
+        return file_path
 
     @cached_property
     def module_version(self) -> str | None:
@@ -950,7 +951,7 @@ class VersionOption(ExtraOption):
         """
         name = dunder_name(field_id)
         for value in (getattr(self.module, name, None), self._package_dunder(name)):
-            # `isinstance` first so mypy narrows `value` from `Any` to `str`
+            # `isinstance` first so ty narrows `value` from `Any` to `str`
             # for the return; the `and value` keeps only non-empty strings.
             if isinstance(value, str) and value:
                 return value

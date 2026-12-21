@@ -64,9 +64,9 @@ try:
     import pty
     import termios
 except ImportError:  # pragma: no cover
-    fcntl = None  # type: ignore[assignment]
-    pty = None  # type: ignore[assignment]
-    termios = None  # type: ignore[assignment]
+    fcntl = None
+    pty = None
+    termios = None
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -367,8 +367,10 @@ def _pin_window_size(descriptor: int, rows: int, columns: int) -> None:
     :param rows: height, in character cells.
     :param columns: width, in character cells.
     """
-    fcntl.ioctl(
-        descriptor, termios.TIOCSWINSZ, struct.pack("HHHH", rows, columns, 0, 0)
+    fcntl.ioctl(  # ty: ignore[missing-union-attribute]
+        descriptor,
+        termios.TIOCSWINSZ,  # ty: ignore[missing-union-attribute]
+        struct.pack("HHHH", rows, columns, 0, 0),
     )
 
 
@@ -487,7 +489,7 @@ def _record_process(
     # mangle each straddling glyph into U+FFFD. The incremental decoder holds
     # the partial byte sequence until its tail arrives.
     decoder = codecs.getincrementaldecoder("UTF-8")(errors="replace")
-    parent, child = pty.openpty()
+    parent, child = pty.openpty()  # ty: ignore[missing-union-attribute]
     try:
         _pin_window_size(child, rows, columns)
         started = clock()

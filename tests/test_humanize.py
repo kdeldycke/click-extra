@@ -112,7 +112,7 @@ def test_format_size_negative(size, expected) -> None:
 
 def test_format_size_unknown_units() -> None:
     with pytest.raises(ValueError, match="Unknown unit system"):
-        format_size(1024, units="binary")  # type: ignore[arg-type]
+        format_size(1024, units="binary")  # ty: ignore[invalid-argument-type]
 
 
 @pytest.mark.parametrize(

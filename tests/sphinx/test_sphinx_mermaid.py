@@ -36,6 +36,10 @@ from click_extra.sphinx.mermaid import (
     STYLESHEET,
 )
 
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    from pathlib import Path
+
 DIAGRAM = "Class diagram of orchard.Pear."
 """Text the stand-in `autoclasstree` renders for each diagram."""
 
@@ -68,7 +72,7 @@ def mermaid_stub(monkeypatch) -> None:
     monkeypatch.setitem(sys.modules, MERMAID_EXTENSION, module)
 
 
-def build(tmp_path, *, loaded: bool, d3_zoom: bool | None) -> tuple[str, bool]:
+def build(tmp_path: Path, *, loaded: bool, d3_zoom: bool | None) -> tuple[str, bool]:
     """Build a page, with an `autoclasstree` diagram when the stand-in is loaded.
 
     `click_extra.sphinx` comes first in `extensions`, before the directive it

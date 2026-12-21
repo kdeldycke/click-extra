@@ -68,7 +68,7 @@ def contrast(a, b) -> float:
 
 def rgb(value: str) -> tuple[int, int, int]:
     channels = (int(value[i : i + 2], 16) for i in (1, 3, 5))
-    return tuple(channels)  # type: ignore[return-value]
+    return tuple(channels)  # ty: ignore[invalid-explicit-return]
 
 
 ARTWORK = Path(__file__).parent.parent / "docs" / "assets" / "logo-square.svg"

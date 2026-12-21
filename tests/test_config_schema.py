@@ -2454,7 +2454,7 @@ def test_schema_field_infos_rejects_non_dataclass():
     with pytest.raises(TypeError, match="must be a dataclass type"):
         schema_field_infos(str)
     with pytest.raises(TypeError, match="must be a dataclass type"):
-        schema_field_infos(42)  # type: ignore[arg-type]
+        schema_field_infos(42)  # ty: ignore[invalid-argument-type]
 
 
 def test_validation_codes_are_snake_case():

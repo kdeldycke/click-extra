@@ -485,7 +485,7 @@ def test_bare_decorator_without_parentheses():
     # wrapped function still runs and returns its value through the decorator.
     assert double(21) == 42
     # The instance masquerades as the function (functools.update_wrapper).
-    assert double.__name__ == "double"  # type: ignore[attr-defined]
+    assert double.__name__ == "double"  # ty: ignore[missing-attribute]
 
 
 @pytest.mark.parametrize(
@@ -1080,7 +1080,7 @@ def test_resolve_timer_follows_time_flag():
 def test_spinner_rejects_invalid_live():
     """`live` must be one of `WHEN`."""
     with pytest.raises(ValueError, match='"auto", "always" or "never"'):
-        Spinner(live="sometimes")  # type: ignore[arg-type]
+        Spinner(live="sometimes")  # ty: ignore[invalid-argument-type]
 
 
 def test_spinner_timer_follows_time_flag():

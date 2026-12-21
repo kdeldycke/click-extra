@@ -104,7 +104,7 @@ def get_pyproject_section(*section_path: str) -> dict[str, str]:
     section: dict = tomllib.loads(toml_path.read_text(encoding="UTF-8"))
     for section_id in section_path:
         section = section[section_id]
-    return section
+    return section  # ty: ignore[unsound-return]
 
 
 def check_entry_points(entry_points: dict[str, str], *section_path: str) -> None:

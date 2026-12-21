@@ -43,7 +43,7 @@ That root `click_extra/__init__.py` is also the deliberate exception to § `__in
 
 `click_extra.sphinx.myst_docstrings` converts MyST docstrings back to reST at build time, and two constructs do not survive the trip: inline code containing `{` keeps double backticks, and a directive whose body holds a triple-backtick fence stays a reST directive. See the limitations section of `docs/myst-docstrings.md`.
 
-When a trailing `# type: ignore[...]` comment would push a line past 88 characters, reformat the code block (break the expression across multiple lines) so the ignore comment fits, rather than letting the line run long.
+A `# ty: ignore[rule]` comment silences only the findings that ty reports on its own line. At the end of a statement, ruff leaves the comment out of the line length, so that line can run past 88 characters. Inside brackets, ruff puts each element on its own line and moves the comment to the last element: put the comment after the element that ty reports.
 
 ### Each module has one indexed home
 

@@ -206,5 +206,5 @@ def progressbar(
     )
     bar.__class__ = _live_progressbar_class()
     # A caller stating `update_min_steps` keeps Click's own gate on a count.
-    bar.time_gated = "update_min_steps" not in kwargs  # type: ignore[attr-defined]
+    bar.time_gated = "update_min_steps" not in kwargs  # ty: ignore[missing-attribute]
     return bar

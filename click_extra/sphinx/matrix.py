@@ -385,11 +385,11 @@ def parse_python_spec(spec: str) -> tuple[str, str, set[str]]:
         part = part.strip()
         m = re.match(r">=?\s*(\d+\.\d+)", part)
         if m:
-            floor = m.group(1)
+            floor = str(m.group(1))
             continue
         m = re.match(r"<\s*(\d+\.\d+)", part)
         if m:
-            ceiling = m.group(1)
+            ceiling = str(m.group(1))
             continue
         m = re.match(r"!=\s*(\d+\.\d+)(?:\.\*)?", part)
         if m:
@@ -1239,7 +1239,7 @@ def _extract_requirement(pyproject: str, setup_py: str, dep_name: str) -> str:
             continue
         if isinstance(declaration, dict):
             declaration = declaration.get("version", "")
-        return declaration.strip() if isinstance(declaration, str) else ""
+        return str(declaration).strip() if isinstance(declaration, str) else ""
     return ""
 
 
@@ -1429,7 +1429,7 @@ def _latest_locked_version(project_root: Path, dep_name: str) -> str:
         return ""
     name = re.escape(canonicalize_name(dep_name))
     m = re.search(rf'name = "{name}"\nversion = "([^"]+)"', text)
-    return m.group(1) if m else ""
+    return str(m.group(1)) if m else ""
 
 
 def _column_candidates(
@@ -1979,7 +1979,7 @@ def _render_block(
 
 def _order_option(argument: str) -> str:
     """Validate a `column-order` / `row-order` directive option value."""
-    return directives.choice(argument, ORDER_CHOICES)  # type: ignore[no-any-return]
+    return directives.choice(argument, ORDER_CHOICES)
 
 
 class MatrixDirective(ContentOffsetMixin):
@@ -2167,7 +2167,7 @@ def _refresh_marker_region(
     failure.
     """
     indent = match.group("indent")
-    tokens = (match.group("args") or "").split()
+    tokens = str(match.group("args") or "").split()
     if not tokens:
         return [lines[index]], index + 1
 

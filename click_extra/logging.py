@@ -600,7 +600,7 @@ def _release_invocation_handler(token: object) -> None:
         and _INVOCATION_HANDLERS.setdefault(root.name, handler) is handler
     ):
         return
-    with logging._lock:  # type: ignore[attr-defined]
+    with logging._lock:  # ty: ignore[missing-attribute]
         handlers = root.handlers.copy()
         if handler in handlers:
             handlers.remove(handler)
@@ -858,7 +858,7 @@ class _VerbosityOption(ExtraOption):
         verbosity_option = last_param(ctx.command.params, VerbosityOption)
         if verbosity_option is None:
             return DEFAULT_LEVEL
-        return verbosity_option.default  # type: ignore[return-value]
+        return verbosity_option.default  # ty: ignore[invalid-explicit-return]
 
     def resolve_level(self, ctx: click.Context) -> LogLevel:
         """Reconcile `--verbosity`, `-v`, `-q` and `--debug` into a single level.

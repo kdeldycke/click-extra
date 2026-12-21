@@ -885,7 +885,7 @@ def recorded(script: str, **kwargs: object) -> str:
         prompt="basket ripen --all",
         unique_id="orchard",
         cursor=Cursor(),
-        **kwargs,  # type: ignore[arg-type]
+        **kwargs,  # ty: ignore[invalid-argument-type]
     )
     return svg
 

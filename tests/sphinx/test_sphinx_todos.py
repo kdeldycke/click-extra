@@ -457,7 +457,7 @@ def test_sort_todos_orders_the_domain_by_page():
     domain = SimpleNamespace(
         data={"todos": {"plums": ["prune"], "apples": ["pick"], "figs": ["dry"]}}
     )
-    sort_todos(None, SimpleNamespace(domains={"todo": domain}))
+    sort_todos(None, SimpleNamespace(domains={"todo": domain}))  # ty: ignore[invalid-argument-type]
     assert list(domain.data["todos"]) == ["apples", "figs", "plums"]
     assert domain.data["todos"]["plums"] == ["prune"]
 
@@ -472,7 +472,7 @@ def test_sort_todos_orders_the_domain_by_page():
 def test_sort_todos_is_inert_without_entries(domains):
     """A project with no todo domain, or no todo in it, is left as it was."""
     before = {name: dict(domain.data) for name, domain in domains.items()}
-    sort_todos(None, SimpleNamespace(domains=domains))
+    sort_todos(None, SimpleNamespace(domains=domains))  # ty: ignore[invalid-argument-type]
     assert {name: dict(domain.data) for name, domain in domains.items()} == before
 
 

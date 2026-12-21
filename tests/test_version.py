@@ -472,7 +472,7 @@ def test_module_version_parent_package_fallback(monkeypatch):
     """
     # Create a fake parent package with __version__.
     fake_parent = types.ModuleType("myapp")
-    fake_parent.__version__ = "1.2.3"  # type: ignore[attr-defined]
+    fake_parent.__version__ = "1.2.3"  # ty: ignore[missing-attribute]
     fake_parent.__package__ = "myapp"
 
     # Create a fake __main__ submodule without __version__.
@@ -1273,7 +1273,7 @@ def test_prebake_missing_local_version_raises(init_file):
     """Calling without ``local_version`` raises ``TypeError``."""
     p = init_file('__version__ = "1.0.0.dev0"\n')
     with pytest.raises(TypeError):
-        prebake_version(p)  # type: ignore[call-arg]
+        prebake_version(p)  # ty: ignore[missing-argument]
 
 
 def test_prebake_idempotent(init_file):
@@ -1385,7 +1385,7 @@ def test_prebake_dunder_full_sha(init_file):
 def test_prebaked_git_branch():
     """A pre-baked ``__git_branch__`` dunder is used over subprocess."""
     mod = types.ModuleType("fake_cli")
-    mod.__git_branch__ = "release/1.0"  # type: ignore[attr-defined]
+    mod.__git_branch__ = "release/1.0"  # ty: ignore[missing-attribute]
     mod.__file__ = "/fake/path.py"
     mod.__package__ = "fake_cli"
 
@@ -1398,7 +1398,7 @@ def test_prebaked_git_branch():
 def test_prebaked_git_long_hash():
     """A pre-baked ``__git_long_hash__`` dunder is used over subprocess."""
     mod = types.ModuleType("fake_cli")
-    mod.__git_long_hash__ = "abc123def456" * 3  # type: ignore[attr-defined]
+    mod.__git_long_hash__ = "abc123def456" * 3  # ty: ignore[missing-attribute]
     mod.__file__ = "/fake/path.py"
     mod.__package__ = "fake_cli"
 
@@ -1411,7 +1411,7 @@ def test_prebaked_git_tag_sha():
     """A pre-baked ``__git_tag_sha__`` dunder is resolved."""
     sha = "072c7bbbcdd607011c6ca4fb9d5098532aee2dea"
     mod = types.ModuleType("fake_cli")
-    mod.__git_tag_sha__ = sha  # type: ignore[attr-defined]
+    mod.__git_tag_sha__ = sha  # ty: ignore[missing-attribute]
     mod.__file__ = "/fake/path.py"
     mod.__package__ = "fake_cli"
 
@@ -1423,7 +1423,7 @@ def test_prebaked_git_tag_sha():
 def test_prebaked_empty_dunder_ignored():
     """An empty dunder is not treated as a pre-baked value."""
     mod = types.ModuleType("fake_cli")
-    mod.__git_branch__ = ""  # type: ignore[attr-defined]
+    mod.__git_branch__ = ""  # ty: ignore[missing-attribute]
     mod.__file__ = "/fake/path.py"
     mod.__package__ = "fake_cli"
 
@@ -1437,7 +1437,7 @@ def test_prebaked_empty_dunder_ignored():
 def test_prebaked_non_string_ignored():
     """A non-string dunder is not treated as a pre-baked value."""
     mod = types.ModuleType("fake_cli")
-    mod.__git_branch__ = 42  # type: ignore[attr-defined]
+    mod.__git_branch__ = 42  # ty: ignore[missing-attribute]
     mod.__file__ = "/fake/path.py"
     mod.__package__ = "fake_cli"
 
@@ -1449,7 +1449,7 @@ def test_prebaked_non_string_ignored():
 def test_prebaked_git_distance():
     """A pre-baked ``__git_distance__`` dunder is used over subprocess."""
     mod = types.ModuleType("fake_cli")
-    mod.__git_distance__ = "42"  # type: ignore[attr-defined]
+    mod.__git_distance__ = "42"  # ty: ignore[missing-attribute]
     mod.__file__ = "/fake/path.py"
     mod.__package__ = "fake_cli"
 
@@ -1461,7 +1461,7 @@ def test_prebaked_git_distance():
 def test_prebaked_git_dirty():
     """A pre-baked ``__git_dirty__`` dunder is used over subprocess."""
     mod = types.ModuleType("fake_cli")
-    mod.__git_dirty__ = "dirty"  # type: ignore[attr-defined]
+    mod.__git_dirty__ = "dirty"  # ty: ignore[missing-attribute]
     mod.__file__ = "/fake/path.py"
     mod.__package__ = "fake_cli"
 

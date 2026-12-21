@@ -301,7 +301,7 @@ def played_frames(svg: str, unique_id: str) -> list[str]:
     :param unique_id: the prefix namespacing its classes.
     :return: one SVG source per frame, in order.
     """
-    timings = {
+    timings: dict[str, list[tuple[float, str]]] = {
         match["name"]: [
             (float(at), state)
             for at, state in VISIBILITY_STEP_RE.findall(match["steps"])
@@ -1209,7 +1209,8 @@ def stylesheet_of(svg: str) -> str:
     """The `<style>` block of a rendered capture."""
     found = re.search(r"<style>(.*?)</style>", svg, re.DOTALL)
     assert found, "a capture always carries a stylesheet"
-    return found.group(1)
+    stylesheet: str = found.group(1)
+    return stylesheet
 
 
 def claimed_names(svg: str) -> set[str]:
@@ -1219,9 +1220,10 @@ def claimed_names(svg: str) -> set[str]:
     the stylesheets of two captures are global and share that scope.
     """
     stylesheet = stylesheet_of(svg)
-    return set(re.findall(r"\.([\w-]+)\s*\{", stylesheet)) | set(
+    names: set[str] = set(re.findall(r"\.([\w-]+)\s*\{", stylesheet)) | set(
         re.findall(r"@keyframes ([\w-]+)", stylesheet)
     )
+    return names
 
 
 @pytest.mark.parametrize("name", ANIMATION_PRESETS)
@@ -1660,7 +1662,7 @@ def cursor_rect(svg: str) -> tuple[float, float, float, float]:
         svg,
     )
     assert len(drawn) == 1, f"expected one cursor, found {len(drawn)}"
-    return tuple(float(number) for number in drawn[0])  # type: ignore[return-value]
+    return tuple(float(number) for number in drawn[0])  # ty: ignore[invalid-explicit-return]
 
 
 def test_a_capture_draws_no_cursor_unless_asked():
@@ -2401,7 +2403,7 @@ def test_animated_capture_rejects_an_unknown_hold_word():
             columns=20,
             frames=("one pear", "two pears"),
             interval=0.1,
-            hold="forever",  # type: ignore[arg-type]
+            hold="forever",  # ty: ignore[invalid-argument-type]
         )
 
 
@@ -2954,7 +2956,7 @@ def test_bare_chrome_is_resolved(background):
 def test_render_rejects_an_unknown_argument():
     """A typo is still refused, as a signature naming every argument would."""
     with pytest.raises(TypeError, match="unexpected keyword argument 'marign'"):
-        render("kiwi", marign=0)  # type: ignore[call-arg]
+        render("kiwi", marign=0)  # ty: ignore[unknown-argument]
 
 
 def test_render_paints_what_it_is_given():

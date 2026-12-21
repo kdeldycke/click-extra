@@ -233,13 +233,13 @@ def _assign_option_groups(params: Sequence[click.Parameter]) -> None:
     for title, flags in DEFAULT_OPTION_GROUPS:
         wanted = set(flags)
         for param in params:
-            # `cloup.Option.__init__` carries no annotation, so mypy skips its
-            # body and never records the `group` attribute it binds.
+            # Only `cloup.Option.__init__` binds `group`: a plain `click.Parameter`
+            # has no such attribute.
             current = getattr(param, "group", None)
             if current is not None and not isinstance(current, ExtraOptionGroup):
                 continue
             if wanted.intersection(param_spellings(param)):
-                param.group = groups[title]  # type: ignore[attr-defined]
+                param.group = groups[title]  # ty: ignore[missing-attribute]
 
 
 _DEFAULT_PARAMS: weakref.WeakSet[click.Parameter] = weakref.WeakSet()
@@ -665,7 +665,7 @@ class _WatchedContextMixin:
     ) -> click.Context:
         """Like parent's `make_context`, but watches what the run ends on."""
         return _watched_context(
-            super().make_context,  # type: ignore[misc]
+            super().make_context,  # ty: ignore[missing-attribute]
             info_name,
             args,
             parent,
@@ -673,7 +673,7 @@ class _WatchedContextMixin:
         )
 
 
-class Command(  # type: ignore[misc]
+class Command(  # ty: ignore[incompatible-method-override]
     _HelpColorsMixin, _WatchedContextMixin, cloup.Command
 ):
     """Like `cloup.command`, with sane defaults and extra help screen colorization."""
@@ -909,7 +909,7 @@ class Command(  # type: ignore[misc]
                     # These attributes are specific to options.
                     if isinstance(param, click.Option):
                         setattr(param, setting, value)
-        self.context_settings: dict[str, Any] = default_ctx_settings
+        self.context_settings: dict[str, Any] = default_ctx_settings  # ty: ignore[incompatible-mutable-override]
 
         # Forward version template fields to the version option.
         if version_fields:
@@ -1068,7 +1068,7 @@ class Command(  # type: ignore[misc]
             aligned=self.must_align_option_groups(ctx),
         )
 
-    def main(  # type: ignore[override]
+    def main(  # ty: ignore[incompatible-method-override]
         self,
         args: Sequence[str] | None = None,
         prog_name: str | None = None,
@@ -1440,7 +1440,7 @@ def _enhance_short_option_error(
     raise click.NoSuchOption(original_token, possibilities=possibilities, ctx=ctx)
 
 
-class ColorizedCommand(  # type: ignore[misc]
+class ColorizedCommand(  # ty: ignore[incompatible-method-override]
     _HelpColorsMixin, _WatchedContextMixin, click.Command
 ):
     """Click Command with help colorization but no extra params.
@@ -1458,10 +1458,10 @@ class ColorizedCommand(  # type: ignore[misc]
     monkey-patching third-party CLIs (via {func}`~click_extra.cli_wrapper.patch_click`).
     """
 
-    context_class: type[cloup.Context] = Context
+    context_class: type[cloup.Context] = Context  # ty: ignore[incompatible-mutable-override]
 
 
-class ColorizedGroup(  # type: ignore[misc]
+class ColorizedGroup(  # ty: ignore[incompatible-method-override]
     _HelpColorsMixin, _WatchedContextMixin, click.Group
 ):
     """Click Group with help colorization but no extra params.
@@ -1469,7 +1469,7 @@ class ColorizedGroup(  # type: ignore[misc]
     Same as {class}`ColorizedCommand` but for groups.
     """
 
-    context_class: type[cloup.Context] = Context
+    context_class: type[cloup.Context] = Context  # ty: ignore[incompatible-mutable-override]
 
 
 class _InjectedCommand(ColorizedCommand):
@@ -1615,7 +1615,7 @@ def _make_help_command() -> HelpCommand:
     )
 
 
-class Group(Command, cloup.Group):  # type: ignore[misc]
+class Group(Command, cloup.Group):  # ty: ignore[incompatible-method-override]
     """Like `cloup.Group`, with sane defaults and extra help screen colorization."""
 
     command_class = Command
@@ -1830,7 +1830,7 @@ class Group(Command, cloup.Group):  # type: ignore[misc]
         """
         return super().group(*args, **kwargs)
 
-    def add_command(  # type: ignore[override]
+    def add_command(  # ty: ignore[incompatible-method-override]
         self,
         cmd: click.Command,
         name: str | None = None,

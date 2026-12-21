@@ -538,8 +538,8 @@ def pin_app_dir() -> None:
             return os.path.expanduser(f"~/.{folder}")
         return os.path.join(os.path.expanduser("~/.config"), folder)
 
-    click.get_app_dir = posix_app_dir
-    click_extra.config.option.get_app_dir = posix_app_dir
+    click.get_app_dir = posix_app_dir  # ty: ignore[invalid-assignment]
+    click_extra.config.option.get_app_dir = posix_app_dir  # ty: ignore[invalid-assignment]
 
 
 pin_app_dir()

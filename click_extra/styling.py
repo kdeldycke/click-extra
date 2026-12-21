@@ -120,7 +120,7 @@ _BOOL_ATTRS: tuple[str, ...] = tuple(_ATTR_CSS)
 
 
 @cache
-def _fields_by_name(cls: type) -> dict[str, Field[Any]]:
+def _fields_by_name(cls: type[Any]) -> dict[str, Field[Any]]:
     """The dataclass fields of `cls`, keyed by name.
 
     Cached per class: {func}`dataclasses.fields` rebuilds its tuple on every
@@ -209,7 +209,10 @@ def _color_to_css(color: object) -> str:
 def _linear_channel(value: int) -> float:
     """Linearize one sRGB channel for {func}`_relative_luminance`."""
     ratio = value / 255
-    return ratio / 12.92 if ratio <= 0.03928 else ((ratio + 0.055) / 1.055) ** 2.4
+    linear: float = (
+        ratio / 12.92 if ratio <= 0.03928 else ((ratio + 0.055) / 1.055) ** 2.4
+    )
+    return linear
 
 
 def _relative_luminance(color: object) -> float:

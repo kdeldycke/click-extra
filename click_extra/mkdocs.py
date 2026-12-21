@@ -117,9 +117,9 @@ def _patch_mkdocs_click() -> None:
     if getattr(_docs, "_click_extra_patched", False):
         return
 
-    _docs._make_usage = _wrap_ansi(_docs._make_usage)
-    _docs._make_plain_options = _wrap_ansi(_docs._make_plain_options)
-    _docs._click_extra_patched = True  # type: ignore[attr-defined]
+    _docs._make_usage = _wrap_ansi(_docs._make_usage)  # ty: ignore[invalid-assignment]
+    _docs._make_plain_options = _wrap_ansi(_docs._make_plain_options)  # ty: ignore[invalid-assignment]
+    _docs._click_extra_patched = True  # ty: ignore[missing-attribute]
 
 
 def _ansi_stylesheet() -> str:

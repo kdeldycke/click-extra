@@ -298,9 +298,7 @@ def envvars_test_cases():
     broken_value_map = dict.fromkeys(working_value_map, False)
 
     for (cmd_decorator, decorator_name), envvar_cases in matrix.items():
-        for case_name, envvar_names in (
-            envvar_cases.items()  # type: ignore[attr-defined]
-        ):
+        for case_name, envvar_names in envvar_cases.items():
             value_map = (
                 working_value_map if case_name == "working_envvar" else broken_value_map
             )
@@ -407,10 +405,10 @@ def test_env_copy_removes_on_none(monkeypatch):
     envvar = "MPM_DUMMY_ENVVAR_93725"
     monkeypatch.setenv(envvar, "inherited")
 
-    assert env_copy({envvar: "override"})[envvar] == "override"  # type: ignore[index]
-    assert envvar not in env_copy({envvar: None})  # type: ignore[operator]
+    assert env_copy({envvar: "override"})[envvar] == "override"  # ty: ignore[not-subscriptable]
+    assert envvar not in env_copy({envvar: None})  # ty: ignore[unsupported-operator]
     # Removing what is not there is a no-op, not a KeyError.
-    assert "MPM_DUMMY_ENVVAR_93726" not in env_copy({"MPM_DUMMY_ENVVAR_93726": None})  # type: ignore[operator]
+    assert "MPM_DUMMY_ENVVAR_93726" not in env_copy({"MPM_DUMMY_ENVVAR_93726": None})  # ty: ignore[unsupported-operator]
     # The process environment is never touched.
     assert os.environ[envvar] == "inherited"
 
@@ -441,7 +439,7 @@ def test_temporary_env_restores_after_a_rejected_value(monkeypatch):
 
     with (
         pytest.raises(TypeError),
-        temporary_env({"FRUIT": "apple", "SEASON": 3}),  # type: ignore[dict-item]
+        temporary_env({"FRUIT": "apple", "SEASON": 3}),  # ty: ignore[invalid-argument-type]
     ):
         pass
 

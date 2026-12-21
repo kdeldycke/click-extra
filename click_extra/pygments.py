@@ -52,7 +52,7 @@ except ImportError as err:
 
 from pygments.filter import Filter
 from pygments.filters import TokenMergeFilter
-from pygments.formatter import _lookup_style  # type: ignore[attr-defined]
+from pygments.formatter import _lookup_style  # ty: ignore[missing-module-member]
 from pygments.formatters import HtmlFormatter
 from pygments.lexer import Lexer
 from pygments.lexers.algebra import GAPConsoleLexer
@@ -186,7 +186,7 @@ def _ansi_token(components: Sequence[str]) -> _TokenType:
         return Text
     token: _TokenType = Ansi
     for component in components:
-        token = getattr(token, component)
+        token = cast("_TokenType", getattr(token, component))
     return token
 
 
@@ -728,7 +728,7 @@ class AnsiHtmlFormatter(HtmlFormatter):
     """
 
     name = "ANSI HTML"
-    aliases: ClassVar[list[str]] = ["ansi-html"]
+    aliases: ClassVar[list[str]] = ["ansi-html"]  # ty: ignore[incompatible-mutable-override]
 
     _css_classes: ClassVar[dict[tuple[str, _TokenType], str]] = {}
     """CSS classes of each token already decomposed, keyed by class prefix.
@@ -874,7 +874,7 @@ class AnsiHtmlFormatter(HtmlFormatter):
         prefix = self.get_css_prefix(arg)
         lines: list[str] = []
         for attr, declaration in EXTRA_ANSI_CSS.items():
-            cls = self._get_css_class(  # type: ignore[attr-defined]
+            cls = self._get_css_class(  # ty: ignore[missing-attribute]
                 getattr(Ansi, attr),
             )
             lines.append(f"{prefix(cls)} {{ {declaration} }}")
@@ -904,7 +904,7 @@ class AnsiHtmlFormatter(HtmlFormatter):
         the rules it returns, keeps the MkDocs plugin from hard-coding this
         formatter's class names and CSS internals.
         """
-        ansi_token_rules = [
+        ansi_token_rules: list[str] = [
             line for line in super().get_token_style_defs(arg) if "-Ansi" in line
         ]
         return "\n".join(ansi_token_rules + self._extra_ansi_css_lines(arg))
@@ -939,11 +939,11 @@ class AnsiHtmlFormatter(HtmlFormatter):
             return cached
         if ttype and ttype[0] == "Ansi":
             tokens = [Ansi, *(getattr(Ansi, part) for part in ttype[1:])]
-            classes = " ".join(
-                self._get_css_class(token)  # type: ignore[attr-defined]
+            classes: str = " ".join(
+                self._get_css_class(token)  # ty: ignore[missing-attribute]
                 for token in tokens
             )
         else:
-            classes = super()._get_css_classes(ttype)  # type: ignore[misc]
+            classes: str = super()._get_css_classes(ttype)  # ty: ignore[missing-attribute]
         self._css_classes[key] = classes
         return classes

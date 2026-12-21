@@ -198,7 +198,7 @@ class _LazyMetaDict(dict):  # noqa: FURB189
     def __contains__(self, key: object) -> bool:
         return key in self._lazy_keys or super().__contains__(key)
 
-    def get(self, key: str, default: Any = None) -> Any:
+    def get(self, key: str, default: Any = None) -> Any:  # ty: ignore[incompatible-method-override]
         if key in self._lazy_keys:
             return self[key]
         return super().get(key, default)
@@ -217,13 +217,13 @@ class _LazyMetaDict(dict):  # noqa: FURB189
 
     # Views over the mapping itself rather than over the stored entries, so they
     # list the pending keys too.
-    def keys(self) -> KeysView[str]:  # type: ignore[override]
+    def keys(self) -> KeysView[str]:  # ty: ignore[incompatible-method-override]
         return KeysView(self)
 
-    def values(self) -> ValuesView[Any]:  # type: ignore[override]
+    def values(self) -> ValuesView[Any]:  # ty: ignore[incompatible-method-override]
         return ValuesView(self)
 
-    def items(self) -> ItemsView[str, Any]:  # type: ignore[override]
+    def items(self) -> ItemsView[str, Any]:  # ty: ignore[incompatible-method-override]
         return ItemsView(self)
 
     def __eq__(self, other: object) -> bool:
@@ -237,7 +237,7 @@ class _LazyMetaDict(dict):  # noqa: FURB189
         if self._lazy_keys.pop(key, None) is None or super().__contains__(key):
             super().__delitem__(key)
 
-    def pop(self, key: str, *default: Any) -> Any:
+    def pop(self, key: str, *default: Any) -> Any:  # ty: ignore[incompatible-method-override]
         if key in self._lazy_keys:
             value = self[key]
             del self[key]

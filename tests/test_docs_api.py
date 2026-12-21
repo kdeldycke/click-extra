@@ -98,7 +98,7 @@ def indexed_modules(pages: list[Path]) -> set[str]:
 
     A block carrying `:no-index:` registers no index entry, so it does not count.
     """
-    modules = set()
+    modules: set[str] = set()
     for page in pages:
         lines = page.read_text(encoding="UTF-8").splitlines()
         for number, line in enumerate(lines):

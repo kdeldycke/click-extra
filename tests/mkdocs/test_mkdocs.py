@@ -60,7 +60,7 @@ def _clean_mkdocs_click():
     yield
     _docs._make_usage = orig_usage
     _docs._make_plain_options = orig_plain
-    _docs._click_extra_patched = orig_patched  # type: ignore[attr-defined]
+    _docs._click_extra_patched = orig_patched  # ty: ignore[missing-attribute]
 
 
 @pytest.mark.once
@@ -80,7 +80,7 @@ def test_on_config_patches_formatters():
     assert not issubclass(pymdownx.highlight.InlineHtmlFormatter, AnsiHtmlFormatter)
 
     plugin = AnsiColorPlugin()
-    plugin.on_config({"extra_css": []})  # type: ignore[arg-type]
+    plugin.on_config({"extra_css": []})  # ty: ignore[invalid-argument-type]
 
     assert issubclass(pymdownx.highlight.BlockHtmlFormatter, AnsiHtmlFormatter)
     assert issubclass(pymdownx.highlight.InlineHtmlFormatter, AnsiHtmlFormatter)
@@ -90,11 +90,11 @@ def test_on_config_patches_formatters():
 def test_on_config_idempotent():
     """Calling ``on_config`` twice does not create a new class each time."""
     plugin = AnsiColorPlugin()
-    plugin.on_config({"extra_css": []})  # type: ignore[arg-type]
+    plugin.on_config({"extra_css": []})  # ty: ignore[invalid-argument-type]
     block_cls = pymdownx.highlight.BlockHtmlFormatter
     inline_cls = pymdownx.highlight.InlineHtmlFormatter
 
-    plugin.on_config({"extra_css": []})  # type: ignore[arg-type]
+    plugin.on_config({"extra_css": []})  # ty: ignore[invalid-argument-type]
     assert pymdownx.highlight.BlockHtmlFormatter is block_cls
     assert pymdownx.highlight.InlineHtmlFormatter is inline_cls
 
@@ -106,7 +106,7 @@ def test_patched_formatter_preserves_pymdownx_mro():
     orig_inline = pymdownx.highlight.InlineHtmlFormatter
 
     plugin = AnsiColorPlugin()
-    plugin.on_config({"extra_css": []})  # type: ignore[arg-type]
+    plugin.on_config({"extra_css": []})  # ty: ignore[invalid-argument-type]
 
     assert issubclass(pymdownx.highlight.BlockHtmlFormatter, orig_block)
     assert issubclass(pymdownx.highlight.InlineHtmlFormatter, orig_inline)
@@ -119,7 +119,7 @@ def test_patched_formatter_preserves_pymdownx_mro():
 def test_patched_formatter_renders_ansi():
     """The patched block formatter decomposes compound ANSI tokens into CSS classes."""
     plugin = AnsiColorPlugin()
-    plugin.on_config({"extra_css": []})  # type: ignore[arg-type]
+    plugin.on_config({"extra_css": []})  # ty: ignore[invalid-argument-type]
 
     formatter = pymdownx.highlight.BlockHtmlFormatter(style="default")
     # AnsiHtmlFormatter augments the style with ANSI token definitions.
@@ -154,18 +154,18 @@ def test_on_config_registers_stylesheet():
     config: dict[str, list[str]] = {"extra_css": []}
     plugin = AnsiColorPlugin()
 
-    plugin.on_config(config)  # type: ignore[arg-type]
+    plugin.on_config(config)  # ty: ignore[invalid-argument-type]
     assert config["extra_css"] == [ANSI_STYLESHEET]
 
     # Idempotent: a second pass does not duplicate the entry.
-    plugin.on_config(config)  # type: ignore[arg-type]
+    plugin.on_config(config)  # ty: ignore[invalid-argument-type]
     assert config["extra_css"] == [ANSI_STYLESHEET]
 
 
 def test_on_post_build_writes_stylesheet(tmp_path):
     """``on_post_build`` writes the ANSI stylesheet under the site directory."""
     config = {"site_dir": str(tmp_path)}
-    AnsiColorPlugin().on_post_build(config)  # type: ignore[arg-type]
+    AnsiColorPlugin().on_post_build(config)  # ty: ignore[invalid-argument-type]
 
     written = tmp_path / ANSI_STYLESHEET
     assert written.is_file()
@@ -262,9 +262,9 @@ def test_on_config_patches_mkdocs_click():
     assert not getattr(_docs, "_click_extra_patched", False)
 
     plugin = AnsiColorPlugin()
-    plugin.on_config({"extra_css": []})  # type: ignore[arg-type]
+    plugin.on_config({"extra_css": []})  # ty: ignore[invalid-argument-type]
 
-    assert _docs._click_extra_patched is True  # type: ignore[attr-defined]
+    assert _docs._click_extra_patched is True  # ty: ignore[missing-attribute]
     ctx = click.Context(_hello_cmd, info_name="hello")
     lines = list(_docs._make_usage(ctx))
     assert ANSI_OUTPUT_FENCE in lines

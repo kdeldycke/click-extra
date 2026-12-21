@@ -2014,7 +2014,7 @@ def _frame_durations(
     # The annotation admits one word only, so a checker rules this branch out.
     # It catches the caller that never ran one: a Sphinx directive option, a CLI
     # argument, anything read from text.
-    elif isinstance(hold, str):  # type: ignore[unreachable]
+    elif isinstance(hold, str):
         raise ValueError(_not_a_hold(hold))
     if _check_pause(hold):
         # Spent on the last frame rather than on a pause of its own, so the

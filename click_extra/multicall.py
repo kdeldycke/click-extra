@@ -128,7 +128,7 @@ def normalize_personality(tokens: object) -> tuple[str, ...]:
             f"A personality must be a string or a sequence of tokens, got: {tokens!r}."
         )
         raise TypeError(msg)
-    token_list = tuple(tokens)
+    token_list: tuple[str, ...] = tuple(tokens)
     if not token_list or not all(isinstance(t, str) and t for t in token_list):
         msg = f"A personality must be a non-empty sequence of tokens, got: {tokens!r}."
         raise ValueError(msg)
@@ -290,7 +290,7 @@ class MulticallGroup(Group):
             return None
         return (name,)
 
-    def main(  # type: ignore[override]
+    def main(
         self,
         args: Sequence[str] | None = None,
         prog_name: str | None = None,
@@ -372,9 +372,9 @@ class MulticallGroup(Group):
         # Cloup extras, present on cloup commands only: the constructor of a plain
         # Click command accepts none of them.
         if hasattr(sub, "aliases"):
-            kwargs["aliases"] = list(sub.aliases)
+            kwargs["aliases"] = list(sub.aliases)  # ty: ignore[invalid-argument-type]
         if hasattr(sub, "formatter_settings"):
-            kwargs["formatter_settings"] = dict(sub.formatter_settings)
+            kwargs["formatter_settings"] = dict(sub.formatter_settings)  # ty: ignore[no-matching-overload]
         if hasattr(sub, "param_constraints"):
             # Constraints bound to the subcommand's original parameter instances
             # must be rebound to their copies, else they would check the stale

@@ -39,9 +39,9 @@ def render(extensions: dict, title: str) -> tuple[str, str]:
     """
     app = SimpleNamespace(extensions=extensions)
     context = {"title": title}
-    strip_title_icon_gap(app, "index", "page.html", context, None)
+    strip_title_icon_gap(app, "index", "page.html", context, None)  # ty: ignore[invalid-argument-type]
     read = context["title"]
-    restore_title(app, "index", "page.html", context, None)
+    restore_title(app, "index", "page.html", context, None)  # ty: ignore[invalid-argument-type]
     assert TITLE_STASH_KEY not in context
     return read, context["title"]
 

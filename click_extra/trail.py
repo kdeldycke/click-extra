@@ -254,7 +254,7 @@ class _BarIndicator:
         # consumed (advance() drives the bar directly); it just fixes the length
         # and satisfies the typed overload that carries item_show_func. Click
         # types `file` as `TextIO`, narrower than the `IO[str]` taken here.
-        self._bar = click.progressbar(  # type: ignore[call-overload]
+        self._bar = click.progressbar(
             range(self._total),
             label=self._label,
             show_pos=True,
@@ -263,7 +263,7 @@ class _BarIndicator:
             # item_show_func instead, and a `timer`-off bar shows no time at all.
             show_eta=bool(self._timer) and self._clock == "eta",
             item_show_func=self._render_info,
-            file=stream,
+            file=stream,  # ty: ignore[invalid-argument-type]
             hidden=not self._on,
         )
         if self._on:

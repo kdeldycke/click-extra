@@ -180,7 +180,7 @@ class Sentinel(Enum):
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}.{self.name}"
 
-    def __reduce_ex__(self, protocol: object) -> tuple[Any, ...]:
+    def __reduce_ex__(self, protocol: object) -> tuple[Any, ...]:  # ty: ignore[lost-keyword-for-regular-parameter]
         """Pickle a member by its name: its bare `object()` value would unpickle as a
         new object, which matches no member.
         """
@@ -926,7 +926,7 @@ class ConfigOption(ConfigDiscovery, ExtraOption, ParamStructure):
                 )
 
     @cached_property
-    def excluded_params(self) -> frozenset[str]:  # type: ignore[override]
+    def excluded_params(self) -> frozenset[str]:
         """Generates the default list of fully-qualified IDs to exclude.
 
         ```{danger}
@@ -961,7 +961,9 @@ class ConfigOption(ConfigDiscovery, ExtraOption, ParamStructure):
 
         Returns a single pattern string.
         """
-        patterns = dict.fromkeys(flatten(self.file_format_patterns.values()))
+        patterns: dict[str, None] = dict.fromkeys(
+            flatten(self.file_format_patterns.values())
+        )
         return ",".join(patterns)
 
     @cached_property
@@ -1906,8 +1908,6 @@ class ConfigOption(ConfigDiscovery, ExtraOption, ParamStructure):
         if isinstance(path_pattern, Path):
             # Normalize the path without checking for its existence.
             path_pattern = str(path_pattern.resolve(strict=False))
-        # NO_CONFIG was handled above with an early return. Help mypy see that.
-        assert isinstance(path_pattern, str)
         message = f"Load configuration matching {path_pattern}"
         if explicit_conf and not silenced:
             echo(message, err=True)

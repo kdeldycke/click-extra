@@ -324,4 +324,4 @@ def _patch_group_parse_args(config_option_class: type[ConfigOption]) -> None:
         if _click_group_parse_args is None:
             _config_option_class = config_option_class
             _click_group_parse_args = click.Group.parse_args
-            click.Group.parse_args = _group_parse_args  # type: ignore[method-assign]
+            click.Group.parse_args = _group_parse_args

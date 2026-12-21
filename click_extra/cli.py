@@ -611,7 +611,7 @@ _ALL_STYLES = (
 )
 """ANSI text style names supported by `click.style()`."""
 
-_ALL_COLORS = sorted(Color._dict.values())  # type: ignore[attr-defined]
+_ALL_COLORS = sorted(Color._dict.values())  # ty: ignore[missing-attribute]
 """All color names from `click_extra.Color`."""
 
 

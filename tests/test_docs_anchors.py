@@ -247,7 +247,7 @@ def rendered_prose(path: Path) -> list[tuple[int, str]]:
 
 def docstring_page_links(paths=PACKAGE_SOURCES) -> list[tuple[Path, int, str]]:
     """Report every docstring link that names a page by its `.md` file."""
-    links = []
+    links: list[tuple[Path, int, str]] = []
     for path in paths:
         for start, text in rendered_prose(path):
             for number, line in uncoded_lines(text, keep_directive_bodies=True):

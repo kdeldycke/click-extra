@@ -70,8 +70,8 @@ def merge_worker(
     """
     other = SimpleNamespace(domaindata={"py": {"objects": objects, "modules": {}}})
     domain = SimpleNamespace(objects=env.domaindata["py"]["objects"], modules={})
-    PythonDomain.merge_domaindata(domain, docnames, other.domaindata["py"])
-    keep_definitions_over_aliases(None, env, docnames, other)
+    PythonDomain.merge_domaindata(domain, docnames, other.domaindata["py"])  # ty: ignore[invalid-argument-type]
+    keep_definitions_over_aliases(None, env, docnames, other)  # ty: ignore[invalid-argument-type]
 
 
 @pytest.mark.parametrize(
@@ -85,7 +85,7 @@ def test_parallel_merge_keeps_the_definition_over_an_alias(definition_first):
     read keeps the definition.
     """
     env = SimpleNamespace(domaindata={"py": {"objects": {}}})
-    forget_merged_definitions(None, env, [])
+    forget_merged_definitions(None, env, [])  # ty: ignore[invalid-argument-type]
     workers = [
         ({"grape"}, {GRAPE: GRAPE_DEFINITION}),
         ({"vineyard"}, {GRAPE: GRAPE_ALIAS}),
@@ -100,11 +100,11 @@ def test_parallel_merge_keeps_the_definition_over_an_alias(definition_first):
 def test_a_read_forgets_the_definitions_of_the_last_one():
     """A definition merged in one build never comes back in the next one."""
     env = SimpleNamespace(domaindata={"py": {"objects": {}}})
-    forget_merged_definitions(None, env, [])
+    forget_merged_definitions(None, env, [])  # ty: ignore[invalid-argument-type]
     merge_worker(env, {"grape"}, {GRAPE: GRAPE_DEFINITION})
 
     later = SimpleNamespace(domaindata={"py": {"objects": {}}})
-    forget_merged_definitions(None, later, [])
+    forget_merged_definitions(None, later, [])  # ty: ignore[invalid-argument-type]
     merge_worker(later, {"vineyard"}, {GRAPE: GRAPE_ALIAS})
     assert later.domaindata["py"]["objects"][GRAPE] == GRAPE_ALIAS
 

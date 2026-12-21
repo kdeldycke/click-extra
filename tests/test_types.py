@@ -428,8 +428,8 @@ def test_enum_choice_show_aliases(
     # Augment the Enum with both key/name and value aliases.
     # The two methods are the public API of Enum for aliases, dunder-looking or not.
     first, second = list(enum_definition)[:2]
-    first._add_alias_("aliased_pending")  # type: ignore[attr-defined]  # noqa: PLC2801
-    second._add_value_alias_(  # type: ignore[attr-defined]  # noqa: PLC2801
+    first._add_alias_("aliased_pending")  # ty: ignore[missing-attribute]  # noqa: PLC2801
+    second._add_value_alias_(  # ty: ignore[missing-attribute]  # noqa: PLC2801
         "aliased_approved"
     )
 
@@ -551,7 +551,7 @@ def test_enum_choice_transform_collision(show_aliases: bool) -> None:
 def test_enum_choice_transform_non_string() -> None:
     """A `transform` returning a non-string blames itself, not the choice source."""
     with pytest.raises(TypeError) as exc_info:
-        EnumChoice(TransformedFormat, transform=len)  # type: ignore[arg-type]
+        EnumChoice(TransformedFormat, transform=len)  # ty: ignore[invalid-argument-type]
     assert "produced non-string choice" in exc_info.value.args[0]
     assert repr(len) in exc_info.value.args[0]
 

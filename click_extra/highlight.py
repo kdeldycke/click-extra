@@ -397,7 +397,7 @@ class _HelpColorsMixin:
     def get_help(self, ctx: click.Context) -> str:
         """Replace default formatter by our own."""
         ctx.formatter_class = HelpFormatter
-        return super().get_help(ctx)  # type: ignore[no-any-return,misc]
+        return super().get_help(ctx)  # ty: ignore[missing-attribute, unsound-return]
 
     @staticmethod
     def _collect_excluded_keywords(ctx: click.Context) -> HelpKeywords | None:
@@ -422,7 +422,7 @@ class _HelpColorsMixin:
         """Feed our custom formatter instance with the keywords to highlight."""
         formatter.keywords = self.collect_keywords(ctx)
         formatter.excluded_keywords = self._collect_excluded_keywords(ctx)
-        super().format_help(ctx, formatter)  # type: ignore[misc]
+        super().format_help(ctx, formatter)  # ty: ignore[missing-attribute]
 
 
 def _metavar_operands(metavar: str) -> set[str]:
@@ -432,7 +432,7 @@ def _metavar_operands(metavar: str) -> set[str]:
     caller already has. Returns nothing for a single-operand metavar, so no
     keyword is added twice.
     """
-    operands = set(re.findall(_OPERAND_PATTERN, metavar))
+    operands: set[str] = set(re.findall(_OPERAND_PATTERN, metavar))
     if operands == {metavar}:
         return set()
     return operands
@@ -619,7 +619,8 @@ class HelpFormatter(cloup.HelpFormatter):
         )
 
         def style_tail(match: re.Match[str]) -> str:
-            return match.group("head") + subcommand_re.sub(
+            head: str = match.group("head")
+            return head + subcommand_re.sub(
                 lambda m: self.theme.subcommand(m.group()),
                 match.group("tail"),
             )

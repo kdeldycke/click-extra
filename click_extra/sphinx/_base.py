@@ -94,13 +94,9 @@ class ContentOffsetMixin(SphinxDirective):
         Named after docutils' `abs_line_offset()`, whose convention it
         follows.
         """
-        # Both attributes reach mypy as Any, since the [tool.mypy] overrides
-        # skip following `sphinx.*`. Restate the contract docutils declares.
-        content_offset: int = self.content_offset
         if not self.is_myst_syntax:
-            return content_offset
-        lineno: int = self.lineno
-        return lineno + content_offset
+            return self.content_offset
+        return self.lineno + self.content_offset
 
 
 def directive_source(directive: SphinxDirective) -> tuple[str, str]:
@@ -183,7 +179,7 @@ def parse_into_section(
         StringList(
             lines,
             source_file,
-            items=[(source_file, offset + index) for index in range(len(lines))],
+            items=[(source_file, offset + index) for index in range(len(lines))],  # ty: ignore[invalid-argument-type]
         ),
         offset - directive.lineno if directive.is_myst_syntax else offset,
         section,
@@ -231,7 +227,7 @@ class StatelessDomain(Domain):
     cross-references, no shared state to merge.
     """
 
-    def merge_domaindata(self, docnames: list[str], otherdata: dict) -> None:
+    def merge_domaindata(self, docnames: list[str], otherdata: dict) -> None:  # ty: ignore[incompatible-method-override]
         """No-op: stateless, safe to run in parallel."""
 
     def resolve_any_xref(

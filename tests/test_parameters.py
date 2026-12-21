@@ -545,7 +545,7 @@ def test_integrated_show_params_option(invoke, create_config):
                 f"'{Path(get_app_dir('show-params-cli')).resolve()}{sep}"
                 f"{{{','.join(dict.fromkeys(flatten(f.patterns for f in ConfigFormat if f.enabled)))}}}'"
             ).replace("\\", "\\\\")
-            if is_windows
+            if is_windows()
             else (
                 f"'{Path(get_app_dir('show-params-cli')).resolve()}{sep}"
                 f"{{{','.join(dict.fromkeys(flatten(f.patterns for f in ConfigFormat if f.enabled)))}}}'"
@@ -2579,8 +2579,8 @@ def test_help_column_is_documented():
 def _option_classes() -> list[type[click.Option]]:
     """Every option class click-extra defines with a constructor of its own."""
 
-    def walk(cls: type) -> list[type]:
-        subclasses: list[type] = cls.__subclasses__()
+    def walk(cls: type[click.Option]) -> list[type[click.Option]]:
+        subclasses: list[type[click.Option]] = cls.__subclasses__()
         return [c for sub in subclasses for c in (sub, *walk(sub))]
 
     return sorted(

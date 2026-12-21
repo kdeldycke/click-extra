@@ -314,7 +314,7 @@ docs = [
 ]
 # Every stub floor tracks the library release it describes (types-jsonschema
 # against jsonschema 4.18). Below it the stubs describe an older API than the
-# library installed beside them, and mypy flags symbols that do exist.
+# library installed beside them, and ty flags symbols that do exist.
 typing = [
   "types-docutils>=0.22.3.20251115",
   "types-jsonschema>=4.18",
@@ -515,24 +515,14 @@ type.svg.check-file = false
 type.asciicast.extend-glob = [ "*.cast" ]
 type.asciicast.check-file = false
 
-[tool.mypy]
-check_untyped_defs = true
-warn_redundant_casts = true
-warn_unused_ignores = true
-warn_return_any = true
-warn_unreachable = true
-pretty = true
-warn_unused_configs = true
-overrides = [
-  { module = [ "hjson", "pymdownx", "pymdownx.*", "sphinxcontrib.mermaid" ], ignore_missing_imports = true },
-  # The standard library gained `profiling` in Python 3.15, which only the script
-  # recording the `tests/tachyon-live.cast` fixture imports.
-  { module = [ "profiling.*" ], ignore_missing_imports = true },
-  # Sphinx uses Python 3.12+ type statement syntax (PEP 695), which causes
-  # mypy to fail with syntax errors when checking against older Python versions.
-  # XXX This is a temporary workaround until we drop support for Python 3.11 for Click Extra.
-  { module = [ "sphinx.*" ], ignore_missing_imports = true, follow_imports = "skip" },
-]
+[tool.ty]
+# https://docs.astral.sh/ty/reference/rules/#unsound-return
+# Flag a value returned under a declared type it fits only through `Any`, even
+# in part, like a `str | Any` returned as a `str`.
+rules.unsound-return = "error"
+# The standard library gained `profiling` in Python 3.15, which only the script
+# recording the `tests/tachyon-live.cast` fixture imports.
+analysis.allowed-unresolved-imports = [ "profiling.**" ]
 
 [tool.pytest]  # https://docs.pytest.org/en/latest/customize.html#pyproject-toml
 addopts = [

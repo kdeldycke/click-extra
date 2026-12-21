@@ -54,7 +54,7 @@ from ._utils import set_nested
 try:
     from click.parser import _split_opt
 except ImportError:
-    from click._base_utils import _split_opt  # type: ignore[import-not-found,no-redef]
+    from click._base_utils import _split_opt  # ty: ignore[import-not-found]
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -767,7 +767,7 @@ def split_option_groups(
     splitter = getattr(command, "split_option_groups", None)
     if splitter is None:
         return tuple(command.option_groups), ()
-    return splitter()  # type: ignore[no-any-return]
+    return splitter()  # ty: ignore[unsound-return]
 
 
 def iter_params_for_display(
@@ -901,15 +901,15 @@ def parse_command_line(
         return f"{prefix}{token_normalize_func(name)}"
 
     params = command.get_params(ctx)
-    tables = command._build_opt_tables(params, normalize)  # type: ignore[attr-defined]
+    tables = command._build_opt_tables(params, normalize)  # ty: ignore[missing-attribute]
     values: defaultdict[str, list[Any]] = defaultdict(list)
     param_order: list[click.Parameter] = []
     rest: list[str] = []
     try:
-        command._scan_tokens(  # type: ignore[attr-defined]
+        command._scan_tokens(  # ty: ignore[missing-attribute]
             ctx, list(args), tables, normalize, values, param_order, rest
         )
-        command._assign_args(  # type: ignore[attr-defined]
+        command._assign_args(  # ty: ignore[missing-attribute]
             ctx, tables.arg_params, rest, values, param_order
         )
     except click.UsageError:

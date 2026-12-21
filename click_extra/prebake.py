@@ -170,7 +170,7 @@ def _bake(
             )
             continue
         value = fields[name]
-        resolved = value() if callable(value) else value
+        resolved = value if isinstance(value, str) else value()
         if not resolved:
             logger.info("No value to bake into %s in %s: skipping.", name, file_path)
             continue

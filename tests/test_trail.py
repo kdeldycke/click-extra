@@ -679,14 +679,14 @@ def test_operation_trail_rejects_invalid_clock():
         OperationTrail(
             total=1,
             progress_bar=True,
-            clock="nope",  # type: ignore[arg-type]
+            clock="nope",  # ty: ignore[invalid-argument-type]
         )
 
 
 def test_operation_trail_rejects_invalid_live():
     """`live` must be 'auto', 'always' or 'never'."""
     with pytest.raises(ValueError, match='"auto", "always" or "never"'):
-        OperationTrail(live="sometimes")  # type: ignore[arg-type]
+        OperationTrail(live="sometimes")  # ty: ignore[invalid-argument-type]
 
 
 def test_invisible_trail_draws_nothing_even_when_live_always():

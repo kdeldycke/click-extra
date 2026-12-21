@@ -210,10 +210,10 @@ def patch_click(
 
     # Replace decorator functions in both namespaces so both `click.command`
     # and `from click.decorators import command` resolve to the wrappers.
-    click.command = _patched_command_func
-    click.group = _patched_group_func
-    click.decorators.command = _patched_command_func
-    click.decorators.group = _patched_group_func
+    click.command = _patched_command_func  # ty: ignore[invalid-assignment]
+    click.group = _patched_group_func  # ty: ignore[invalid-assignment]
+    click.decorators.command = _patched_command_func  # ty: ignore[invalid-assignment]
+    click.decorators.group = _patched_group_func  # ty: ignore[invalid-assignment]
     logger.debug("Patched click.command and click.group decorators.")
 
     # Patch Command methods to colorize ALL commands, including those with
@@ -244,8 +244,8 @@ def patch_click(
             )
         _original_format_help(self, ctx, formatter)
 
-    click.Command.get_help = _patched_get_help  # type: ignore[method-assign]
-    click.Command.format_help = _patched_format_help  # type: ignore[method-assign]
+    click.Command.get_help = _patched_get_help
+    click.Command.format_help = _patched_format_help
     logger.debug("Patched click.Command.get_help and format_help methods.")
 
     # Override the default theme if requested. Only the first override saves the
@@ -279,8 +279,8 @@ def unpatch_click() -> None:
     click.group = _original_click_group
     click.decorators.command = _original_click_command
     click.decorators.group = _original_click_group
-    click.Command.get_help = _original_get_help  # type: ignore[method-assign]
-    click.Command.format_help = _original_format_help  # type: ignore[method-assign]
+    click.Command.get_help = _original_get_help
+    click.Command.format_help = _original_format_help
     ColorizedCommand.context_class = Context
     ColorizedGroup.context_class = Context
     if _theme_before_patch is not None:
@@ -587,7 +587,7 @@ def resolve_target_command(
     return cmd, cmd_ctx
 
 
-class _WrapCommand(_HelpColorsMixin, cloup.Command):  # type: ignore[misc]
+class _WrapCommand(_HelpColorsMixin, cloup.Command):  # ty: ignore[incompatible-method-override]
     """Cloup Command for the `wrap` subcommand.
 
     Uses Cloup (not vanilla Click) to support aliases. Like

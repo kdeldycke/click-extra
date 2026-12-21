@@ -640,11 +640,11 @@ def _type_hint_str(field: Field) -> str:
     hint = field.type
     if isinstance(hint, str):
         return hint
-    return getattr(hint, "__name__", None) or str(hint)
+    return str(getattr(hint, "__name__", None) or hint)
 
 
 def _collect_field_infos(
-    cls: type,
+    cls: type[Any],
     instance: Any,
     prefix: str,
     infos: list[SchemaFieldInfo],
@@ -719,7 +719,7 @@ def _resolved_type_hints(cls: type) -> dict[str, Any]:
     return get_type_hints(cls)
 
 
-def _safe_get_type_hints(cls: type) -> dict[str, Any]:
+def _safe_get_type_hints(cls: type[Any]) -> dict[str, Any]:
     """Resolve type hints for a class, returning empty dict on failure.
 
     Wraps {func}`typing.get_type_hints` to handle cases where annotations
@@ -818,7 +818,7 @@ def _collect_opaque_paths_from_schema(
     if schema is None or not is_dataclass(schema):
         return frozenset()
 
-    hints = _safe_get_type_hints(schema)
+    hints = _safe_get_type_hints(schema)  # ty: ignore[invalid-argument-type]
     paths: set[str] = set()
     for f in dc_fields(schema):
         full_path = f"{_prefix}.{f.name}" if _prefix else f.name
@@ -969,7 +969,7 @@ def _apply_nested_schema(
 
 
 def _from_dataclass(
-    schema: type,
+    schema: type[Any],
     raw: dict[str, Any],
     *,
     strict: bool = False,
@@ -1041,7 +1041,7 @@ def _from_dataclass(
             and isinstance(flattened[f.name], dict)
         ):
             sub = make_schema_callable(
-                hint,  # type: ignore[arg-type]
+                hint,
                 strict=strict,
                 warn_unknown=warn_unknown,
             )
@@ -1122,7 +1122,7 @@ def make_schema_callable(
     if is_dataclass(schema):
         return partial(
             _from_dataclass,
-            schema,
+            schema,  # ty: ignore[invalid-argument-type]
             strict=strict,
             normalize=normalize,
             warn_unknown=warn_unknown,
@@ -1193,7 +1193,7 @@ def _schema_keys(
         return frozenset()
     all_fields = dc_fields(schema)
     known = {f.name for f in all_fields}
-    hints = _safe_get_type_hints(schema)
+    hints = _safe_get_type_hints(schema)  # ty: ignore[invalid-argument-type]
 
     # Phase 1 of _from_dataclass: a found pinned path leaves the section.
     remaining = dict(section)

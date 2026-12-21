@@ -459,7 +459,7 @@ def test_cascade_rejects_non_theme_base():
     """
     overlay = HelpTheme()
     with pytest.raises(TypeError, match="not a HelpTheme"):
-        overlay.cascade(object())  # type: ignore[arg-type]
+        overlay.cascade(object())  # ty: ignore[invalid-argument-type]
 
 
 # --- ThemeChoice ------------------------------------------------------------

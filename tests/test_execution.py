@@ -191,7 +191,8 @@ def interrupt_cli(
         if process.poll() is None:
             process.kill()
             process.wait()
-    return process.returncode, stderr
+    returncode: int = process.returncode
+    return returncode, stderr
 
 
 @skip_windows

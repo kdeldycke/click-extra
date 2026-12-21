@@ -113,12 +113,12 @@ def _setup_tabulate() -> ModuleType:
     # markup renderings the terminal never sees.
     # Only the string entry point changes: the emoji-presentation rule is one
     # about a sequence, which a single character cannot carry.
-    tabulate.wcwidth = SimpleNamespace(  # type: ignore[attr-defined]
+    tabulate.wcwidth = SimpleNamespace(  # ty: ignore[missing-attribute]
         wcswidth=_terminal_wcswidth,
         wcwidth=char_width,
     )
 
-    fmts = tabulate._table_formats  # type: ignore[attr-defined]
+    fmts = tabulate._table_formats  # ty: ignore[missing-attribute]
 
     # Register the custom `aligned` format: a minimal format with single-space
     # column separators and no borders or decorations. Similar to `plain` but
@@ -429,7 +429,8 @@ def _render_csv(
     """
     dialect = table_format.value.removeprefix("csv").removeprefix("-") or "excel"
     with StringIO(newline="") as output:
-        writer = csv.writer(output, **{"dialect": dialect, **kwargs})
+        options: dict[str, Any] = {"dialect": dialect, **kwargs}
+        writer = csv.writer(output, **options)
         if headers:
             writer.writerow(headers)
         writer.writerows(table_data)
@@ -855,7 +856,7 @@ def _normalize_max_widths(
     if max_column_widths is None:
         return None
     if isinstance(max_column_widths, (int, str)):
-        return [max_column_widths] * column_count
+        return [max_column_widths] * column_count  # ty: ignore[invalid-explicit-return]
     widths: list[ColumnWidth] = list(max_column_widths)
     widths.extend([None] * (column_count - len(widths)))
     return widths[:column_count]

@@ -133,7 +133,7 @@ class ConfigFormat(Enum):
     @property
     def label(self) -> str:
         """Human-friendly name of the format for display in messages."""
-        return self.value[2]  # type: ignore[no-any-return]
+        return self.value[2]
 
     @property
     def enabled(self) -> bool:
@@ -148,7 +148,7 @@ class ConfigFormat(Enum):
     @property
     def patterns(self) -> tuple[str, ...]:
         """Returns the default file patterns associated to the format."""
-        return self.value[0]  # type: ignore[no-any-return]
+        return self.value[0]
 
     @property
     def mime_types(self) -> tuple[str, ...]:
@@ -159,7 +159,7 @@ class ConfigFormat(Enum):
         which names no format, and `PYPROJECT_TOML` is keyed on a file name, so
         no media type tells it apart from plain `TOML`.
         """
-        return self.value[3]  # type: ignore[no-any-return]
+        return self.value[3]
 
 
 @cache
@@ -209,7 +209,7 @@ def parse_jsonc(content: str) -> Any:
 
     def blank_comment(match: re.Match[str]) -> str:
         if match.group(1) is not None:
-            return match.group(1)
+            return str(match.group(1))
         return "\n" * match.group().count("\n")
 
     content = re.sub(_JSONC_COMMENT, blank_comment, content)
@@ -466,19 +466,17 @@ def serialize_content(fmt: ConfigFormat, data: Any, **kwargs: Any) -> str:
     """
     match fmt:
         case ConfigFormat.JSON | ConfigFormat.JSON5 | ConfigFormat.JSONC:
-            return (
-                json.dumps(data, **{"ensure_ascii": False, "indent": 2, **kwargs})
-                + "\n"
-            )
+            options: dict[str, Any] = {"ensure_ascii": False, "indent": 2, **kwargs}
+            return json.dumps(data, **options) + "\n"
         case ConfigFormat.YAML:
             import yaml
 
-            return str(
-                yaml.dump(
-                    data,
-                    **{"allow_unicode": True, "default_flow_style": False, **kwargs},
-                )
-            )
+            yaml_options: dict[str, Any] = {
+                "allow_unicode": True,
+                "default_flow_style": False,
+                **kwargs,
+            }
+            return str(yaml.dump(data, **yaml_options))
         case ConfigFormat.TOML:
             import tomlrt
 

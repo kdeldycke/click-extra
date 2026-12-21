@@ -341,7 +341,7 @@ def _stream_or_stderr(stream: IO[str] | None) -> IO[str]:
     Read at the moment of drawing rather than at construction, so a stream
     swapped in afterwards (as test harnesses do) is honored.
     """
-    return stream if stream is not None else sys.stderr
+    return stream if stream is not None else sys.stderr  # ty: ignore[unsound-return]
 
 
 def _enable_windows_ansi(stream: IO[str]) -> None:

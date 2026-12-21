@@ -265,7 +265,7 @@ class HelpTheme(cloup.HelpTheme):
     ```
     """
 
-    def with_(  # type: ignore[override]
+    def with_(  # ty: ignore[incompatible-method-override]
         self,
         **kwargs: IStyle | bool | None,
     ) -> Self:

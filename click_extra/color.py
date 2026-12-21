@@ -433,7 +433,8 @@ def _parse_osc_rgb(response: bytes) -> tuple[int, int, int] | None:
     r, g, b = (
         round(int(raw, 16) / (16 ** len(raw) - 1) * 255) for raw in match.groups()
     )
-    return r, g, b
+    rgb: tuple[int, int, int] = (r, g, b)
+    return rgb
 
 
 def _is_dark_rgb(rgb: tuple[int, int, int]) -> bool:
@@ -445,7 +446,7 @@ def _is_dark_rgb(rgb: tuple[int, int, int]) -> bool:
     luminance = _relative_luminance(rgb)
     # CIE L* from relative luminance Y on a 0–100 scale; the cube-root branch
     # holds above the small linear toe near black.
-    lightness = (
+    lightness: float = (
         116 * luminance ** (1 / 3) - 16 if luminance > 0.008856 else 903.3 * luminance
     )
     return lightness < _PERCEIVED_LIGHTNESS_MIDPOINT
@@ -785,7 +786,7 @@ class ColorOption(ExtraOption):
                     return
             wrapped(opt, explicit_value, state)
 
-        parser._match_long_opt = _match_long_opt  # type: ignore[method-assign]
+        parser._match_long_opt = _match_long_opt
 
     def set_color(
         self,

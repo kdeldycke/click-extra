@@ -83,8 +83,8 @@ def test_aligned_colored_fixtures(uncolored, colored):
         )
 
     # Check that all lines can be compiled as regexes.
-    assert re.compile(uncolored)
-    assert re.compile(colored)
+    re.compile(uncolored)
+    re.compile(colored)
 
 
 def test_isolated_app_dir(invoke, isolated_app_dir):

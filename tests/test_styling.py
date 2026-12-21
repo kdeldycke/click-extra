@@ -143,7 +143,7 @@ def test_cascade_keeps_subclass_identity():
 
 def test_cascade_with_non_style_raises():
     with pytest.raises(TypeError, match="not a Style"):
-        Style(fg="red").cascade("not a style")  # type: ignore[arg-type]
+        Style(fg="red").cascade("not a style")  # ty: ignore[invalid-argument-type]
 
 
 # --- 4. to_dict() / from_dict() ---------------------------------------------

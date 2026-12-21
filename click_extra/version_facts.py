@@ -201,7 +201,7 @@ def _describe_distance(described: str) -> str | None:
     take, rather than at import.
     """
     match = re.search(r"-(\d+)-g[0-9a-f]+$", described)
-    return match.group(1) if match else None
+    return str(match.group(1)) if match else None
 
 
 def resolve_git_distance(cwd: Path | None = None) -> str | None:

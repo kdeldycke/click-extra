@@ -466,10 +466,10 @@ def test_reimplemented_exports_are_typed():
     """Each Click or Cloup name that click-extra re-implements is typed as its own.
 
     The star imports of `click` and `cloup` bind their names before the package
-    root imports its own, and mypy keeps the first binding of a name. So a
-    re-implemented name needs a `TYPE_CHECKING` import ahead of the star imports.
-    Without it, a type checker reads `from click_extra import group` as Click's
-    `group`, and the group it decorates as a `click.Group`.
+    root imports its own, and a type checker like mypy keeps the first binding of
+    a name. So a re-implemented name needs a `TYPE_CHECKING` import ahead of the
+    star imports. Without it, such a checker reads `from click_extra import group`
+    as Click's `group`, and the group it decorates as a `click.Group`.
     """
     star_bound = {name for name in vars(click) if not name.startswith("_")}
     star_bound.update(cloup.__all__)
@@ -656,7 +656,7 @@ def test_short_option_error_enhancement(
     for spec, is_flag in cli_options.items():
         opts = spec.split("/")
         # Derive the Python parameter name from the longest option.
-        name = max(opts, key=len).lstrip("-").replace("-", "_")
+        name = max(opts, key=len).lstrip("-").replace("-", "_")  # ty: ignore[missing-attribute]
         param_names.append(name)
         params.append(click_extra.option(*opts, is_flag=is_flag))
 
@@ -1832,7 +1832,7 @@ def test_decorator_overrides():
 def test_decorator_cls_parameter(klass, should_raise):
     """Decorators accept custom cls parameters."""
 
-    class Custom(klass):  # type: ignore[valid-type, misc]
+    class Custom(klass):
         pass
 
     context = pytest.raises(TypeError) if should_raise else nullcontext()
