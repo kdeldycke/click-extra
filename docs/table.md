@@ -555,7 +555,7 @@ assert "↓ City \\ Month →" in result.stdout
 
 The rows read downward from `City`, and the columns rightward from `Month`. The [`matrix` directive](python-directives.md#the-matrix-directive) labels its compatibility tables the same way.
 
-In a data format, a header names a field, so the corner keeps the name of the row axis alone:
+In a data format like CSV, TSV, JSON or YAML, a header names a field, so the corner keeps the name of the row axis alone:
 
 ```{click:run}
 result = invoke(climate, args=["--table-format", "csv"])
@@ -628,7 +628,7 @@ Declaring it here rather than in a positional list keeps the width attached to i
 
 ### Auto width
 
-`"auto"` hands a column whatever the terminal has left, once the decoration of the format and the width of the other columns are paid for. Several `auto` columns share that remainder: a column whose content fits in an even share keeps its natural width, and the others split the rest of its share. No `auto` column is ever resolved below `MIN_COLUMN_WIDTH`:
+`"auto"` hands a column whatever the terminal has left, once the decoration of the format and the width of the other columns are paid for. When several columns are `auto`, they share that remainder. A column whose content fits in an even share keeps its natural width, and the other `auto` columns split the width it leaves unused. No `auto` column is ever resolved below `MIN_COLUMN_WIDTH`. Here both columns are `auto`:
 
 ```{click:source}
 from click_extra import command, pass_context
@@ -642,14 +642,18 @@ def narrow_forecast(ctx):
         ("Paris", "Overcast in the morning, with a light drizzle after midday."),
         ("Oslo", "Clear, turning colder overnight."),
     )
-    ctx.print_table(data, headers, max_column_widths=[None, "auto"])
+    ctx.print_table(data, headers, max_column_widths=["auto", "auto"])
 ```
 
 ```{click:run}
 result = invoke(narrow_forecast)
 assert result.exit_code == 0
 assert max(len(line) for line in result.stdout.splitlines()) <= 60
+# An even split of the terminal would wrap this phrase over two lines.
+assert "Overcast in the morning, with a light drizzle" in result.stdout
 ```
+
+`City` fits in an even share of the terminal, so it keeps its natural width. `Forecast` takes the width that `City` leaves unused, so its text wraps later than it would in an even split.
 
 A table spans the whole terminal. `max_content_width` caps the help screens only, at 80 columns by default, to keep their prose readable. The `terminal_width` context setting overrides the terminal, as in the example above, and so does the 80-column width that `CliRunner` forces while a command runs.
 

@@ -119,11 +119,17 @@ def test_deprecated_click_exports_are_forwarded(name):
     A binding would bypass Click's deprecation shim, and fetching it at import
     time would warn in every program importing click-extra. Whether Click warns
     on access depends on its version, so only the forwarding is checked.
+
+    Click 9 removes the five names, and click-extra then serves none of them.
     """
     assert name not in vars(click_extra)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", DeprecationWarning)
-        assert getattr(click_extra, name) is getattr(click, name)
+        if hasattr(click, name):
+            assert getattr(click_extra, name) is getattr(click, name)
+        else:
+            with pytest.raises(AttributeError):
+                getattr(click_extra, name)
 
 
 @pytest.mark.parametrize(

@@ -890,8 +890,8 @@ def _resolve_auto_widths(
     The `auto` columns share whatever the terminal has left once the decoration
     of the format and the width of the other columns are paid for. A column whose
     content fits in an even share keeps its natural width, and the other `auto`
-    columns split the rest of its share. No `auto` column is ever resolved below
-    {data}`MIN_COLUMN_WIDTH`.
+    columns split the width it leaves unused. No `auto` column is ever resolved
+    below {data}`MIN_COLUMN_WIDTH`.
     """
     resolved: list[int | None] = [
         width if isinstance(width, int) else None for width in widths

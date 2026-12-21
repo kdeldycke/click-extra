@@ -16,6 +16,7 @@
 
 from __future__ import annotations
 
+import importlib.metadata
 import inspect
 import sys
 from collections.abc import Callable
@@ -762,6 +763,22 @@ def test_enum_choice_duplicate_string() -> None:
     )
 
 
+PARSER_REWRITE_CLICK_VERSION = (9, 0)
+"""Click release whose parser calls the missing input of an option a value.
+
+From that release on, Click reports `Option '--my-enum' requires a value.` where
+it reported `Option '--my-enum' requires an argument.` before.
+"""
+
+MISSING_ENUM_VALUE_ERROR = (
+    "Error: Option '--my-enum' requires a value."
+    if tuple(int(p) for p in importlib.metadata.version("click").split(".")[:2])
+    >= PARSER_REWRITE_CLICK_VERSION
+    else "Error: Option '--my-enum' requires an argument."
+)
+"""The error the installed Click prints for a `--my-enum` given no value."""
+
+
 @pytest.mark.parametrize(
     "cmd_decorator",
     command_decorators(no_groups=True),
@@ -874,8 +891,7 @@ def test_enum_choice_command(
                 f"'{args[1]}' is not one of 'my-first-value', 'my-second-value'."
             )
         else:
-            # Missing value.
-            msg = "Error: Option '--my-enum' requires an argument."
+            msg = MISSING_ENUM_VALUE_ERROR
         assert msg in result.stderr
         assert result.exit_code == 2
 

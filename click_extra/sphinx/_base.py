@@ -145,7 +145,9 @@ def parse_into_section(
 
     Nested directives inside *lines* execute during this pass and share the
     directive's runner namespace. Returns the parsed children, ready to be
-    returned from the directive's `run()`.
+    returned from the directive's `run()`. When *lines* open a section, the
+    children go in the document instead, and the list is empty: see the second
+    note below.
 
     ```{note}
     A generated line has no source line of its own, so each is labelled with
@@ -193,9 +195,7 @@ def parse_into_section(
     parent = None if first is None else first.parent
     if first is None or parent is None:
         return section.children
-    index = parent.index(first)
-    for offset, node in enumerate(list(section.children)):
-        parent.insert(index + offset, node)
+    parent.insert(parent.index(first), section.children)
     return []
 
 

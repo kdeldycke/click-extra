@@ -60,6 +60,7 @@ from docutils.parsers.rst import Parser as RstParser
 from docutils.utils import new_document
 
 from ..markdown.blocks import (
+    _region_gap,
     _rewrite_fenced_regions,
     fence_spans,
     marker_res,
@@ -495,14 +496,8 @@ def _rewrite_mirror_src_regions(text: str, location: str) -> str:
         # Replace the existing body, consume through the terminator, and
         # collapse the gap to the following content to a single blank line.
         chunk.append(lines[end])
-        resume = end + 1
-        while resume < total and not lines[resume].strip():
-            resume += 1
-        # The empty last line that `split` leaves is the final newline of a
-        # document that ends on the region: keep it.
-        if resume < total or not lines[-1]:
-            chunk.append("")
-        return chunk, resume
+        gap, resume = _region_gap(lines, end + 1)
+        return [*chunk, *gap], resume
 
     return "\n".join(rewrite_fences(lines, refresh, spans))
 

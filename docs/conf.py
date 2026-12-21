@@ -22,7 +22,6 @@ from datetime import date
 from pathlib import Path
 
 import click
-from extra_platforms import is_github_ci
 
 import click_extra.config.option
 from click_extra import ShowParamsOption
@@ -337,6 +336,12 @@ autodoc_default_options = {
     "show-inheritance": True,
 }
 
+# Render the platform fields of click_extra.test_suite as the `NestedReferences`
+# alias that extra-platforms documents. Expanded, the alias ends on a forward
+# reference to its bare name, which no inventory resolves. The key is the name
+# that click_extra/test_suite.py annotates those fields with.
+autodoc_type_aliases = {"_TNestedReferences": "extra_platforms.NestedReferences"}
+
 # If true, `todo` and `todoList` produce output, else they produce nothing.
 todo_include_todos = True
 
@@ -480,6 +485,9 @@ html_show_sphinx = False
 # the second would otherwise offer a link to files that are no longer there.
 html_copy_source = False
 html_show_sourcelink = False
+# Delete the empty `_sources/` folder that `html_copy_source = False` leaves, and
+# the `.buildinfo` markers in a GitHub Actions build.
+click_extra_prune_build_artifacts = True
 
 # Individual files are copied to the root of _static/, which is where Furo looks
 # for the light_logo/dark_logo pair, and where ogp_image points social crawlers.
@@ -545,38 +553,6 @@ def pin_app_dir() -> None:
 pin_app_dir()
 
 
-def prune_build_artifacts(app, exception):
-    """Delete what Sphinx leaves in the output tree that is not content.
-
-    `.buildinfo` records the configuration hash an incremental build compares
-    against, and `.buildinfo.bak` is the copy Sphinx keeps when that comparison
-    fails. Neither is content, and no setting suppresses them: the HTML builder
-    writes `.buildinfo` from a finish task unconditionally, so the only way to
-    keep them out of a published tree is to remove them once it has.
-
-    `_sources/` is created unconditionally too, before `html_copy_source` is
-    ever consulted, so switching that off empties the directory without
-    removing it. It is deleted here only while empty, which keeps this from
-    discarding the sources of a build that does want to publish them.
-
-    The markers go in a GitHub Actions build alone. That build starts from an
-    empty output directory, and its tree is the one that gets published. A
-    local incremental build needs `.buildinfo`: when the file is missing,
-    Sphinx `9.2.0` skips the configuration comparison and compares file times
-    only, so a changed html-only setting like `html_title` leaves every page as
-    it was.
-    """
-    if exception:
-        return
-    outdir = Path(app.outdir)
-    if is_github_ci():
-        for marker in (".buildinfo", ".buildinfo.bak"):
-            (outdir / marker).unlink(missing_ok=True)
-    sources = outdir / "_sources"
-    if sources.is_dir() and not any(sources.iterdir()):
-        sources.rmdir()
-
-
 def setup(app):
     """Sphinx extension entry point.
 
@@ -587,9 +563,5 @@ def setup(app):
     the rendered output cannot drift from the actual Theme code path: tweak a
     built-in theme in `click_extra/theme.py` and the next build picks up the
     new colors.
-
-    Also removes what the build leaves in the output tree that is not content,
-    with `prune_build_artifacts()`.
     """
     app.connect("autodoc-process-docstring", inject_slot_example_docstring)
-    app.connect("build-finished", prune_build_artifacts)

@@ -146,7 +146,12 @@ from click_extra import strip_ansi
 result = invoke(forecast, args=["--city"])
 assert result.exit_code == 2
 assert not result.stdout
-assert "Option '--city' requires an argument." in strip_ansi(result.stderr)
+# Click 9 calls the missing input a value, where Click 8 calls it an argument.
+error = strip_ansi(result.stderr)
+assert (
+    "Option '--city' requires an argument." in error
+    or "Option '--city' requires a value." in error
+)
 ```
 
 ### Missing arguments
@@ -742,9 +747,9 @@ The advantage of the `context_settings` method we demonstrated above, is that it
 
 ### Version fields
 
-Click's `@version_option(prog_name=...)` lets you customize the name displayed by `--version`. But with Click Extra's default options, the `VersionOption` is created for you: so there's no decorator call to pass `prog_name` to.
+Click's `@version_option(prog_name=...)` lets you customize the name displayed by `--version`. With Click Extra's default options, the `VersionOption` is created for you, so you write no such call. A `@version_option` that you declare [replaces the default option](#change-default-options).
 
-The `version_fields` parameter on `@command` and `@group` solves this. It forwards values to the `VersionOption` in the default params list, without replacing it. It accepts any field from `VersionOption.template_fields`:
+The `version_fields` parameter on `@command` and `@group` customizes the default option instead. It forwards values to the `VersionOption` in the default params list, without replacing it. It accepts any field from `VersionOption.template_fields`:
 
 ```{click:source}
 :emphasize-lines: 3

@@ -5,18 +5,19 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
+- **Breaking:** Open the label of `corner_header()` on a `↓` arrow, like `↓ City \ Month →`. The Sphinx extension no longer styles a table whose corner holds `↴`: run `click-extra refresh-directives` to update the `matrix` tables of a project.
 - Add `mask_secrets()`, which masks the secrets of a text the way `run_cli()` masks its log, like the output it returns.
-- Add `click_extra_prune_build_artifacts`, which deletes an empty `_sources/` folder after an HTML build, and the `.buildinfo` markers in a GitHub Actions build.
-- Add `CornerHeader`, the top-left header of a two-axis table: CSV, TSV, JSON, YAML, TOML, XML and `vertical` tables show its row axis alone, and reST keeps its backslash.
+- Add the `click_extra_prune_build_artifacts` Sphinx setting, which deletes an empty `_sources/` folder after an HTML build, and the `.buildinfo` markers in a GitHub Actions build.
+- Add `CornerHeader`, the top-left header of a two-axis table: CSV, TSV, JSON, YAML, TOML, XML and `vertical` tables show its row axis alone, and Markdown, reST and raw LaTeX tables keep its backslash.
 - Size the `auto` columns of a table from the width of the terminal, not from the 80-column width that `max_content_width` sets for help screens.
 - Give the width that a narrow `auto` column of a table leaves unused to its other `auto` columns.
-- Let an option that a command declares replace the default option of the same name, like `--version`, instead of listing both.
+- Let an option that a command declares replace each default option that shares one of its names, like `--version`, instead of listing both.
 - Label a matrix row or column `X.x` when it holds every release of a major, like `0.x` for a project whose first release is `0.1.0`.
-- Open the label of `corner_header()` on a `↓` arrow, like `↓ City \ Month →`. The Sphinx extension no longer styles a table whose corner holds `↴`: run `click-extra refresh-directives` to update the `matrix` tables of a project.
+- Fix `--config` exiting with `No configuration file found.` when given a folder, like the default folder that its help screen shows.
 - Fix the dead-link check of `click_extra.sphinx` reporting the links of a page that an older build left in the output folder.
-- Fix `click:tree` and `click:config` rendering their summary table after the sections they generate, and the root anchor of `click:tree` at the page end.
+- Fix `click:tree` and `click:config` putting their summary table, and `click:tree` its root anchor, after the sections they generate.
 - Fix `python:render` with `:show-source:` rendering its source after the sections that its output generates.
-- Fix the refresh of a mirror region that ends its page, which dropped the final newline of the page.
+- Fix `click-extra refresh-directives` dropping the final newline of a page that ends on a `:mirror:` or `mirror-src` region.
 
 ## [`10.5.0` (2026-12-03)](https://github.com/kdeldycke/click-extra/compare/v10.4.0...v10.5.0)
 

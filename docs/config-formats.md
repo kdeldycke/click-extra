@@ -302,7 +302,7 @@ The `PYPROJECT_TOML` format reads `[tool.<cli-name>]` sections from a `pyproject
 `PYPROJECT_TOML` is included in the default format patterns, so it is automatically discovered alongside other formats. The `[tool]` wrapper is automatically unwrapped: the loader sees `{"cli": {"int_param": 3}}`, exactly the [same structure as a regular TOML config file](#toml).
 
 ```{seealso}
-For a production example of a CLI built on Click Extra's `pyproject.toml` configuration with a [typed dataclass schema](config-schema.md), nested sub-tables, and 48 config options, see [repomatic's configuration reference](https://kdeldycke.github.io/repomatic/configuration.html). Repomatic also uses Click Extra's config system to [bridge `[tool.X]` sections](https://kdeldycke.github.io/repomatic/tool-runner.html#config-resolution) for third-party tools that don't read `pyproject.toml` natively.
+For a production example of a CLI built on Click Extra's `pyproject.toml` configuration with a [typed dataclass schema](config-schema.md) and nested sub-tables, see [repomatic's configuration reference](https://kdeldycke.github.io/repomatic/configuration.html). Repomatic also uses Click Extra's config system to [bridge `[tool.X]` sections](https://kdeldycke.github.io/repomatic/tool-runner.html#config-resolution) for third-party tools that don't read `pyproject.toml` natively.
 ```
 
 ### CWD-first discovery

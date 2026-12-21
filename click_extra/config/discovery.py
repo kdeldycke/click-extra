@@ -84,8 +84,9 @@ class ConfigDiscovery:
     """Find the configuration files a location designates.
 
     A mixin of {class}`~click_extra.config.option.ConfigOption`, which sets the
-    attributes the search reads: `search_pattern_flags`, `search_parents` and
-    `stop_at`. A `pyproject.toml` is read with the option's own `parse_conf()`.
+    attributes the search reads: `search_pattern_flags`, `search_parents`,
+    `stop_at`, and `_file_pattern_glob` to search a folder with. A
+    `pyproject.toml` is read with the option's own `parse_conf()`.
     """
 
     if TYPE_CHECKING:

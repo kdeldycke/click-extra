@@ -66,13 +66,14 @@ from .highlight import HelpFormatter, HelpKeywords, _HelpColorsMixin, highlight
 from .logging import DebugOption, QuietOption, VerboseOption, VerbosityOption
 from .output import force_unicode_output
 from .param_tools import (
+    _CLICK_HAS_MAKE_PARSER,
     child_context,
     iter_subcommands,
     param_spellings,
     parse_command_line,
     resolve_param_help,
 )
-from .parameters import ExtraOption
+from .parameters import ExtraOption, _lend_run_handler
 from .show_params import ShowParamsOption
 from .spinner import ProgressOption
 from .table import print_table, render_table
@@ -1336,8 +1337,22 @@ class Command(  # ty: ignore[incompatible-method-override]
         `--no-color`, `--accessible` and `--theme` reach the eager help and version
         screens regardless of their position on the command line. See
         `_resolve_presentation_eagerly`.
+
+        Below Click `9.0`,
+        {meth}`~click_extra.parameters.ExtraOption.add_to_parser` gives the `root`
+        logger the handler of Click Extra, and Click `9.0` calls it no more. From
+        that release on, this method gives the handler instead, before any
+        parameter is processed, when the command carries one of the options of
+        Click Extra. It skips a bare invocation that shows the `no_args_is_help`
+        screen, as Click `8` raises that screen before it builds the parser.
         """
         original_args = args.copy()
+        if (
+            not _CLICK_HAS_MAKE_PARSER
+            and (args or not self.no_args_is_help)
+            and any(isinstance(param, ExtraOption) for param in self.params)
+        ):
+            _lend_run_handler(ctx)
         self._resolve_presentation_eagerly(ctx, args)
         try:
             return super().parse_args(ctx, args)

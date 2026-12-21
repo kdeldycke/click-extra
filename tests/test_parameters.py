@@ -28,6 +28,7 @@ from itertools import permutations
 from os.path import sep
 from pathlib import Path
 from textwrap import dedent
+from unittest.mock import patch
 
 import click
 import pytest
@@ -73,6 +74,7 @@ from click_extra.commands import default_params
 from click_extra.config import NO_CONFIG
 from click_extra.logging import StreamHandler
 from click_extra.param_tools import (
+    _CLICK_HAS_MAKE_PARSER,
     _split_opt,
     canonical_param_name,
     iter_params_for_display,
@@ -2663,17 +2665,30 @@ def test_options_lend_the_root_logger_a_handler_for_the_run(option_class):
 
     Any of these options may report through log records: none may count on
     another option of the command to bring the handler that prints them.
+
+    Click 9 builds no parser: the option lends the handler when Click processes it,
+    so the test calls the option's ``handle_parse_result`` with the processing of
+    Click itself left out.
     """
     # A run of a plain Click command that failed while parsing, in an earlier
     # test, holds that handler until its context is collected.
     gc.collect()
     root = logging.getLogger()
     handlers = root.handlers[:]
-    cli = click.Command("orchard", params=[option_class()])
+    option = option_class()
+    cli = click.Command("orchard", params=[option])
     ctx = click.Context(cli, info_name="orchard")
     try:
-        # Click registers every parameter on the parser before it processes any.
-        cli.make_parser(ctx)
+        if _CLICK_HAS_MAKE_PARSER:
+            # Click registers every parameter on the parser before it processes any.
+            cli.make_parser(ctx)
+        else:
+            with patch.object(
+                click.Parameter,
+                "handle_parse_result",
+                lambda self, ctx, opts, args: (None, args),
+            ):
+                option.handle_parse_result(ctx, {}, [])
         (lent,) = [h for h in root.handlers if h not in handlers]
         assert isinstance(lent, StreamHandler)
     finally:

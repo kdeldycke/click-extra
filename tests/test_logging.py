@@ -48,6 +48,7 @@ from click_extra.logging import (
     basicConfig,
     new_logger,
 )
+from click_extra.param_tools import _CLICK_HAS_MAKE_PARSER
 from click_extra.pytest import (
     command_decorators,
     default_debug_colored_config,
@@ -911,15 +912,38 @@ def test_each_run_gets_the_handler(invoke, app_handler):
     assert app_handler.messages == ["pears are ripe", "pears are ripe"]
 
 
-def test_record_of_an_earlier_option_is_printed(invoke, app_handler):
+@pytest.mark.parametrize(
+    "cmd_decorator",
+    (
+        pytest.param(
+            click.command,
+            id="click",
+            marks=pytest.mark.xfail(
+                not _CLICK_HAS_MAKE_PARSER,
+                reason=(
+                    "Click 9 calls no per-parameter hook before it processes an "
+                    "eager plain option typed first."
+                ),
+                strict=True,
+            ),
+        ),
+        pytest.param(command, id="click_extra"),
+    ),
+)
+def test_record_of_an_earlier_option_is_printed(invoke, app_handler, cmd_decorator):
     """The handler is attached before Click processes any option, so a record
-    emitted by an option processed ahead of the verbosity ones is printed."""
+    emitted by an option processed ahead of the verbosity ones is printed.
+
+    A plain Click command gets the handler from the first option of Click Extra
+    that Click processes, from Click 9 on: see
+    `click_extra.parameters.ExtraOption.handle_parse_result`.
+    """
 
     def announce(ctx, param, value):
         if value:
             logging.getLogger("orchard").warning("plums are ripe")
 
-    @click.command
+    @cmd_decorator
     @click.option(
         "--announce",
         is_flag=True,

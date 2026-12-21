@@ -23,9 +23,11 @@ called, what it accepts, and how its help text reads once Click's markers are
 taken out.
 
 ```{todo}
-Drop the `click.parser` import of `_split_opt` and the `make_parser` branch of
-{func}`parse_command_line` once the Click floor reaches `9.0`, which removes
-both.
+Drop the `click.parser` import of `_split_opt`, the `make_parser` branch of
+{func}`parse_command_line`,
+{meth}`~click_extra.parameters.ExtraOption.add_to_parser` and the other readers
+of `_CLICK_HAS_MAKE_PARSER` once the Click floor reaches `9.0`, which removes
+the parser.
 ```
 """
 

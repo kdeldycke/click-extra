@@ -31,7 +31,7 @@ extensions = [
 ]
 ```
 
-This unlocks the always-on features: the ANSI-capable Pygments HTML formatter, the [`matrix` directive](python-directives.md#the-matrix-directive), [todo-list deduplication](#todo-list-deduplication), a [warning for the todos it misses](#todos-missing-from-the-todo-list), a [warning for each dead internal link](#dead-internal-links), a one-line first column, a [crosshair](#crosshair-on-two-axis-tables) and [tinted state cells](python-directives.md#the-support-envelope) for [two-axis tables](table.md#two-axis-tables), [class diagrams that let the page scroll](#class-diagrams-that-let-the-page-scroll), [GitHub link checks with a token](#github-link-checks-with-a-token), the [man-page hook](man-page.md#from-a-sphinx-build), [failing on chosen warnings](#failing-on-chosen-warnings), and [stable changelog anchors](#stable-changelog-anchors). It also fixes six things a build writes: [viewcode pages nothing links to](#viewcode-pages-nothing-links-to), [viewcode links that miss their object](#viewcode-links-that-reach-their-object), [autodoc members that follow the read order](#autodoc-members-in-any-read-order), [a todo-list that a parallel read reorders](#todo-list-in-page-order), [doctrees that carry the build environment](#lean-doctrees-for-eval-rst-pages), and [an icon gap in social card titles](#social-card-titles-without-an-icon-gap). The `click:*` and `python:*` directive families are disabled by default and require an explicit opt-in described below.
+This unlocks the always-on features: the ANSI-capable Pygments HTML formatter, the [`matrix` directive](python-directives.md#the-matrix-directive), [todo-list deduplication](#todo-list-deduplication), a [warning for the todos it misses](#todos-missing-from-the-todo-list), a [warning for each dead internal link](#dead-internal-links), a one-line first column, a [crosshair](#crosshair-on-two-axis-tables) and [tinted state cells](python-directives.md#the-support-envelope) for [two-axis tables](table.md#two-axis-tables), [class diagrams that let the page scroll](#class-diagrams-that-let-the-page-scroll), [GitHub link checks with a token](#github-link-checks-with-a-token), the [man-page hook](man-page.md#from-a-sphinx-build), [failing on chosen warnings](#failing-on-chosen-warnings), and [stable changelog anchors](#stable-changelog-anchors). It also fixes six things a build writes: [viewcode pages nothing links to](#viewcode-pages-nothing-links-to), [viewcode links that miss their object](#viewcode-links-that-reach-their-object), [autodoc members that follow the read order](#autodoc-members-in-any-read-order), [a todo-list that a parallel read reorders](#todo-list-in-page-order), [doctrees that carry the build environment](#lean-doctrees-for-eval-rst-pages), and [an icon gap in social card titles](#social-card-titles-without-an-icon-gap). The `click:*` and `python:*` directive families are disabled by default and require an explicit opt-in described below. A second opt-in, `click_extra_prune_build_artifacts`, [keeps the build markers out of a published tree](#build-markers-out-of-a-published-tree).
 
 ```{danger}
 **Build-time code execution.** Every `click:*` and `python:*` directive runs its body with the same privileges as the Sphinx process: full filesystem access, full network access, and full access to the build environment's secrets (`GITHUB_TOKEN`, `READTHEDOCS_TOKEN`, etc.). The runner namespace is unrestricted: there is no sandbox.
@@ -720,7 +720,7 @@ Loaded Extensions
 
 (...)
 * myst_parser (5.2.0)
-* click_extra.sphinx (10.4.0)
+* click_extra.sphinx (10.5.0)
 
 Traceback
 =========
@@ -1116,7 +1116,14 @@ Each warning has the `click_extra.dead_link` type, so `--fail-on-warning` fails 
 
 The HTML builder writes `.buildinfo` into the output folder, and `.buildinfo.bak` when the configuration changed, whatever the settings: they record the configuration of the build. It also creates `_sources/` before it reads `html_copy_source`, so a project that turns that setting off gets an empty folder. A deploy that uploads dot files, like `wrangler deploy`, publishes the two markers with the site.
 
-Set `click_extra_prune_build_artifacts = True` in `conf.py` to delete an empty `_sources/` folder once a build ends. In a GitHub Actions build, the extension also deletes the two markers. A local build keeps them: an incremental build needs `.buildinfo` to see a changed setting of the HTML output.
+Set `click_extra_prune_build_artifacts` to delete an empty `_sources/` folder once a build ends:
+
+```{code-block} python
+:caption: `conf.py`
+click_extra_prune_build_artifacts = True
+```
+
+In a GitHub Actions build, the extension also deletes the two markers. A local build keeps them: an incremental build needs `.buildinfo` to see a changed setting of the HTML output.
 
 ## Lean doctrees for `{eval-rst}` pages
 

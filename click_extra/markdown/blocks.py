@@ -350,6 +350,22 @@ def skip_region(
     return index
 
 
+def _region_gap(lines: Sequence[str], index: int) -> tuple[list[str], int]:
+    """Collapse the blank lines that follow a refreshed region, from `index` on.
+
+    :return: the gap to write below the region, and the index of the first line
+        past the blank ones. The gap is one empty line, or none when the region
+        ends a document that has no final newline.
+    """
+    resume = index
+    while resume < len(lines) and not lines[resume].strip():
+        resume += 1
+    # The empty last line that `split` leaves is the final newline of a
+    # document that ends on the region: keep it.
+    gap = [""] if resume < len(lines) or not lines[-1] else []
+    return gap, resume
+
+
 def rewrite_fenced_regions(
     text: str,
     name: str,
@@ -395,7 +411,6 @@ def _rewrite_fenced_regions(
     opening, closing = region_markers(name)
     lines = text.split("\n")
     spans = fence_spans(lines)
-    total = len(lines)
 
     def refresh(index: int, span: FenceSpan | None) -> tuple[list[str], int] | None:
         # An unterminated fence keeps the tail untouched.
@@ -406,15 +421,8 @@ def _rewrite_fenced_regions(
             return None
         # Emit the whole fence unit (source and close line) verbatim.
         chunk = [*lines[index : span.end], "", opening, "", *region, "", closing]
-        resume = skip_region(lines, span.end, name, spans)
-        # Collapse the gap to the following content to a single blank line.
-        while resume < total and not lines[resume].strip():
-            resume += 1
-        # The empty last line that `split` leaves is the final newline of a
-        # document that ends on the region: keep it.
-        if resume < total or not lines[-1]:
-            chunk.append("")
-        return chunk, resume
+        gap, resume = _region_gap(lines, skip_region(lines, span.end, name, spans))
+        return [*chunk, *gap], resume
 
     return "\n".join(rewrite_fences(lines, refresh, spans))
 
