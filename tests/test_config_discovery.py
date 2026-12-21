@@ -520,6 +520,35 @@ def test_search_never_reads_a_file_no_format_matches(tmp_path, monkeypatch):
     assert read == ["b.toml"]
 
 
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(FileNotFoundError(2, "No such file or directory"), id="vanished"),
+        pytest.param(IsADirectoryError(21, "Is a directory"), id="became-a-folder"),
+    ],
+)
+def test_search_skips_a_file_it_cannot_read(tmp_path, monkeypatch, error):
+    """A file that fails to read is skipped, and the search goes on.
+
+    The glob can find a file that vanishes, or that becomes a folder, before the
+    search reads it. Both raise an `OSError` other than `PermissionError`.
+    """
+    (tmp_path / "a.toml").write_text("[orchard]\napples = 7\n", encoding="UTF-8")
+    (tmp_path / "b.toml").write_text("[orchard]\napples = 42\n", encoding="UTF-8")
+    read_text = Path.read_text
+
+    def failing_read(self, *args, **kwargs):
+        if self.name == "a.toml":
+            raise error
+        return read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", failing_read)
+    found = list(ConfigOption().search_and_read_file(str(tmp_path / "*.toml")))
+    assert found == [
+        ((tmp_path / "b.toml").resolve(), "[orchard]\napples = 42\n", None),
+    ]
+
+
 @pytest.mark.once
 def test_plain_run_loads_no_search_dependency(tmp_path):
     """A plain run without a configuration file loads neither `extra_platforms` nor

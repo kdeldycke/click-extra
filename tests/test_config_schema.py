@@ -1138,14 +1138,23 @@ def test_pyproject_toml_cwd_skips_unrelated_tool_section(invoke, tmp_path, monke
     assert "fruit is 'apple'" in result.stdout
 
 
-def test_pyproject_toml_cwd_walks_past_unrelated_tool_section(
-    invoke, tmp_path, monkeypatch
+@pytest.mark.parametrize(
+    "nested_content",
+    [
+        pytest.param(b"[tool.ruff]\nline-length = 100\n", id="unrelated-tool-section"),
+        pytest.param(
+            '[tool.walk-past-cli]\ncity = "Lyon"\n'.encode("UTF-16"), id="utf-16"
+        ),
+    ],
+)
+def test_pyproject_toml_cwd_walks_past_an_unusable_pyproject(
+    invoke, tmp_path, monkeypatch, nested_content
 ):
-    """CWD walk continues past a pyproject.toml lacking [tool.<cli_name>].
+    """CWD walk continues past a pyproject.toml it cannot use.
 
-    A nearer pyproject.toml that only carries unrelated [tool.X] sections
-    must not stop the upward walk: a parent pyproject.toml with a matching
-    [tool.<cli_name>] section should still be discovered.
+    A nearer pyproject.toml that only carries unrelated [tool.X] sections, or
+    that is not UTF-8, must not stop the upward walk: a parent pyproject.toml
+    with a matching [tool.<cli_name>] section should still be discovered.
     """
 
     @dataclass
@@ -1171,16 +1180,12 @@ def test_pyproject_toml_cwd_walks_past_unrelated_tool_section(
             """),
     )
 
-    # Closer pyproject.toml only carries unrelated [tool.X] sections.
+    # The closer pyproject.toml is one the walk cannot use. The UTF-16 one holds
+    # a matching section, which would read "Lyon" if the walk decoded it.
     subdir = tmp_path / "nested" / "sub"
     subdir.mkdir(parents=True)
     nested_pyproject = subdir / "pyproject.toml"
-    nested_pyproject.write_text(
-        dedent("""\
-            [tool.ruff]
-            line-length = 100
-            """),
-    )
+    nested_pyproject.write_bytes(nested_content)
     monkeypatch.chdir(subdir)
 
     result = invoke(walk_past_cli, "subcommand", color=False)
