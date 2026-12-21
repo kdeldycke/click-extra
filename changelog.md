@@ -13,6 +13,7 @@
 - Give the width that a narrow `auto` column of a table leaves unused to its other `auto` columns.
 - Let an option that a command declares replace each default option that shares one of its names, like `--version`, instead of listing both.
 - Label a matrix row or column `X.x` when it holds every release of a major, like `0.x` for a project whose first release is `0.1.0`.
+- Keep the log output and the GNU rule of a bare `--color` in Click Extra commands on the development branch of Click `9.0`.
 - Fix `--config` exiting with `No configuration file found.` when given a folder, like the default folder that its help screen shows.
 - Fix the configuration search crashing on a file that is not UTF-8, like the AppleDouble `._*` file of a macOS archive.
 - Fix the dead-link check of `click_extra.sphinx` reporting the links of a page that an older build left in the output folder.
