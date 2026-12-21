@@ -9,6 +9,9 @@
 
 ## [`10.6.0` (2026-12-21)](https://github.com/kdeldycke/click-extra/compare/v10.5.0...v10.6.0)
 
+> [!NOTE]
+> `10.6.0` is available on [🐍 PyPI](https://pypi.org/project/click-extra/10.6.0/) and [🐙 GitHub](https://github.com/kdeldycke/click-extra/releases/tag/v10.6.0).
+
 - **Breaking:** Open the label of `corner_header()` on a `↓` arrow, like `↓ City \ Month →`. The Sphinx extension no longer styles a table whose corner holds `↴`: run `click-extra refresh-directives` to update the `matrix` tables of a project.
 - Add `mask_secrets()`, which masks the secrets of a text the way `run_cli()` masks its log, like the output it returns.
 - Add the `click_extra_prune_build_artifacts` Sphinx setting, which deletes an empty `_sources/` folder after an HTML build, and the `.buildinfo` markers in a GitHub Actions build.
