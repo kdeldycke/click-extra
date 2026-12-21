@@ -397,7 +397,7 @@ class _HelpColorsMixin:
     def get_help(self, ctx: click.Context) -> str:
         """Replace default formatter by our own."""
         ctx.formatter_class = HelpFormatter
-        return super().get_help(ctx)  # ty: ignore[missing-attribute, unsound-return]
+        return super().get_help(ctx)  # ty: ignore[missing-attribute]
 
     @staticmethod
     def _collect_excluded_keywords(ctx: click.Context) -> HelpKeywords | None:

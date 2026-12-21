@@ -135,7 +135,7 @@ def theme_slot(slot: str) -> IStyle:
     """
 
     def apply(text: str) -> str:
-        return getattr(get_current_theme(), slot)(text)  # ty: ignore[unsound-return]
+        return getattr(get_current_theme(), slot)(text)
 
     return apply
 

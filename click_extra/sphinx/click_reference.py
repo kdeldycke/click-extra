@@ -142,7 +142,7 @@ class ReferenceDirective(ClickDirective):
         `MockState` of `myst-parser` fills, never below `1`.
         """
         if "heading-offset" in self.options:
-            return self.options["heading-offset"]  # ty: ignore[unsound-return]
+            return self.options["heading-offset"]
         return max(int(self.state.memo.section_level), 1)
 
 

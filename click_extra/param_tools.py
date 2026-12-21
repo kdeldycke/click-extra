@@ -769,7 +769,7 @@ def split_option_groups(
     splitter = getattr(command, "split_option_groups", None)
     if splitter is None:
         return tuple(command.option_groups), ()
-    return splitter()  # ty: ignore[unsound-return]
+    return splitter()
 
 
 def iter_params_for_display(
