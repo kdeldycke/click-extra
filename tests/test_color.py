@@ -22,12 +22,16 @@ import logging
 import os
 import sys
 import threading
+from collections import defaultdict
+from types import SimpleNamespace
 
 import click
 import pytest
+from click._utils import FLAG_NEEDS_VALUE
 
 from click_extra import (
     Style,
+    argument,
     color,
     color_option,
     columns_option,
@@ -35,17 +39,21 @@ from click_extra import (
     echo,
     group,
     no_color_option,
+    option,
     pass_context,
     secho,
     style,
     verbosity_option,
 )
 from click_extra.color import (
+    _BARE_VALUE_MARK,
     COLOR_DISABLING_TERMS,
     COLOR_ENVVARS,
+    ColorOption,
     TerminalBackground,
     _is_dark_rgb,
     _parse_osc_rgb,
+    _scan_gnu_optional_values,
     forced_color,
     invocation_color,
     is_a_tty,
@@ -376,6 +384,101 @@ def test_color_synonym_invalid_value(invoke, when):
     # The synonyms stay out of the error message.
     for hidden in ("force", "none", "if-tty"):
         assert hidden not in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    (
+        # A bare --color takes no value from the next token.
+        (["--color", "apple"], "color=True name=None fruits=['apple']\n"),
+        (["--color", "--name", "pear"], "color=True name=pear fruits=[]\n"),
+        # An attached value is the value.
+        (["--color=never", "apple"], "color=False name=None fruits=['apple']\n"),
+        # A --color that Click reads as the value of another option, or as an
+        # argument, keeps its spelling.
+        (["--name", "--color", "apple"], "color=None name=--color fruits=['apple']\n"),
+        (["--color", "--", "--color"], "color=True name=None fruits=['--color']\n"),
+    ),
+)
+def test_bare_color_takes_no_value_from_the_next_token(invoke, args, expected):
+    """A bare `--color` follows the GNU rule for optional values, on every Click."""
+
+    @command(params=[])
+    @color_option
+    @option("--name")
+    @argument("fruits", nargs=-1)
+    @pass_context
+    def basket(ctx, name, fruits):
+        echo(f"color={ctx.color} name={name} fruits={list(fruits)}")
+
+    result = invoke(basket, args, env=_no_color_env())
+    assert result.exit_code == 0
+    assert result.stdout == expected
+
+
+@pytest.mark.parametrize(
+    "args", (["--color", "harvest"], ["--color=always", "harvest"])
+)
+def test_bare_color_leaves_the_subcommand(invoke, args):
+    """A bare `--color` of a group leaves the name of the subcommand to the group."""
+
+    @group(params=[])
+    @color_option
+    @pass_context
+    def orchard(ctx):
+        echo(f"color={ctx.color}")
+
+    @orchard.command(params=[])
+    def harvest():
+        echo("Picking plums.")
+
+    result = invoke(orchard, args, env=_no_color_env())
+    assert result.exit_code == 0
+    assert result.stdout == "color=True\nPicking plums.\n"
+
+
+@pytest.mark.parametrize("fails", (False, True))
+def test_scan_gnu_optional_values_restores_each_unused_mark(fails):
+    """Each marked token that the scanner does not read as the option gets its
+    spelling back, even when the scan fails, and the mark that the option reads
+    becomes `FLAG_NEEDS_VALUE`."""
+
+    tables = SimpleNamespace(
+        long_opts={"--color": ColorOption(), "--name": click.Option(["--name"])}
+    )
+
+    received = []
+
+    def scan(ctx, args, tables, normalize, values, param_order, rest):
+        received.extend(args)
+        # Like Click: the first --color is the option, the second is the value of
+        # --name, and the third is an argument after --.
+        values["color"].append(args[0].partition("=")[2])
+        values["name"].append(args[2])
+        values["size"].append(("--color", args[2]))
+        rest.extend(args[4:])
+        if fails:
+            raise click.UsageError("Stop.")
+
+    marked = f"--color={_BARE_VALUE_MARK}"
+    args = ["--color", "--name", "--color", "--", "--color", "--color=never"]
+    values = defaultdict(list)
+    rest = []
+    ctx = click.Context(click.Command("basket"))
+    try:
+        _scan_gnu_optional_values(
+            scan, ctx, args, tables, lambda name: name, values, [], rest
+        )
+    except click.UsageError:
+        assert fails
+
+    assert received == [marked, "--name", marked, "--", marked, "--color=never"]
+    assert values == {
+        "color": [FLAG_NEEDS_VALUE],
+        "name": ["--color"],
+        "size": [("--color", "--color")],
+    }
+    assert rest == ["--color", "--color=never"]
 
 
 @skip_windows_colors

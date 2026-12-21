@@ -36,6 +36,7 @@ from functools import partial
 from gettext import gettext as _
 
 import click
+from click._utils import FLAG_NEEDS_VALUE
 from click.core import ParameterSource
 
 from . import context
@@ -46,7 +47,8 @@ from .styling import _relative_luminance
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from collections.abc import Generator, Sequence
+    from collections import defaultdict
+    from collections.abc import Callable, Generator, Sequence
     from typing import IO, Any, ClassVar, Literal, TypeAlias
 
     from click.parser import _OptionParser
@@ -739,6 +741,32 @@ class ColorOption(ExtraOption):
     This option is eager by default, so other eager options (like `--version`) are
     rendered with the resolved color state.
 
+    A bare `--color` never takes the next token as its value, as in the GNU tools:
+    `--color sub` means `--color=always sub`, and a value must be attached, like
+    `--color=never`. Click instead gives an option with an optional value the next
+    token that does not look like an option, which takes the name of a subcommand
+    or an argument. Below Click `9.0`, {meth}`add_to_parser` applies the GNU rule.
+    From Click `9.0` on, the commands of Click Extra apply it while they scan the
+    command line.
+
+    ```{note}
+    On Click `9.0` and later, a plain `click.command` that carries this option
+    follows the rule of Click, as only the commands of Click Extra can change how
+    the command line is scanned.
+    ```
+
+    ```{todo}
+    Propose to the `main` branch of Click that an option with an optional value
+    takes a value only when it is attached, like `--color=never` or `-cnever`, and
+    never takes the next token. [getopt(3)](https://man7.org/linux/man-pages/man3/getopt.3.html)
+    reads an optional argument only from the word of the option itself, and
+    [gitcli(7)](https://git-scm.com/docs/gitcli) requires that stuck form for an
+    optional option argument. Then drop {meth}`add_to_parser`,
+    `_gnu_optional_value` and the `_scan_tokens` method of
+    {class}`~click_extra.commands.Command` once the Click floor reaches the release
+    that ships the rule.
+    ```
+
     ```{note}
     `--color` is deliberately not wired to an `envvar`. The color environment
     variables (`NO_COLOR`, `FORCE_COLOR`, …) are read manually through
@@ -751,8 +779,9 @@ class ColorOption(ExtraOption):
     _gnu_optional_value: ClassVar[bool] = True
     """Marks the option for GNU-style optional-argument parsing.
 
-    Read by {meth}`add_to_parser` to make a bare `--color` resolve to
-    `flag_value` instead of swallowing the following token.
+    Read by {meth}`add_to_parser` below Click `9.0`, and by
+    `_scan_gnu_optional_values` from Click `9.0` on, to make a bare `--color`
+    resolve to `flag_value` instead of swallowing the following token.
     """
 
     def add_to_parser(self, parser: _OptionParser, ctx: click.Context) -> None:
@@ -768,6 +797,9 @@ class ColorOption(ExtraOption):
         argument untouched, while `--color=<when>` keeps working. The wrapper stays
         inert for every option that does not carry `_gnu_optional_value`, so it
         is safe to install on the shared parser.
+
+        Click `9.0` removes the parser and calls this method no more: see
+        `_scan_gnu_optional_values`.
         """
         super().add_to_parser(parser, ctx)
 
@@ -887,6 +919,78 @@ class ColorOption(ExtraOption):
             help=help,
             **kwargs,
         )
+
+
+_BARE_VALUE_MARK = "\x00click-extra-bare-option\x00"
+"""Value attached to a bare GNU optional-value option while Click 9 scans the tokens.
+
+No argument of a command line can hold a NUL byte, so the mark is never a value
+that a user typed.
+"""
+
+
+def _scan_gnu_optional_values(
+    scan: Callable[..., None],
+    ctx: click.Context,
+    args: list[str],
+    tables: Any,
+    normalize: Callable[[str], str],
+    values: defaultdict[str, list[Any]],
+    param_order: list[click.Parameter],
+    rest: list[str],
+) -> None:
+    """Run the token scanner of Click 9, with the GNU rule for optional values.
+
+    Click 9 decides in `Command._scan_tokens` whether a bare option with an optional
+    value takes the next token, and no attribute of the option changes that. So this
+    attaches a mark to each bare long spelling of an option that carries
+    `_gnu_optional_value`: Click reads `--color` as `--color=<mark>`, and leaves the
+    next token alone. The marked option gets `FLAG_NEEDS_VALUE` back, the value that
+    Click records for a bare option followed by another option, so it resolves to
+    its `flag_value`.
+
+    Click still classifies each token, so a marked token can also end as the value
+    of another option, like in `--name --color`, or among the arguments, like after
+    `--`. Each of those gets its original spelling back when the scan ends, also
+    when the scan fails.
+
+    :param scan: the `_scan_tokens` method of Click 9. All other parameters are
+        the arguments that `Command.parse_args` passes to it.
+    """
+    gnu_names = {
+        name
+        for name, option in tables.long_opts.items()
+        if getattr(option, "_gnu_optional_value", False)
+        and not (option.is_flag or option.count)
+    }
+    if not gnu_names:
+        scan(ctx, args, tables, normalize, values, param_order, rest)
+        return
+
+    suffix = f"={_BARE_VALUE_MARK}"
+
+    def unmark(value: Any) -> Any:
+        if isinstance(value, str):
+            return value.removesuffix(suffix)
+        if isinstance(value, tuple):
+            return tuple(unmark(item) for item in value)
+        return value
+
+    marked = [
+        f"{token}{suffix}"
+        if isinstance(token, str) and "=" not in token and normalize(token) in gnu_names
+        else token
+        for token in args
+    ]
+    try:
+        scan(ctx, marked, tables, normalize, values, param_order, rest)
+    finally:
+        for found in values.values():
+            found[:] = [
+                FLAG_NEEDS_VALUE if value == _BARE_VALUE_MARK else unmark(value)
+                for value in found
+            ]
+        rest[:] = [unmark(token) for token in rest]
 
 
 class NoColorOption(ExtraOption):

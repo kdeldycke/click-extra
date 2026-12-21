@@ -43,7 +43,12 @@ from cloup.formatting import ensure_is_cloup_formatter
 from . import context
 from ._utils import exception_chain
 from .accessibility import ACCESSIBLE_ENVVAR, AccessibleOption
-from .color import ColorOption, NoColorOption, resolve_color_env
+from .color import (
+    ColorOption,
+    NoColorOption,
+    _scan_gnu_optional_values,
+    resolve_color_env,
+)
 from .command_doc import HelpFormatOption, ManOption, normalize_examples
 from .config import (
     ConfigOption,
@@ -84,6 +89,7 @@ from .version import VersionOption
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
+    from collections import defaultdict
     from collections.abc import Callable, Generator, Mapping, Sequence
     from types import TracebackType
     from typing import Any, Final, NoReturn, Self, TypeVar
@@ -1358,6 +1364,35 @@ class Command(  # ty: ignore[incompatible-method-override]
             return super().parse_args(ctx, args)
         except click.NoSuchOption as exc:
             _enhance_short_option_error(exc, original_args, ctx)
+
+    if not _CLICK_HAS_MAKE_PARSER:
+
+        def _scan_tokens(
+            self,
+            ctx: click.Context,
+            args: list[str],
+            tables: Any,
+            normalize: Callable[[str], str],
+            values: defaultdict[str, list[Any]],
+            param_order: list[click.Parameter],
+            rest: list[str],
+        ) -> None:
+            """Scan the tokens as Click 9 does, with the GNU rule for optional values.
+
+            A bare option that carries `_gnu_optional_value`, like `--color`, takes
+            no value from the next token. See
+            `click_extra.color._scan_gnu_optional_values`.
+            """
+            _scan_gnu_optional_values(
+                super()._scan_tokens,  # ty: ignore[missing-attribute]
+                ctx,
+                args,
+                tables,
+                normalize,
+                values,
+                param_order,
+                rest,
+            )
 
 
 def _watched_context(
