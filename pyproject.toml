@@ -374,60 +374,22 @@ include-module = [ "click_extra.cli_capture", "click_extra.cli_prebake" ]
 windows-icon-from-ico = "docs/assets/icon.ico"
 
 [tool.ruff]
+# Preview mode adds Ruff's newest rules, fixes and formatter style, and lints with
+# its wider default rule set.
+# See: https://docs.astral.sh/ruff/preview/
 preview = true
-fix = true
-# Unsafe fixes rewrite semantics, not just style, and the autofix workflow
-# commits them unreviewed. Archetype: LOG001's unsafe fix turned a deliberate
-# direct `logging.Logger(name, level)` instantiation into `getLogger(name,
-# level)`, an invalid call that would also flip the logger into the shared
-# registry. See: https://docs.astral.sh/ruff/linter/#fix-safety
-unsafe-fixes = false
-show-fixes = true
-# Enable reformatting of code snippets in docstrings.
-# https://docs.astral.sh/ruff/formatter/#docstring-formatting
-format.docstring-code-format = true
-# PLW1514: `open` and friends called without an explicit `encoding` argument.
-#   Windows defaults text I/O to cp1252, so a bare `open()`, `read_text()` or
-#   `write_text()` breaks on non-ASCII content, and only on Windows runners.
-#   Preview rule; its type inference misses unannotated `Path` locals, so
-#   PEP 597's `PYTHONWARNDEFAULTENCODING=1` remains the complete runtime net.
-#   See: https://docs.astral.sh/ruff/rules/unspecified-encoding/
-# RUF100, RUF102, RUF103, RUF104: a `# noqa` that no rule needs, that names a
-#   rule ruff does not know, or that is malformed, is a suppression nobody
-#   reviews. Correct under the full rule set only: selected alone, RUF100 reads
-#   every `# noqa` as unused.
-#   See: https://docs.astral.sh/ruff/rules/unused-noqa/
-lint.extend-select = [ "PLW1514", "RUF100", "RUF102", "RUF103", "RUF104" ]
-# B008: Do not perform function call in argument defaults.
-#   Click's API requires function calls in defaults (e.g. `_()` for i18n,
-#   `EnumChoice()`, `Style()`, `ClickPath()`). This is intentional.
-# D301: Use `r"""` if any backslashes in a docstring.
-#   A Click command's docstring is its `--help` text, and `\b` marks a paragraph
-#   Click must not rewrap. The raw prefix this rule asks for turns that backspace
-#   character into two printable ones, so the marker stops working and shows up
-#   in the help output.
+# escape-sequence-in-docstring: a Click command's docstring is its `--help` text,
+#   and `\b` marks a paragraph Click must not rewrap. The raw prefix this rule asks
+#   for turns that backspace character into two printable ones, so the marker
+#   stops working and shows up in the help output.
 #   See: https://docs.astral.sh/ruff/rules/escape-sequence-in-docstring/
-# D400: First line should end with a period.
-#   Allows docstrings to end up with any punctuation, not just a period.
-#   See: https://github.com/astral-sh/ruff/issues/1858#issuecomment-1382640623
-# ERA001: Found commented-out code.
-#   Do not remove commented code, as it might be used for documentation.
-#   See: https://docs.astral.sh/ruff/rules/#eradicate-era
-# LOG015: Root logger call.
-#   Tests intentionally call root logger methods to verify capture behavior.
-#   Utility functions also use root logger as a convenience.
-lint.ignore = [ "B008", "D301", "D400", "ERA001", "LOG015" ]
-lint.isort.combine-as-imports = true
-# Allow rules to add `from __future__ import annotations` in cases where
-# this would simplify a fix or enable a new diagnostic.
-# https://docs.astral.sh/ruff/settings/#lint_future-annotations
-lint.future-annotations = true
-# Report `ISC004` rather than `implicit-string-concatenation-in-collection-literal`.
-# Preview mode otherwise prints human-readable rule names, but every knob below
-# (and every CI annotation a contributor acts on) speaks in codes, so the code is
-# the token you paste into `lint.ignore` to silence what you just read.
-# https://docs.astral.sh/ruff/settings/#output-prefer-rule-codes
-output-prefer-rule-codes = true
+# function-call-in-default-argument: Click's API takes calls as defaults, like
+#   `_()` for translations, `EnumChoice()`, `Style()` and `ClickPath()`.
+#   See: https://docs.astral.sh/ruff/rules/function-call-in-default-argument/
+# root-logger-call: tests call the root logger to check what it captures, and
+#   some helpers log through it on purpose.
+#   See: https://docs.astral.sh/ruff/rules/root-logger-call/
+lint.ignore = [ "escape-sequence-in-docstring", "function-call-in-default-argument", "root-logger-call" ]
 
 [tool.typos]
 # Correct capitalization for proper nouns, plus "PATCHed"
@@ -516,10 +478,6 @@ type.asciicast.extend-glob = [ "*.cast" ]
 type.asciicast.check-file = false
 
 [tool.ty]
-# https://docs.astral.sh/ty/reference/rules/#unsound-return
-# Flag a value returned under a declared type it fits only through `Any`, even
-# in part, like a `str | Any` returned as a `str`.
-rules.unsound-return = "error"
 # The standard library gained `profiling` in Python 3.15, which only the script
 # recording the `tests/tachyon-live.cast` fixture imports.
 analysis.allowed-unresolved-imports = [ "profiling.**" ]

@@ -29,12 +29,14 @@ from click_extra import (
     Choice,
     argument,
     command,
-    command_doc as command_doc_module,
     group,
     man_option,
     option,
     option_group,
     strip_overstrike,
+)
+from click_extra import (
+    command_doc as command_doc_module,
 )
 from click_extra.command_doc import (
     HELP_FORMATS,

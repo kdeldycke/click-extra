@@ -100,7 +100,8 @@ def _setup_tabulate() -> ModuleType:
     """
     # Deferred import: keeps tabulate and wcwidth off the startup path of every CLI.
     import tabulate
-    from tabulate import DataRow, TableFormat as TabulateTableFormat
+    from tabulate import DataRow
+    from tabulate import TableFormat as TabulateTableFormat
     from wcwidth import wcwidth as char_width
 
     # Neutralize spurious double-spacing in table rendering.

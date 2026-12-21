@@ -42,7 +42,11 @@ from .ansi import strip_ansi
 # home is click_extra.execution, where production code reaches them too.
 from .execution import (
     INDENT as _INDENT,
+)
+from .execution import (
     args_cleanup as _args_cleanup,
+)
+from .execution import (
     format_cli_prompt as _format_cli_prompt,
 )
 from .styling import Style

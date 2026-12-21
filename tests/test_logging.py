@@ -30,7 +30,6 @@ from click_extra import (
     LogLevel,
     Spinner,
     VerbosityOption,
-    color as color_module,
     command,
     echo,
     group,
@@ -39,6 +38,9 @@ from click_extra import (
     timer_option,
     verbose_option,
     verbosity_option,
+)
+from click_extra import (
+    color as color_module,
 )
 from click_extra.logging import (
     _INVOCATION_HOLDERS,

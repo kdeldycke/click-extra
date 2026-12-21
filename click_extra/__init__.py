@@ -175,6 +175,8 @@ else:
 # so dynamic Carapace completion resolves in any CLI that imports click_extra.
 from . import (
     carapace as carapace,
+)
+from . import (
     context,
 )
 from ._utils import deep_merge

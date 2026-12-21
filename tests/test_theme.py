@@ -38,8 +38,10 @@ from click_extra import (
     context,
     echo,
     option,
-    theme as _theme,
     unstyle,
+)
+from click_extra import (
+    theme as _theme,
 )
 from click_extra.cli import demo
 from click_extra.theme import (

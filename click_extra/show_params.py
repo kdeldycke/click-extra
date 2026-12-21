@@ -33,7 +33,8 @@ from . import context
 
 # Imported under a private name so this module does not offer a second public
 # spelling of the helper: its canonical home is click_extra._utils.
-from ._utils import patch_attr as _patch_attr, shrinkuser
+from ._utils import patch_attr as _patch_attr
+from ._utils import shrinkuser
 from .columns import (
     ColumnSpec,
     render_columns_markdown_table,

@@ -42,7 +42,8 @@ from cloup import Color, dir_path, file_path
 from . import context
 from ._utils import REPOSITORY_URL
 from .ansi import nearest_256
-from .cli_wrapper import WrapperGroup, wrap as wrap_cmd
+from .cli_wrapper import WrapperGroup
+from .cli_wrapper import wrap as wrap_cmd
 from .color import is_a_tty
 from .commands import ColorizedCommand, Context, LazySubcommand, default_params
 from .config.builtin import ClickExtraConfig, TestSuiteConfig

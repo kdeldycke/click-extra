@@ -40,7 +40,8 @@ import weakref
 from contextlib import nullcontext
 from enum import IntEnum
 from functools import partial
-from gettext import gettext as _, ngettext
+from gettext import gettext as _
+from gettext import ngettext
 from logging import (
     FileHandler,
     Handler,

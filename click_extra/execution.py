@@ -43,7 +43,8 @@ import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import partial
-from gettext import gettext as _, ngettext
+from gettext import gettext as _
+from gettext import ngettext
 from time import perf_counter
 from typing import Final, NoReturn
 

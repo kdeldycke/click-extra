@@ -26,7 +26,8 @@ import pytest
 import tabulate
 import yaml
 from extra_platforms import is_windows
-from wcwidth import list_term_programs, wcswidth, width as cell_width
+from wcwidth import list_term_programs, wcswidth
+from wcwidth import width as cell_width
 
 from click_extra import (
     BadParameter,

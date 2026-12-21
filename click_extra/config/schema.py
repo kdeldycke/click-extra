@@ -28,8 +28,10 @@ from dataclasses import (
     MISSING,
     Field,
     dataclass,
-    fields as dc_fields,
     is_dataclass,
+)
+from dataclasses import (
+    fields as dc_fields,
 )
 from functools import cache, partial
 from typing import NamedTuple, get_origin, get_type_hints
