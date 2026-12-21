@@ -1218,6 +1218,22 @@ class ConfigOption(ConfigDiscovery, ExtraOption, ParamStructure):
 
             yield location, conf
 
+    def _formats_of(self, filename: str) -> tuple[ConfigFormat, ...]:
+        """The formats whose file patterns match `filename`, in priority order.
+
+        {meth}`~click_extra.config.discovery.ConfigDiscovery.search_and_read_file`
+        asks it before it reads a local file, so a file that no format matches is
+        never read.
+        """
+        # Deferred import: keeps wcmatch off the startup path of every CLI.
+        from wcmatch import fnmatch
+
+        return tuple(
+            fmt
+            for fmt, patterns in self.file_format_patterns.items()
+            if fnmatch.fnmatch(filename, patterns, flags=self.file_pattern_flags)
+        )
+
     def _parse_one_conf(
         self,
         location: Path | str,
@@ -1247,11 +1263,8 @@ class ConfigOption(ConfigDiscovery, ExtraOption, ParamStructure):
         format, or no parse attempt produces a non-empty structure:
         `empty_formats` then names the formats that parse it to an empty one.
         """
-        # Deferred imports: keep urllib and wcmatch off the startup path of every
-        # CLI.
+        # Deferred import: keeps urllib off the startup path of every CLI.
         from urllib.parse import urlsplit
-
-        from wcmatch import fnmatch
 
         # A file parsed from its path carries an empty placeholder as content,
         # which says nothing about the file itself: its size decides.
@@ -1271,11 +1284,7 @@ class ConfigOption(ConfigDiscovery, ExtraOption, ParamStructure):
             filename = PurePosixPath(urlsplit(location).path).name
 
         # Match file with formats.
-        matching_formats = tuple(
-            fmt
-            for fmt, patterns in self.file_format_patterns.items()
-            if fnmatch.fnmatch(filename, patterns, flags=self.file_pattern_flags)
-        )
+        matching_formats = self._formats_of(filename)
 
         # Type a download from the media type its server advertised, and try
         # that format first. Iterating the mapping yields the formats the option

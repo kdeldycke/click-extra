@@ -762,9 +762,20 @@ def test_conf_empty_directory(invoke, simple_config_cli, tmp_path):
     assert result.exit_code == 2
 
 
-def test_conf_unparsable(invoke, simple_config_cli, create_config):
-    """Explicit --config pointing to a file with garbage content."""
-    conf_path = create_config("garbage.toml", "{{{{ not valid anything >>>")
+@pytest.mark.parametrize(
+    "content",
+    [
+        pytest.param(b"{{{{ not valid anything >>>", id="garbage"),
+        pytest.param(TOML_FILE.encode("UTF-16"), id="utf-16"),
+    ],
+)
+def test_conf_unparsable(invoke, simple_config_cli, tmp_path, content):
+    """Explicit --config pointing to a file that no format parses.
+
+    A valid document that is not UTF-8 fails the same way.
+    """
+    conf_path = tmp_path / "garbage.toml"
+    conf_path.write_bytes(content)
     result = invoke(
         simple_config_cli,
         "--config",
@@ -846,6 +857,53 @@ def test_conf_parses_to_nothing(
 def test_conf_blank_file_never_shadows_a_configuration(invoke, tmp_path, explicit):
     """A blank file loses to a configuration the same pattern matches after it."""
     (tmp_path / "a.toml").write_text("", encoding="UTF-8")
+    (tmp_path / "b.toml").write_text("[orchard]\napples = 42\n", encoding="UTF-8")
+    pattern = str(tmp_path / "*.toml")
+
+    @click.command
+    @option("--apples", type=int, default=0)
+    @config_option(default=pattern)
+    def orchard(apples):
+        echo(f"apples = {apples!r}")
+
+    args = ["--config", pattern] if explicit else []
+    result = invoke(orchard, args, color=False)
+    assert result.stdout == "apples = 42\n"
+    assert result.exit_code == 0
+
+
+APPLEDOUBLE_HEADER = (
+    bytes.fromhex("00051607 00020000")
+    + b"Mac OS X        "
+    + bytes.fromhex("0002 00000009 00000032 0000007e 00000002 000000b0 00000000")
+)
+"""Header of the AppleDouble file that macOS `tar` wrote for a file with one extended
+attribute.
+
+The magic number and the version, the filler, then two entries: the Finder
+information and the resource fork. The offset of the resource fork, `0xb0`, is not
+valid UTF-8.
+"""
+
+
+@pytest.mark.parametrize("explicit", [True, False], ids=["explicit", "autodiscovery"])
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        pytest.param("._b.toml", APPLEDOUBLE_HEADER, id="appledouble"),
+        pytest.param("a.toml", "[orchard]\napples = 7\n".encode("UTF-16"), id="utf-16"),
+    ],
+)
+def test_conf_undecodable_file_never_shadows_a_configuration(
+    invoke, tmp_path, explicit, filename, content
+):
+    """A file that is not UTF-8 loses to a configuration the same pattern matches.
+
+    The search never reads a hidden file, like the AppleDouble `._*` file that macOS
+    adds next to a copied file: no file format pattern matches its name. A file
+    that matches a pattern but is not UTF-8 is skipped like a file no format parses.
+    """
+    (tmp_path / filename).write_bytes(content)
     (tmp_path / "b.toml").write_text("[orchard]\napples = 42\n", encoding="UTF-8")
     pattern = str(tmp_path / "*.toml")
 

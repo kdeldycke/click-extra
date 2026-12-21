@@ -14,6 +14,7 @@
 - Let an option that a command declares replace each default option that shares one of its names, like `--version`, instead of listing both.
 - Label a matrix row or column `X.x` when it holds every release of a major, like `0.x` for a project whose first release is `0.1.0`.
 - Fix `--config` exiting with `No configuration file found.` when given a folder, like the default folder that its help screen shows.
+- Fix the configuration search crashing on a file that is not UTF-8, like the AppleDouble `._*` file of a macOS archive.
 - Fix the dead-link check of `click_extra.sphinx` reporting the links of a page that an older build left in the output folder.
 - Fix `click:tree` and `click:config` putting their summary table, and `click:tree` its root anchor, after the sections they generate.
 - Fix `python:render` with `:show-source:` rendering its source after the sections that its output generates.

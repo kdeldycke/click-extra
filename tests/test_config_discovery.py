@@ -494,6 +494,32 @@ def test_parent_search_goes_on_above_a_missing_folder(tmp_path):
     assert found == [config_file.resolve()]
 
 
+def test_search_never_reads_a_file_no_format_matches(tmp_path, monkeypatch):
+    """A file whose name matches no file format pattern is never read.
+
+    `DOTGLOB` makes the search find hidden files, which the file patterns reject.
+    An empty one is still returned, with an empty placeholder as its content: it is
+    the blank source an explicit location falls back to.
+    """
+    (tmp_path / "._b.toml").write_text("[orchard]\napples = 7\n", encoding="UTF-8")
+    (tmp_path / ".empty.toml").write_text("", encoding="UTF-8")
+    (tmp_path / "b.toml").write_text("[orchard]\napples = 42\n", encoding="UTF-8")
+    read = []
+    read_text = Path.read_text
+
+    def spy(self, *args, **kwargs):
+        read.append(self.name)
+        return read_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", spy)
+    found = list(ConfigOption().search_and_read_file(str(tmp_path / "*.toml")))
+    assert found == [
+        ((tmp_path / ".empty.toml").resolve(), "", None),
+        ((tmp_path / "b.toml").resolve(), "[orchard]\napples = 42\n", None),
+    ]
+    assert read == ["b.toml"]
+
+
 @pytest.mark.once
 def test_plain_run_loads_no_search_dependency(tmp_path):
     """A plain run without a configuration file loads neither `extra_platforms` nor
