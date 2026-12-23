@@ -48,7 +48,7 @@ flowchart LR
     watchdog(["`watchdog`"])
 
     subgraph ext_carapace [--extra carapace]
-        pyyaml{{"`pyyaml >=6.0.3`"}}
+        pyyaml{{"`pyyaml >=6.0.5`"}}
     end
 
     subgraph ext_hjson [--extra hjson]
@@ -86,7 +86,7 @@ flowchart LR
     end
 
     subgraph ext_yaml [--extra yaml]
-        ext_yaml_pyyaml{{"`pyyaml >=6.0.3`"}}
+        ext_yaml_pyyaml{{"`pyyaml >=6.0.5`"}}
     end
 
     click_extra ==>|" >=8.5.1 "| click_0
