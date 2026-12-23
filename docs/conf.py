@@ -28,6 +28,10 @@ from click_extra import ShowParamsOption
 from click_extra.sphinx.announcement import years_since
 from click_extra.sphinx.theme_docs import inject_slot_example_docstring
 
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    from sphinx.application import Sphinx
+
 project_path = Path(__file__).parent.parent.resolve()
 
 # Fetch general information about the project from pyproject.toml.
@@ -229,8 +233,14 @@ suppress_warnings = [
 
 # A fragment link that resolves nowhere fails the build: myst-parser only warns,
 # then ships the link dead. A docstring `{todo}` that no page renders fails it
-# too. See click_extra/sphinx/fail_on_warnings.py.
-click_extra_fail_on_warnings = ["click_extra.todo_unrendered", "myst.xref_missing"]
+# too, and so does a Markdown heading in an option docstring, which the
+# `{click:config}` reference renders as a section of its own. See
+# click_extra/sphinx/fail_on_warnings.py.
+click_extra_fail_on_warnings = [
+    "click_extra.config_docstring_heading",
+    "click_extra.todo_unrendered",
+    "myst.xref_missing",
+]
 
 # Anchor each changelog release on its version, like `#v10-1-1`, in place of a
 # positional `#idN` that every release shifts. See click_extra/sphinx/changelog.py.
@@ -512,6 +522,9 @@ html_extra_path = ["404.html"]
 # bare text.
 copybutton_prompt_text = r"\$ |>>> |\.\.\. "
 copybutton_prompt_is_regexp = True
+# Also copy the line after a trailing backslash, which continues the command. When
+# the docs indent that line with no prompt, the pattern above alone drops it.
+copybutton_line_continuation_character = "\\"
 
 
 def pin_app_dir() -> None:
@@ -553,7 +566,7 @@ def pin_app_dir() -> None:
 pin_app_dir()
 
 
-def setup(app):
+def setup(app: Sphinx) -> None:
     """Sphinx extension entry point.
 
     Registers the `autodoc-process-docstring` hook that injects a colored
