@@ -1,0 +1,761 @@
+# Commits that only reformat files. git blame skips each one, and credits its
+# lines to the commit before. The blame view of GitHub reads this file by
+# itself. For a local git blame, run once in each clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# repomatic sync-blame-ignore-revs appends the commit of each merged formatter
+# pull request. It never adds a SHA that this file mentions: to drop an entry
+# for good, comment it out instead of deleting it.
+
+# 2021-10-18 [autofix] Format Markdown (#3)
+c83bc5321a0eb8d7e818685c3cc0a77bfc3fabe4
+
+# 2021-10-28 [autofix] Format Python code (#11)
+8a87d7c050b4a30d7972ae04a90241944b158555
+
+# 2021-11-27 [autofix] Format Python code (#32)
+4272a748802718b9ed4998293b30fc5bf1358e69
+
+# 2022-01-08 [autofix] Format Markdown (#54)
+0ec8eb30390bf681231790350d2d7ee6bbacc875
+
+# 2022-02-13 [autofix] Format Python code (#75)
+42dfd741c206e7b8e3752a6abbb37bfd16238e22
+
+# 2022-02-13 [autofix] Format Markdown (#74)
+03b403814eeb90769b2213c9aaf1c0b1f70db65b
+
+# 2022-03-01 [autofix] Format Markdown (#89)
+05c90d848f421c873aed2568d6101531bf105d5c
+
+# 2022-03-02 [autofix] Format Markdown (#95)
+1e94d7d631e5dff617e9f5fc57d56d351d9f61fb
+
+# 2022-03-03 [autofix] Format Python code (#97)
+cf80ba6f3518c4994db56bc5423d883b2b3814c8
+
+# 2022-03-04 [autofix] Format Python code (#99)
+0be58f2c07664d751b25f5c7f61e451d5d34b10e
+
+# 2022-03-04 [autofix] Format Python code (#102)
+e1f46268b92df49125a938f1a3ffcb3f1f4ed1b6
+
+# 2022-03-31 [autofix] Format Python (#108)
+d0da27bd6d56bb51b622bb13ab326fa779c23c06
+
+# 2022-03-31 [autofix] Format Python (#111)
+52ca81162021519121948d22608f030284301e50
+
+# 2022-04-08 [autofix] Format Python (#118)
+90ea1a9c6803e193ce1788cd2709057587212337
+
+# 2022-04-08 [autofix] Format Python (#125)
+4ecc52e6a243fdd00f08792346476cc84e496ec9
+
+# 2022-04-10 [autofix] Format Markdown (#128)
+347a2d1df50a1ee5add859f858d1913a10877ed3
+
+# 2022-04-11 [autofix] Format Python (#127)
+daf566ed26663b6d67bc5c5ba05c2898f4ec7d34
+
+# 2022-04-11 [autofix] Format Markdown (#132)
+7306313fc4d8a063c29853b8c15832534cfcbbf7
+
+# 2022-04-11 [autofix] Format Python (#135)
+2dabfb7429832d034c31f15dd874f9204a427c50
+
+# 2022-04-13 [autofix] Format Python (#139)
+479d0c6bff44865bd9b240f6bf2c4fb275b40a6b
+
+# 2022-04-14 [autofix] Format Python (#141)
+b9f93d1093acbfea3073c771261be3de220c7c46
+
+# 2022-04-16 [autofix] Format Python (#147)
+897eaa5d7c01344a468ae1441c521b7a43275bdc
+
+# 2022-04-22 [autofix] Format Python (#151)
+f0c0c7737409c0ff4ae132622c6b61887014709d
+
+# 2022-05-22 [autofix] Format Python (#165)
+6031e0a8c5a4b0d112305df14b7e938291ad441c
+
+# 2022-05-22 [autofix] Format Python (#167)
+1be2166f04bde3e225012646002643b995cc10dd
+
+# 2022-06-28 [autofix] Format Python (#192)
+24e6cd1229853f8436035653ebc0e76d10128f8a
+
+# 2022-08-07 [autofix] Format Markdown (#199)
+acc94cd6185bc268c77b73e9e35f460f5fb75055
+
+# 2022-08-07 [autofix] Format Python (#204)
+b53124765e881c3198d6dc5daa2d4ea8a23a8fb4
+
+# 2022-09-07 [autofix] Format Markdown (#225)
+4f8a94c873838407054bcb5fcaae1258c15a88f5
+
+# 2022-09-23 [autofix] Format Markdown (#236)
+327ac2dca8ec99c2a15811f1262212182c6b8057
+
+# 2022-09-23 [autofix] Format Python (#223)
+f745351078fcdcbc3b0cc9c318c4f8b5e4f5f043
+
+# 2022-09-25 [autofix] Format Python (#248)
+7580bea53b577cacd9920568576adfb689ba6b66
+
+# 2022-09-25 [autofix] Format Markdown (#255)
+89742c46a851de2596ad6783a25b1e869f71d715
+
+# 2022-09-27 [autofix] Format Python (#257)
+c31d5fe742ddbbaa1e00c8969c7da3d1678e84df
+
+# 2022-09-29 [autofix] Format Python (#264)
+f8b3dcacd6ad39c5a33b9f84f8ad63276ff2a697
+
+# 2022-11-09 [autofix] Format Python (#289)
+1cba2b7c8d6c878cce8ff75795c47b3b39bf1293
+
+# 2022-11-11 [autofix] Format Python (#291)
+d37d78ed0c5cb80218f309e6e9b1ecbeecaeb1a1
+
+# 2022-11-11 [autofix] Format Python (#293)
+f3d861e30cd52a2c76907306e6e222c2205c3a4f
+
+# 2022-11-14 [autofix] Format Python (#298)
+618140fb80c3f814f8a6e4f03d1447672ce39df5
+
+# 2022-12-01 [autofix] Format Python (#308)
+c992939a8749d8ae6af0e079be8bcde96e4d7aad
+
+# 2022-12-01 [autofix] Format Markdown (#307)
+37a73314a1a8688ae7ed721d6f046db52808a119
+
+# 2022-12-07 [autofix] Format Markdown (#322)
+b1fcc4d0a344d264f6cb163aa60eabedf0e69701
+
+# 2022-12-07 [autofix] Format Python (#313)
+7a2d619e73f0d6a242ef8f23afdc7eeec2f0993d
+
+# 2022-12-08 [autofix] Format Python (#326)
+622f0be124f0ef8f0683650fb292e8fbf460473c
+
+# 2022-12-08 [autofix] Format Markdown (#329)
+33bb0f1e263ddfa474c27483b911d853b617ef87
+
+# 2022-12-08 [autofix] Format Python (#331)
+00c436320fbf848867f6d633c2f130d11db2f90c
+
+# 2022-12-27 [autofix] Format Python (#343)
+e2095acff92752039e695e039367c8727bc6f7e6
+
+# 2022-12-28 [autofix] Format Markdown (#349)
+4637f785a61a776a2dde61b19937f6e7f526fac9
+
+# 2022-12-28 [autofix] Format Python (#344)
+48d532079df6fe84fe459acc628bee5e0beb5aa2
+
+# 2022-12-28 [autofix] Format Python (#352)
+0a1f9a81a0de0c836609ba270804d486eed4926c
+
+# 2023-01-02 [autofix] Format Markdown (#357)
+b65092d5d1b1b03fce509945146f154664106634
+
+# 2023-01-02 [autofix] Format Python (#356)
+fc3416ab3531fdc0ab8fc97027e7830b59ea1ee0
+
+# 2023-01-03 [autofix] Format Python (#362)
+f1de35649371b11c1dfc0c057378d203ddd6e9f8
+
+# 2023-01-03 [autofix] Format Markdown (#366)
+e3bd30e15a2aa1a63087d1b5419b4e647e8efbd9
+
+# 2023-01-06 [autofix] Format Python (#372)
+9706a82fdac8a26d4d887205232a257332229635
+
+# 2023-01-10 [autofix] Format Python (#381)
+22c79348dcb67be5c16e63588ed6b2e25b7d49ac
+
+# 2023-01-16 [autofix] Format Markdown (#391)
+847b2342af93d167f0c3a3e4301f1be986b23059
+
+# 2023-01-16 [autofix] Format Python (#388)
+e6e4c9954bde55dd6319b10d635f2b28f5924dc0
+
+# 2023-01-17 [autofix] Format Python (#397)
+0f165dab272087392a609bf08b292ec1649f4895
+
+# 2023-01-21 [autofix] Format Markdown (#398)
+ebf8d74a8a4c7684e24975860da829327f064526
+
+# 2023-01-24 [autofix] Format Python (#410)
+41d04433e524e8ac6a2e6ac52d686ff11967884a
+
+# 2023-01-24 [autofix] Format Python (#413)
+348e31169b83a6f5e0c946014319578f67317e87
+
+# 2023-02-14 [autofix] Format Python (#416)
+db07c86a70db63a7dd87f61e85f9bc3daebdfac1
+
+# 2023-02-18 [autofix] Format Markdown (#431)
+bd9dbc0e9249d36fad80d6dcb8d0c36f6bbda0ef
+
+# 2023-02-24 [autofix] Format Python (#430)
+e210ed0ec874fa8dfae5451748e4c3830dea1ad7
+
+# 2023-04-01 [autofix] Format Python (#458)
+47e778aef3ad403e3ef0116455e500f2520fbd99
+
+# 2023-04-02 [autofix] Format Python (#500)
+868c37de6e0d6b17f19403784a9fd5920ffa9b83
+
+# 2023-04-03 [autofix] Format Python (#501)
+2406eda282013a1fe58e08811e6c6e06fd049391
+
+# 2023-04-03 [autofix] Format Python (#503)
+fdc0267c354f48ce11ebae24574951628dfd1f0c
+
+# 2023-04-07 [autofix] Format Python (#504)
+171782ce3c91d7aa00daac67ee7976ac7119670c
+
+# 2023-04-10 [autofix] Format Python (#520)
+528f86cf89ab469a692a342b897e7acbf96904a0
+
+# 2023-04-10 [autofix] Format Markdown (#483)
+18d85ceaee258124a656aaf16753a1d889e0199d
+
+# 2023-04-12 [autofix] Format Python (#531)
+38c37ad0ef2009aa7bc319a4a2e8d8acd5d0c133
+
+# 2023-04-22 [autofix] Format Python (#540)
+f3ba467d5a4e1e60186ce2176e00500ccee637c3
+
+# 2023-04-23 [autofix] Format Python (#552)
+859da807c8fd95ba6fb4d3509827b95480cc89c2
+
+# 2023-04-25 [autofix] Format Python (#557)
+ab3f46149d64854e6ede47e9056788d7cf7e6c75
+
+# 2023-05-05 [autofix] Format Python (#566)
+23a8ebf59208e211d319da2d6be63e3a61d5413a
+
+# 2023-05-05 [autofix] Format Python (#579)
+6af02e88a11d7a2d3b631fb142395d613f09ed5b
+
+# 2023-05-08 [autofix] Format Python (#582)
+516dc996a3b668a4e6150c1b0d817a05fcc1c5a5
+
+# 2023-05-09 [autofix] Format Python (#587)
+8a3c28a910ebcdedb7fa8d3f798f6a2ea786d5eb
+
+# 2023-05-10 [autofix] Format Python (#589)
+bd84c2465696499fdc2e66dba82e00a2e86dedf2
+
+# 2023-05-11 [autofix] Format Python (#591)
+d80fb81dbdc805185779d97f5f20995399687e75
+
+# 2023-05-13 [autofix] Format Python (#597)
+8782a779458f6359d3b30b1f4dcfbb6e844f6e5a
+
+# 2023-05-14 [autofix] Format Python (#603)
+c241ca8f1f8ce466941e60782b31a05793f48afe
+
+# 2023-06-04 [autofix] Format Python (#616)
+3c68394e01c40a14b68b0529662133b86ea29340
+
+# 2023-06-04 [autofix] Format Python (#637)
+8cbebce3645f6d3f44b2128d98743c445cf8d18f
+
+# 2023-06-05 [autofix] Format Python (#639)
+c1c4f6658a1745bd60f4c8b93274fa5ef5a1a143
+
+# 2023-06-12 [autofix] Format Python (#646)
+4a81502cb7dcd4c7c83c37506a5440a7d569c3e8
+
+# 2023-06-22 [autofix] Format Markdown (#527)
+ef891bc82e9f275196085ee55c69f39ea5f50e30
+
+# 2023-06-27 [autofix] Format Python (#661)
+0f2bcd3c26d89de01c5deb761e9e3bc5a3c264ed
+
+# 2023-07-05 [autofix] Format Python (#669)
+017265bfbe32c94b2d10c46fab9b728f8c062c2d
+
+# 2023-07-05 [autofix] Format Markdown (#666)
+58ceca1bc7b68deca029a7d91c8648ed8b471cdf
+
+# 2023-07-05 [autofix] Format Markdown (#674)
+6c11412787d02674fdfdf82d2d2caba1db195b2a
+
+# 2023-07-06 [autofix] Format Python (#676)
+b32f19efcc8a89a4f0f518f13ba7305cc96f0787
+
+# 2023-07-06 [autofix] Format Python (#679)
+fabe99dc1ae4b04b233f4be0c29c00bfe1a7d091
+
+# 2023-07-06 [autofix] Format Python (#680)
+da552cf89c637696712e624e09bff87c48d49dbd
+
+# 2023-07-06 [autofix] Format Python (#683)
+5bf3d6e0c1a11072cf8483217ddc536b4c809e0e
+
+# 2023-07-06 [autofix] Format Python (#685)
+5245748ef30f0a2fba2a7899530c203445907c49
+
+# 2023-07-07 [autofix] Format Python (#687)
+87daab4c7d7e11397aef6d666208ff17a2ad2e78
+
+# 2023-07-12 [autofix] Format Python (#692)
+a3575cc395777651a76b49188b3bd0169a692328
+
+# 2023-07-12 [autofix] Format Markdown (#678)
+1a86b928292c801a51cb9f58f306d576617eec5c
+
+# 2023-07-12 [autofix] Format Python (#695)
+56626f868d3acb4084a51e4809bee8ba92096934
+
+# 2023-07-13 [autofix] Format Python (#700)
+6334a2815b82f71e8e0d855dfd48d6b7aded3597
+
+# 2023-07-13 [autofix] Format Python (#701)
+cbca526738b17ca5c952785573829844ba06867e
+
+# 2023-07-14 [autofix] Format Python (#705)
+85c589ea3e21b65939a62b8a0e6f8c69542ce05a
+
+# 2023-07-15 [autofix] Format Python (#707)
+3858c33590aa85997db8a1633f625325e208abae
+
+# 2023-07-16 [autofix] Format Python (#710)
+423db10a0d0f1561247217363ff0559c9b2089de
+
+# 2023-08-13 [autofix] Format Python (#734)
+f67c015458c8eb49bf8b2de82930fb5d295314c0
+
+# 2023-08-21 [autofix] Format Python (#735)
+aec296ded7291a55c89609556d310c855a78c684
+
+# 2023-09-01 [autofix] Format Python (#752)
+f18c678fa5b7803af37e7f9294677e7d108e5a05
+
+# 2023-09-01 [autofix] Format Python (#754)
+2d376f8b70a8d7eec5a55f3286e83917fc95431b
+
+# 2023-09-04 [autofix] Format Markdown (#761)
+04701bf32481044eb90566b437b3b700a101eae4
+
+# 2023-09-04 [autofix] Format Python (#757)
+63d40b6fc6cb3d364eed84c8977d1632c20977c1
+
+# 2023-09-05 [autofix] Format Python (#766)
+7687ad7e701f9284884f6161edebc8b2e3b8fdbd
+
+# 2023-09-08 [autofix] Format Python (#767)
+3986fcc04c9db124693b2a16a3fb8f33852f6119
+
+# 2023-09-15 [autofix] Format Python (#775)
+e2f561640fcbff0eff5ee59bd44b29479ab89b99
+
+# 2023-09-15 [autofix] Format Python (#777)
+cbc26d19ff0ebef8ab4ffbb0bce61e1c032e1bfc
+
+# 2023-11-05 [autofix] Format Python (#801)
+71c1b66a057af7fd8794e7b4deddc88d29bf31e8
+
+# 2024-01-21 [autofix] Format Markdown (#841)
+5a4c6d601a985f6aa6616b7de98c859d1d965dc5
+
+# 2024-05-25 [autofix] Format Python (#973)
+bb063a9ac6930f56ba33c0370653b066d3624a1d
+
+# 2024-07-25 [autofix] Format Python (#1025)
+a9713f25473ed694c869ef0278eda5bfc905f212
+
+# 2024-08-24 [autofix] Format Markdown (#1060)
+66b2f62817fc38f559f8ca5a86b51112b6fdc6d4
+
+# 2024-11-03 [autofix] Format Python (#1123)
+ee4c3c1ef212733dbc301ff01a17fb7a58baa5f5
+
+# 2024-11-03 [autofix] Format Markdown (#1122)
+39fbf0cc77c791aa99eb3713b5b5529dc3ee2aad
+
+# 2024-12-23 [autofix] Format Markdown (#1161)
+5310d8484a890812b82cefa855529d4e3283ffa7
+
+# 2024-12-23 [autofix] Format Python (#1162)
+b1d25ac3c711b57e97eed89117fbb562d60c2b97
+
+# 2025-01-19 [autofix] Format Markdown (#1176)
+f57f58d8c3542d4940899d9173fc16595299b5f8
+
+# 2025-01-19 [autofix] Format Python (#1168)
+5d56b264b71608d04381c9cc943c483a8fd9e091
+
+# 2025-01-27 [autofix] Format Markdown (#1187)
+aa05c664ecb74c71169f9b07fab514c21b4de74b
+
+# 2025-01-27 [autofix] Format Python (#1183)
+64dd3905b25317e612bb40af8aceba1b778cbf61
+
+# 2025-09-18 [autofix] Format Python (#1318)
+c4feca66732ec65df9e9305b0c202dcace7db72c
+
+# 2025-10-13 [autofix] Format Python (#1370)
+b9c4b8c4793b86d2903ee14be2468a024109d757
+
+# 2025-10-14 [autofix] Format Python (#1372)
+80ef7f42c9c46bd75bf4efafefa19f2325ef63eb
+
+# 2025-10-28 [autofix] Format Python (#1384)
+c9589aacd8c1b2f2d5a802321ab07d51dc0e980b
+
+# 2025-11-03 [autofix] Format Python (#1390)
+ac3544b01d2ed665c62d2262729f86cf179e1c5d
+
+# 2025-11-17 [autofix] Format Python (#1400)
+f15ca632c28284c4dfbb646bf209d56476816a80
+
+# 2025-11-26 [autofix] Format Python (#1435)
+259a6143bdd91a1ef2d139dffca0f8f40c0e728a
+
+# 2026-02-03 [autofix] Format Python (#1476)
+1171ecff8ead2b88bdb6986a31cc0b0afb468575
+
+# 2026-02-09 [autofix] Format Python (#1484)
+7df252680415068e3409c09fd3cdde19e0681b48
+
+# 2026-02-09 [autofix] Format `pyproject.toml` (#1487)
+bcc787630f7c04b7763a47192e1dba4ecbfc5521
+
+# 2026-02-22 Format `pyproject.toml` (#1512)
+08af8dc3c2beab06db817e9fa64d0ea3f6d59ccc
+
+# 2026-02-24 Format `pyproject.toml` (#1527)
+1273e181ff30f7b60f5c4a0aa34a8a207079a866
+
+# 2026-02-25 Format Python (#1522)
+5ba8a6b0415a805d372a207d764cc31f869e6636
+
+# 2026-02-27 Format Python (#1534)
+aa1504d8c7e2944bb766996da023418e04b803ca
+
+# 2026-03-04 Format Python (#1542)
+66388e2ef6ba27e136debbf88757a67c48a27c25
+
+# 2026-03-04 Format Python (#1545)
+82c06af002bc3fa937974136d56899d51daf8ec9
+
+# 2026-03-05 Format Python (#1547)
+b02203938032c421563efcec23f077aeae6a7b83
+
+# 2026-03-07 Format Python (#1553)
+ec8d89f0ff01e0a3608b4baf7de08482eab8436b
+
+# 2026-03-09 Format Python (#1565)
+36d7b39cfa97d740cfae961029a55db9a8f54bb4
+
+# 2026-03-12 Format Python (#1578)
+4002d65cdc7a686eb72cba78261cc63dc5911d30
+
+# 2026-03-31 Format Python (#1593)
+6764f282d91d04adfb5df333ecaff413a399124e
+
+# 2026-03-31 Format Python (#1594)
+62b32952bc912c2e79a1fd82a3d1afa280b88040
+
+# 2026-04-01 Format Markdown (#1299)
+c3f19b6257bfea964e459a1886963fd77af3c1b0
+
+# 2026-04-02 Format Markdown (#1602)
+1c4c8f49c4d9bb0b9f1c68bcccaa2dfbddc197a6
+
+# 2026-04-03 Format Python (#1605)
+97e24cd9597b7c01f5261333db4da73c10f6a89e
+
+# 2026-04-13 Format `pyproject.toml` (#1620)
+2b0dcdbf22bf651a9446831825fe96c8596caa1f
+
+# 2026-04-13 Format Markdown (#1611)
+a8327fbc3d50f92bbdab65559095b4c5d8d4fe3a
+
+# 2026-04-13 Format Python (#1612)
+30d2bb6e1f1f5ca140cc7577891cc2be2e034cbe
+
+# 2026-04-13 Format Markdown (#1623)
+02f0a1985349fc3e8ee868d9462c3aaad936630e
+
+# 2026-04-15 Format `pyproject.toml` (#1629)
+1cbc7a4cf99847d55e1fb2c84507b3191a95d60c
+
+# 2026-04-15 Format Markdown (#1626)
+c5b238a9f9543f79cad7d878be8821df5cf366e8
+
+# 2026-04-15 Format Python (#1624)
+58f88a18d941afe6432c9fd388367263e070b4f5
+
+# 2026-04-15 Format Python (#1633)
+13621b47b2dd2b898b7b32dc3bf134f7c9fbc013
+
+# 2026-04-15 Format Markdown (#1637)
+ddb64a221eee058a2b058e586200c7f574c74c3d
+
+# 2026-04-15 Format Python (#1635)
+e19a7e7bd3b47cab4d47a2f898a66a1162dc8ab5
+
+# 2026-04-16 Format `pyproject.toml` (#1645)
+b39a6db5ff922d0ff260880c8b98c4ada5ba17f4
+
+# 2026-04-16 Format Markdown (#1644)
+c9bf21615ffab4beae1a221c995aaae3191b0fde
+
+# 2026-04-16 Format Python (#1638)
+96aede947db69b7cc79c455e3301d297720ffa20
+
+# 2026-04-16 Format Python (#1646)
+95532754ed9d995037dbb04c26808b9acfcac446
+
+# 2026-04-16 Format `pyproject.toml` (#1648)
+6152ff9b64ea220ca44baf1b3ba5c10ae3027c55
+
+# 2026-04-16 Format Python (#1652)
+ed517429daf698cb08a70e87a0a32f41961f98f4
+
+# 2026-04-16 Format Markdown (#1655)
+689e09cb16db108f6832c1fd31f0c1167562e7c7
+
+# 2026-04-16 Format Markdown (#1656)
+d8faae49f7d4f82d2e1b20c619d47b733b5f09e4
+
+# 2026-04-23 Format Python (#1664)
+23cd5ab9330a55aaadf70e9b1458e2ff3dd25b02
+
+# 2026-04-24 Format `pyproject.toml` (#1667)
+6b2ad597bd3a803642780e1a7fca8ddcfb6881cc
+
+# 2026-04-24 Format Python (#1666)
+100c2895ae00f3ea0d10965f6e34c9c5764690fa
+
+# 2026-04-28 Format Python (#1677)
+e21045773a9c37c64bf845f95e68ef63cf43a5f1
+
+# 2026-04-29 Format Markdown (#1676)
+864b45548f075ea85556495cbe94affef57f854e
+
+# 2026-04-29 Format Markdown (#1681)
+7d320abcc3c468dde3603a64b12943e7338f7ef4
+
+# 2026-05-03 Format Markdown (#1684)
+93401f720f7fa8516994f9b3e5eb9f95a340a76b
+
+# 2026-05-03 Format Python (#1680)
+9cc4d0bfa700dad1ca5b2baf87c98accdb844fbe
+
+# 2026-05-11 Format Markdown (#1690)
+0716668a6f9465286745127ff87cdd4f4274fb2d
+
+# 2026-05-11 Format Python (#1688)
+f064004cfd9409941b4bc42af8424f203b75b557
+
+# 2026-05-13 Format `pyproject.toml` (#1696)
+b622b3e46578ad60a117aeccc32acfc98798421b
+
+# 2026-05-14 Format Markdown (#1698)
+24840624f48ac5bfc54747ddcbfa7a3f8a3be75c
+
+# 2026-05-14 Format Python (#1697)
+8dbecef033f7256746076e91afe91aea23c3bd23
+
+# 2026-05-21 Format `pyproject.toml` (#1708)
+e3b55250d6922e5024f09200fa1b7539cee8de4b
+
+# 2026-05-21 Format Python (#1711)
+d46781f0940e45eb34c4111a828b94300fb87fb8
+
+# 2026-05-21 Format `pyproject.toml` (#1712)
+f95ffc235566bd1ebda499470d7871780bd9dcb7
+
+# 2026-05-25 Format Python (#1716)
+ce440e5613662ec4760d130005c4b30afcd2eeb6
+
+# 2026-05-25 Format `pyproject.toml` (#1719)
+8371a8fc77e99e239c19b10e4e8f0767dcfc2421
+
+# 2026-05-29 Format Python (#1731)
+c57fcf2ada3a6d71a778f56c4dcaaaaa25d40776
+
+# 2026-06-08 Format Markdown (#1726)
+e437a68afe04ac9b3a99ee674529f96a305bd041
+
+# 2026-06-10 Format Markdown (#1740)
+e63b33d36b55e933eddc03f371d93d2179c7c5c6
+
+# 2026-06-10 Format Python (#1741)
+8f723721d48bc6132177f03d40789b297ca3e757
+
+# 2026-06-11 Format Python (#1743)
+2b15ff4c998cfa71a04a53363cf67c98379c403e
+
+# 2026-06-13 Format Markdown (#1747)
+f1bfaadc3f081674aefb9d56ccc19ce44c7f6d04
+
+# 2026-06-15 Format Markdown (#1749)
+8bde1bc492534f614ec5476b5114d84d14d02bf8
+
+# 2026-06-15 Format Python (#1748)
+c59e15089e738ef1d1263867291d98287f0ca1f1
+
+# 2026-06-20 Format Python (#1766)
+fc2628afc647a5ddc644d0363d2fad1bde0393c3
+
+# 2026-06-21 Format Python (#1767)
+49f0c163c2193d18b92035b7c60a027e5dd072b7
+
+# 2026-06-22 Format Markdown (#1764)
+83a5700fdcc86ada754a796729a95e759c5c4a96
+
+# 2026-06-24 Format JSON (#1782)
+317144229f90e73edf3b58237b9c4bbe032055e2
+
+# 2026-06-24 Format Python (#1788)
+484e6dc84d5b3f76e418f0289f128f082125e4bc
+
+# 2026-07-01 Format Markdown (#1801)
+08c6378988f86493b2dd9e9dcd98085167874e65
+
+# 2026-07-01 Format Markdown (#1805)
+c430fcc54966bede640e8e4477bddec3aa3b2a7b
+
+# 2026-07-15 Format Python (#1815)
+2ba84e56454204aae2680d38d7ed8919d381939c
+
+# 2026-07-15 Format Markdown (#1816)
+53f5427c5e88a35ba6e08e0fb3fa12654b5b010a
+
+# 2026-07-16 Format Python (#1823)
+aba470c1e5ad409df0c7b7d560f0dc8a2de7c82b
+
+# 2026-07-20 Format Markdown (#1830)
+862425f3c33929619222b17bb0ad5f0c56ad0907
+
+# 2026-07-23 Format Markdown (#1839)
+d7b52a6072db17bae3d42aa2ce9af56d057ae875
+
+# 2026-07-30 Format Python (#1861)
+f943882328e0aed5adaea21bb31e49ff1d91b8c0
+
+# 2026-08-14 Format Python (#1878)
+0b36d9b3fc947976e0e78398e0e56b8db6738166
+
+# 2026-08-14 Format `pyproject.toml` (#1879)
+c200f24a8084bb6d91560cec09997d17f91eb2b8
+
+# 2026-08-16 Format Python (#1888)
+f701e3aa7ad4053b70693d33e1c2a5fc268e2b6a
+
+# 2026-08-17 Format Markdown (#1892)
+06bba12ac43f1bb6f7d73650244dd1f88bb75312
+
+# 2026-08-20 Format Markdown (#1897)
+e9208b212bac25ed9ef3a38d566ae3ee36e29142
+
+# 2026-08-28 Format Markdown (#1904)
+75242492b95ef1cd18d7e509daed4dfa8632fbab
+
+# 2026-08-31 Format Python (#1918)
+2ac6da9d4f522a6e5372302375fb8b7ececfe014
+
+# 2026-09-02 Format Markdown (#1921)
+a9c34131e95198ff28976d48bd10cbe1de374111
+
+# 2026-09-03 Format Python (#1924)
+890aac61605b2635eac1aeea2d4c33b67cf4ee52
+
+# 2026-09-09 Format Python (#1932)
+c3b8a723b850ea83f3953d0472ebe51384cc83e0
+
+# 2026-09-10 Format Python (#1936)
+837f6d913e89cbc34f2178df5262ebeb721d708d
+
+# 2026-09-13 Format Markdown (#1938)
+a9a6433a875dd1b0f6fbfbd4bf442b4a0d750a29
+
+# 2026-09-17 Format Python (#1947)
+afd7f66a9a1484b22f0d05b6b4e0fd1cc13ee1e9
+
+# 2026-09-19 Format `pyproject.toml` (#1959)
+a2866920801498c30dc74e5579936dde329db7e3
+
+# 2026-10-29 Format Markdown (#2026)
+81a90280e0279cbb4fb4678388b973afc4c6718f
+
+# 2026-11-01 Format `pyproject.toml` (#2033)
+7a720eb22dacdee7f15abffdde02f4cc03d04501
+
+# 2026-11-01 Format Python (#2032)
+ffae563d6c64a7b40a35511fdbbe5ea99ad9e549
+
+# 2026-11-07 Format Python (#2061)
+20f313cd885df4783f16ec2e86cadebaec034861
+
+# 2022-06-23 [autofix] Update .gitignore
+920658e41febd68fa96244b0195283cf387b159f
+
+# 2022-12-27 Format Python.
+53a30846b1970e3071293db462db5e21cc2d761b
+
+# 2023-01-16 Layout.
+f1d86e249aa7e1c61ce9d76daa5ed8bbe47bee79
+
+# 2023-02-18 Lint.
+660646e93b44f5d809e50866d4be07f58e5346c6
+
+# 2023-02-20 Lint.
+51f8f9f37e7ff7220cbc114983b1fe0deabcdc33
+
+# 2023-04-10 Lint syntax.
+22d5b3e8fce4269d8df688b18043bc916566935e
+
+# 2023-05-18 Lint
+a92bd83c470d453e4e77986bbda62ec1b0dbbe25
+
+# 2023-06-26 [autofix] Regenerate documentation.
+617cf20d0fb6ce039bf1ed7bfe6974d795379be0
+
+# 2023-07-05 [autofix] Regenerate documentation.
+acc819cfee1d2cbac370b91302e6cbbcadac399d
+
+# 2023-07-06 Lint
+1f709971c85af04c313e0e2e84e72d5c55c6e2d9
+
+# 2023-07-07 Lint
+43c1885be5b309636b3e946335385aa15fca1c37
+
+# 2023-07-16 Lint
+7512ee51ef2bb640ce11aa47aeee7ba8f953d68b
+
+# 2023-09-01 Lint
+4465c8113601a273330a2e260a06fb4d2ec163a6
+
+# 2024-01-05 [autofix] Format Python (#827)
+bdb3f85684e6dc94062f99442a166879635aa040
+
+# 2024-04-04 [autofix] Regenerate documentation.
+7cfc30c2145246d673abff13f32c213a1fd2dafe
+
+# 2024-05-23 Format
+369e005ecd447395cc53b652ed3ddefa74e0faa2
+
+# 2025-10-23 Remove text wrapping
+5eb89b409cde24898e1e37cf9d9684c0827b3e65
+
+# 2025-11-21 Lint
+732df76c062f8d61c594772bf5eea7a38f099ac5
+
+# 2025-12-01 Typo
+435f64ca7c2db2f29699d16dc93827f4559e51fb
+
+# 2026-03-08 Sync `renovate.json5`
+9d9e4dc2184c86ae598639dfde68f722f01298da
+
+# 2026-08-28 Format `pyproject.toml` (#1906)
+ed4828939223ca18db7eab0b8528f9dd54d140bc
