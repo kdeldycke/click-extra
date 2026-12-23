@@ -15,7 +15,7 @@
     }
     .preset-windows-screen-r1 { fill: #cccccc }
     .preset-windows-screen-r2 { fill: #3b78ff;text-decoration: underline }
-    .preset-windows-screen-r3 { fill: #f2f2f2;font-weight: bold }
+    .preset-windows-screen-r3 { fill: #cccccc;font-weight: bold }
     .preset-windows-screen-r4 { fill: #285f89;font-style: italic }
     .preset-windows-screen-r5 { fill: #3a96dd;font-style: italic }
     .preset-windows-screen-r6 { fill: #3a96dd;font-weight: bold }

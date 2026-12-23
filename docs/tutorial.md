@@ -110,7 +110,7 @@ from textwrap import dedent
 result = invoke(hello, args=["--help"])
 assert result.exit_code == 0
 assert result.output.startswith(dedent("""\
-    \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[97m\x1b[1mhello\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
+    \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[1mhello\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
 
       Simple program that greets NAME for a total of COUNT times.
 

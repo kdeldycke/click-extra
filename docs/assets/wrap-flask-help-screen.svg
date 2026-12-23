@@ -15,7 +15,7 @@
     }
     .wrap-flask-help-screen-r1 { fill: #c5c8c6 }
     .wrap-flask-help-screen-r2 { fill: #729fcf;text-decoration: underline }
-    .wrap-flask-help-screen-r3 { fill: #eeeeec;font-weight: bold }
+    .wrap-flask-help-screen-r3 { fill: #c5c8c6;font-weight: bold }
     .wrap-flask-help-screen-r4 { fill: #06989a;font-weight: bold }
     .wrap-flask-help-screen-r5 { fill: #146c6d;font-style: italic }
 </style>

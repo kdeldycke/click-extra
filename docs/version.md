@@ -37,7 +37,7 @@ The default version message is the same as Click's default, but colored:
 ```{click:run}
 result = invoke(cli, args=["--version"])
 assert result.exit_code == 0
-assert result.output == "\x1b[97m\x1b[1mcli\x1b[0m, version \x1b[32m1.2.3\x1b[0m\n"
+assert result.output == "\x1b[1mcli\x1b[0m, version \x1b[32m1.2.3\x1b[0m\n"
 ```
 
 ```{hint}
@@ -164,7 +164,7 @@ def my_own_cli():
 result = invoke(my_own_cli, args=["--version"])
 assert result.exit_code == 0
 assert result.output == (
-    "✨ \x1b[97m\x1b[1mmy-own-cli\x1b[0m v\x1b[32m1.2.3\x1b[0m - \x1b[97m\x1b[1mclick_extra.sphinx\x1b[0m\n"
+    "✨ \x1b[1mmy-own-cli\x1b[0m v\x1b[32m1.2.3\x1b[0m - \x1b[1mclick_extra.sphinx\x1b[0m\n"
 )
 ```
 
@@ -236,7 +236,7 @@ Here is the result of the `--version` option:
 ```{click:run}
 result = invoke(greet, args=["--version"])
 assert result.exit_code == 0
-assert result.output == "\x1b[97m\x1b[1mgreet\x1b[0m, version \x1b[32mNone\x1b[0m\n"
+assert result.output == "\x1b[1mgreet\x1b[0m, version \x1b[32mNone\x1b[0m\n"
 ```
 
 Because the script is not packaged, the `{version}` variable is `None`.
@@ -270,7 +270,7 @@ if __name__ == "__main__":
 ```{click:run}
 result = invoke(greet, args=["--version"])
 assert result.exit_code == 0
-assert result.output == "\x1b[97m\x1b[1mgreet\x1b[0m, version \x1b[32m0.9.3-alpha\x1b[0m\n"
+assert result.output == "\x1b[1mgreet\x1b[0m, version \x1b[32m0.9.3-alpha\x1b[0m\n"
 ```
 
 ```{caution}
@@ -303,7 +303,7 @@ import re
 result = invoke(dev_cli, args=["--version"])
 assert result.exit_code == 0
 assert re.fullmatch(
-    r"\x1b\[97m\x1b\[1mdev-cli\x1b\[0m, version \x1b\[32m1\.2\.3\.dev0(\+[a-f0-9]{4,64})?\x1b\[0m\n",
+    r"\x1b\[1mdev-cli\x1b\[0m, version \x1b\[32m1\.2\.3\.dev0(\+[a-f0-9]{4,64})?\x1b\[0m\n",
     result.output,
 )
 ```
@@ -334,7 +334,7 @@ def prebaked_cli():
 ```{click:run}
 result = invoke(prebaked_cli, args=["--version"])
 assert result.exit_code == 0
-assert result.output == "\x1b[97m\x1b[1mprebaked-cli\x1b[0m, version \x1b[32m1.2.3.dev0+abc1234\x1b[0m\n"
+assert result.output == "\x1b[1mprebaked-cli\x1b[0m, version \x1b[32m1.2.3.dev0+abc1234\x1b[0m\n"
 ```
 
 ```{hint}
@@ -598,7 +598,7 @@ import re
 result = invoke(weather, args=["--version"])
 assert result.exit_code == 0
 assert re.fullmatch((
-    r"\x1b\[97m\x1b\[1mweather\x1b\[0m \x1b\[32m1\.2\.3\x1b\[0m "
+    r"\x1b\[1mweather\x1b\[0m \x1b\[32m1\.2\.3\x1b\[0m "
     r"\(Python 3\.\d+\.\d+\S*, .+\)\n"
 ), result.output)
 ```
@@ -806,7 +806,7 @@ result = invoke(template_rendering)
 assert result.exit_code == 0
 assert re.fullmatch((
     r"Version string ~> "
-    r"\x1b\[97m\x1b\[1mtemplate-rendering\x1b\[0m, version \x1b\[32m1.2.3\x1b\[0m\n"
+    r"\x1b\[1mtemplate-rendering\x1b\[0m, version \x1b\[32m1.2.3\x1b\[0m\n"
 ), result.output)
 ```
 

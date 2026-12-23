@@ -15,7 +15,7 @@
     }
     .chrome-light-screen-r1 { fill: #000000 }
     .chrome-light-screen-r2 { fill: #75507b;text-decoration: underline }
-    .chrome-light-screen-r3 { fill: #2e3436;font-weight: bold }
+    .chrome-light-screen-r3 { fill: #000000;font-weight: bold }
     .chrome-light-screen-r4 { fill: #85a3c8;font-style: italic }
     .chrome-light-screen-r5 { fill: #3465a4;font-style: italic }
     .chrome-light-screen-r6 { fill: #3465a4;font-weight: bold }

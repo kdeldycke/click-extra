@@ -14,7 +14,7 @@
         font-family: 'Fira Code', 'Cascadia Code', Menlo, Consolas, monospace;
     }
     .command-tree-screen-r1 { fill: #c5c8c6 }
-    .command-tree-screen-r2 { fill: #eeeeec;font-weight: bold }
+    .command-tree-screen-r2 { fill: #c5c8c6;font-weight: bold }
     .command-tree-screen-r3 { fill: #06989a;font-weight: bold }
     .command-tree-screen-r4 { fill: #146c6d;font-style: italic }
     .command-tree-screen-r5 { fill: #146c6d;font-weight: bold }

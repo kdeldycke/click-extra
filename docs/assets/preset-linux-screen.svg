@@ -15,7 +15,7 @@
     }
     .preset-linux-screen-r1 { fill: #d3d7cf }
     .preset-linux-screen-r2 { fill: #729fcf;text-decoration: underline }
-    .preset-linux-screen-r3 { fill: #eeeeec;font-weight: bold }
+    .preset-linux-screen-r3 { fill: #d3d7cf;font-weight: bold }
     .preset-linux-screen-r4 { fill: #167072;font-style: italic }
     .preset-linux-screen-r5 { fill: #06989a;font-style: italic }
     .preset-linux-screen-r6 { fill: #06989a;font-weight: bold }

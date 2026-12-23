@@ -16,7 +16,7 @@
     .preset-linux-full-screen-r1 { fill: #919692 }
     .preset-linux-full-screen-r2 { fill: #d3d7cf }
     .preset-linux-full-screen-r3 { fill: #729fcf;text-decoration: underline }
-    .preset-linux-full-screen-r4 { fill: #eeeeec;font-weight: bold }
+    .preset-linux-full-screen-r4 { fill: #d3d7cf;font-weight: bold }
     .preset-linux-full-screen-r5 { fill: #167072;font-style: italic }
     .preset-linux-full-screen-r6 { fill: #06989a;font-style: italic }
     .preset-linux-full-screen-r7 { fill: #06989a;font-weight: bold }

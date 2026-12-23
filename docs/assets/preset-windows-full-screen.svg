@@ -16,7 +16,7 @@
     .preset-windows-full-screen-r1 { fill: #7f7f7f }
     .preset-windows-full-screen-r2 { fill: #cccccc }
     .preset-windows-full-screen-r3 { fill: #3b78ff;text-decoration: underline }
-    .preset-windows-full-screen-r4 { fill: #f2f2f2;font-weight: bold }
+    .preset-windows-full-screen-r4 { fill: #cccccc;font-weight: bold }
     .preset-windows-full-screen-r5 { fill: #285f89;font-style: italic }
     .preset-windows-full-screen-r6 { fill: #3a96dd;font-style: italic }
     .preset-windows-full-screen-r7 { fill: #3a96dd;font-weight: bold }

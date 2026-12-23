@@ -131,12 +131,12 @@ result = invoke(orchard, args=["--help"])
 assert result.exit_code == 0
 # In the example invocation, "pick" is styled as the subcommand it names.
 assert (
-    "$ \x1b[97m\x1b[1morchard\x1b[0m \x1b[36m\x1b[1mpick\x1b[0m \x1b[36m\x1b[1m--ripe\x1b[0m"
+    "$ \x1b[1morchard\x1b[0m \x1b[36m\x1b[1mpick\x1b[0m \x1b[36m\x1b[1m--ripe\x1b[0m"
     in result.output
 )
 # In the docstring sentence, the same word is left alone. The CLI name and the
 # option around it are still styled.
-assert "Run \x1b[97m\x1b[1morchard\x1b[0m pick \x1b[36m\x1b[1m--ripe\x1b[0m" in result.output
+assert "Run \x1b[1morchard\x1b[0m pick \x1b[36m\x1b[1m--ripe\x1b[0m" in result.output
 ```
 
 ### Disabling cross-reference highlighting

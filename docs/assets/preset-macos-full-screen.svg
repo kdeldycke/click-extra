@@ -16,7 +16,7 @@
     .preset-macos-full-screen-r1 { fill: #919191 }
     .preset-macos-full-screen-r2 { fill: #f2f2f2 }
     .preset-macos-full-screen-r3 { fill: #5833ff;text-decoration: underline }
-    .preset-macos-full-screen-r4 { fill: #e9ebeb;font-weight: bold }
+    .preset-macos-full-screen-r4 { fill: #f2f2f2;font-weight: bold }
     .preset-macos-full-screen-r5 { fill: #1f7078;font-style: italic }
     .preset-macos-full-screen-r6 { fill: #33bbc8;font-style: italic }
     .preset-macos-full-screen-r7 { fill: #33bbc8;font-weight: bold }

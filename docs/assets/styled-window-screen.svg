@@ -16,7 +16,7 @@
     .styled-window-screen-r1 { fill: #878887 }
     .styled-window-screen-r2 { fill: #c5c8c6 }
     .styled-window-screen-r3 { fill: #729fcf;text-decoration: underline }
-    .styled-window-screen-r4 { fill: #eeeeec;font-weight: bold }
+    .styled-window-screen-r4 { fill: #c5c8c6;font-weight: bold }
     .styled-window-screen-r5 { fill: #146c6d;font-style: italic }
     .styled-window-screen-r6 { fill: #06989a;font-style: italic }
     .styled-window-screen-r7 { fill: #06989a;font-weight: bold }

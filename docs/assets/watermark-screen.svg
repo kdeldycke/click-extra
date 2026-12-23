@@ -15,7 +15,7 @@
     }
     .watermark-screen-r1 { fill: #c5c8c6 }
     .watermark-screen-r2 { fill: #729fcf;text-decoration: underline }
-    .watermark-screen-r3 { fill: #eeeeec;font-weight: bold }
+    .watermark-screen-r3 { fill: #c5c8c6;font-weight: bold }
     .watermark-screen-r4 { fill: #146c6d;font-style: italic }
     .watermark-screen-r5 { fill: #06989a;font-style: italic }
     .watermark-screen-r6 { fill: #06989a;font-weight: bold }

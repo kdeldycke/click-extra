@@ -15,7 +15,7 @@
     }
     .chrome-dark-screen-r1 { fill: #c5c8c6 }
     .chrome-dark-screen-r2 { fill: #729fcf;text-decoration: underline }
-    .chrome-dark-screen-r3 { fill: #eeeeec;font-weight: bold }
+    .chrome-dark-screen-r3 { fill: #c5c8c6;font-weight: bold }
     .chrome-dark-screen-r4 { fill: #146c6d;font-style: italic }
     .chrome-dark-screen-r5 { fill: #06989a;font-style: italic }
     .chrome-dark-screen-r6 { fill: #06989a;font-weight: bold }

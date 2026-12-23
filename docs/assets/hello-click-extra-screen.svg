@@ -15,7 +15,7 @@
     }
     .hello-click-extra-screen-r1 { fill: #c5c8c6 }
     .hello-click-extra-screen-r2 { fill: #729fcf;text-decoration: underline }
-    .hello-click-extra-screen-r3 { fill: #eeeeec;font-weight: bold }
+    .hello-click-extra-screen-r3 { fill: #c5c8c6;font-weight: bold }
     .hello-click-extra-screen-r4 { fill: #146c6d;font-style: italic }
     .hello-click-extra-screen-r5 { fill: #06989a;font-weight: bold }
     .hello-click-extra-screen-r6 { fill: #878887 }

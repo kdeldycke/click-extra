@@ -430,7 +430,7 @@ result = invoke(bare_cli, args=["--help"])
 assert result.exit_code == 0
 assert result.output == dedent(
     """\
-    \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[97m\x1b[1mbare-cli\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
+    \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[1mbare-cli\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
 
     \x1b[94m\x1b[4mOptions:\x1b[0m
       \x1b[36m\x1b[1m-h\x1b[0m, \x1b[36m\x1b[1m--help\x1b[0m  Show this message and exit.
@@ -467,7 +467,7 @@ result = invoke(cli, args=["--help"])
 assert result.exit_code == 0
 assert result.stdout.startswith(dedent(
     """\
-    \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[97m\x1b[1mcli\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
+    \x1b[94m\x1b[4mUsage:\x1b[0m \x1b[1mcli\x1b[0m \x1b[36m\x1b[2m\x1b[3m[OPTIONS]\x1b[0m
 
     \x1b[94m\x1b[4mOptions:\x1b[0m
       \x1b[36m\x1b[1m--config\x1b[0m \x1b[36m\x1b[2m\x1b[3mLOCATION\x1b[0m"""
@@ -765,13 +765,13 @@ The `name` controls the usage line, while `prog_name` controls the `--version` o
 ```{click:run}
 result = invoke(my_tool, args=["--help"])
 assert result.exit_code == 0
-assert "\x1b[97m\x1b[1mmy-tool\x1b[0m" in result.stdout
+assert "\x1b[1mmy-tool\x1b[0m" in result.stdout
 ```
 
 ```{click:run}
 result = invoke(my_tool, args=["--version"])
 assert result.exit_code == 0
-assert "\x1b[97m\x1b[1mMy Tool\x1b[0m" in result.output
+assert "\x1b[1mMy Tool\x1b[0m" in result.output
 ```
 
 ```{hint}

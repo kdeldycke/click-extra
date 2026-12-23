@@ -15,7 +15,7 @@
     }
     .preset-plain-screen-r1 { fill: #c5c8c6 }
     .preset-plain-screen-r2 { fill: #729fcf;text-decoration: underline }
-    .preset-plain-screen-r3 { fill: #eeeeec;font-weight: bold }
+    .preset-plain-screen-r3 { fill: #c5c8c6;font-weight: bold }
     .preset-plain-screen-r4 { fill: #146c6d;font-style: italic }
     .preset-plain-screen-r5 { fill: #06989a;font-style: italic }
     .preset-plain-screen-r6 { fill: #06989a;font-weight: bold }
