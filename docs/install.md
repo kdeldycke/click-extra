@@ -155,6 +155,50 @@ $ sudo zypper install python313-click-extra
 ````
 `````
 
+## Shell completion
+
+The `click-extra` CLI completes its commands and options in Bash, Zsh and Fish, through [Click's shell completion](https://click.palletsprojects.com/en/stable/shell-completion/). Add the line of your shell to its startup file:
+
+`````{tab-set}
+````{tab-item} Bash
+Add this to `~/.bashrc`:
+
+```{code-block} bash
+eval "$(_CLICK_EXTRA_COMPLETE=bash_source click-extra)"
+```
+
+Click completes in Bash `4.4` and newer.
+````
+
+````{tab-item} Zsh
+Add this to `~/.zshrc`:
+
+```{code-block} zsh
+eval "$(_CLICK_EXTRA_COMPLETE=zsh_source click-extra)"
+```
+````
+
+````{tab-item} Fish
+Add this to `~/.config/fish/completions/click-extra.fish`:
+
+```{code-block} fish
+_CLICK_EXTRA_COMPLETE=fish_source click-extra | source
+```
+````
+`````
+
+```{click:run}
+:hide-results:
+from click_extra.cli import demo
+
+for shell in ("bash", "zsh", "fish"):
+    result = invoke(demo, env={"_CLICK_EXTRA_COMPLETE": f"{shell}_source"})
+    assert result.exit_code == 0
+    assert "_click_extra_completion" in result.stdout
+```
+
+For more shells, like Nushell or PowerShell, export the command tree to [Carapace](carapace.md).
+
 ## Support envelope
 
 Each compatibility table below keeps the [support envelope](python-directives.md#the-support-envelope) of its own axis. Across the three tables, these are obsolete, even where a table still shows them:
