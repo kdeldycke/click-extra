@@ -14,7 +14,7 @@
         font-family: 'Fira Code', 'Cascadia Code', Menlo, Consolas, monospace;
     }
     .color-gradient-screen-r1 { fill: #878887 }
-    .color-gradient-screen-r2 { fill: #eeeeec;font-weight: bold }
+    .color-gradient-screen-r2 { fill: #c5c8c6;font-weight: bold }
     .color-gradient-screen-r3 { fill: #c5c8c6 }
     .color-gradient-screen-r4 { fill: #ff0000 }
     .color-gradient-screen-r5 { fill: #ff1500 }

@@ -14,7 +14,7 @@
         font-family: 'Fira Code', 'Cascadia Code', Menlo, Consolas, monospace;
     }
     .theme-gallery-screen-r1 { fill: #878887 }
-    .theme-gallery-screen-r2 { fill: #eeeeec;font-weight: bold }
+    .theme-gallery-screen-r2 { fill: #c5c8c6;font-weight: bold }
     .theme-gallery-screen-r3 { fill: #c5c8c6 }
     .theme-gallery-screen-r4 { fill: #555753 }
     .theme-gallery-screen-r5 { fill: #729fcf;text-decoration: underline }
