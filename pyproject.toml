@@ -774,7 +774,7 @@ metrics.sync = true
 nuitka.nofollow-imports = [ "tkinter" ]
 # The docs build fails on any Sphinx warning, so a new one is fixed as it lands.
 sphinx.fail-on-warning = true
-# Full test matrix (23 jobs; runs on push-to-main and the monthly schedule,
+# Full test matrix (21 jobs; runs on push-to-main and the monthly schedule,
 # never on PRs). It composes from two parts: a shipped cross-product for
 # cross-platform coverage, and explicit `full-include` rows for forward-looking
 # dependency coverage. Everything forward-looking runs on the single fastest
@@ -793,14 +793,14 @@ sphinx.fail-on-warning = true
 #     1 job.
 #   - {stable, main} click × released cloup: ubuntu-26.04-arm × {3.15, 3.15t}.
 #     4 jobs, unstable.
-#   - {released, stable, main} click × master cloup: ubuntu-26.04-arm ×
-#     {3.15, 3.15t}. 6 jobs, the 4 on a Click dev branch unstable.
+#   - {released, stable} click × master cloup: ubuntu-26.04-arm ×
+#     {3.15, 3.15t}. 4 jobs, the 2 on a Click dev branch unstable.
 # The Click dev branches are probes, not gates: they move under us, and a help
 # screen they reshape cannot be pictured by a committed capture shot against
 # the released Click the project ships with. Click 8.5.0 shipped exactly that,
 # giving positional arguments a section of their own. Left gating, every such
 # upstream change reddens the whole workflow until someone chases it.
-# The last five slices (13 jobs) are the `full-include` rows below.
+# The last five slices (11 jobs) are the `full-include` rows below.
 # Runner selection favors measured speed over architecture: on Linux the ARM
 # runner beat its x86 twin by ~2x back when the axis carried ubuntu-24.04-arm
 # and ubuntu-slim, before repomatic 7.10.0 moved it to the 26.04 pair. Per OS
@@ -847,13 +847,14 @@ test-matrix.full-include = [
   { os = "ubuntu-26.04-arm", python-version = "3.15t", click-version = "stable", cloup-version = "released", state = "unstable" },
   { os = "ubuntu-26.04-arm", python-version = "3.15", click-version = "main", cloup-version = "released", state = "unstable" },
   { os = "ubuntu-26.04-arm", python-version = "3.15t", click-version = "main", cloup-version = "released", state = "unstable" },
-  # Cloup's master branch on released, stable, and main Click, latest Pythons.
+  # Cloup's master branch on released and stable Click, latest Pythons.
+  # XXX: Cloup master requires `click<9.0`, so it cannot install beside Click main:
+  # add the two Click main rows back once it accepts Click 9.
+  # https://github.com/janluke/cloup/blob/b205b26e6631a9cd76a58788e85ddb04be7dc75b/pyproject.toml#L39
   { os = "ubuntu-26.04-arm", python-version = "3.15", click-version = "released", cloup-version = "master" },
   { os = "ubuntu-26.04-arm", python-version = "3.15t", click-version = "released", cloup-version = "master" },
   { os = "ubuntu-26.04-arm", python-version = "3.15", click-version = "stable", cloup-version = "master", state = "unstable" },
   { os = "ubuntu-26.04-arm", python-version = "3.15t", click-version = "stable", cloup-version = "master", state = "unstable" },
-  { os = "ubuntu-26.04-arm", python-version = "3.15", click-version = "main", cloup-version = "master", state = "unstable" },
-  { os = "ubuntu-26.04-arm", python-version = "3.15t", click-version = "main", cloup-version = "master", state = "unstable" },
 ]
 # The suite also checks docs/ and readme.md: the test_docs_* modules,
 # test_readme and test_sphinx_crossrefs read them. These entries extend the
