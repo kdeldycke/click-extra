@@ -210,7 +210,7 @@ $ click-extra screenshot --output light-help.svg --background light -- my-cli --
 
 Both halves are needed, and they are different halves: `--theme light` is what the *CLI* renders with, `--background light` is what the *image* is drawn on. Pass one without the other and you get the washed-out screen the [theme gallery](theme.md#built-in-themes) warns about.
 
-The prompt line follows the chrome on its own. It is the one line a capture draws rather than collects, so on white it would otherwise vanish in the dark theme's near-white `invoked_command` style.
+The prompt line follows the chrome on its own. It is the one line a capture draws rather than collects, so on white it would otherwise wash out in the dark theme's cyan options.
 
 A CLI that asks gets the same answer. A capture states its chrome to the command the way a terminal would, through the `CLITHEME` and `COLORFGBG` variables that [background detection](theme.md#automatic-background-detection) reads. A CLI with [`--theme auto`](theme.md#automatic-background-detection) then renders for the window it lands in:
 

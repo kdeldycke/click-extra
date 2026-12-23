@@ -511,7 +511,7 @@ Fields not listed in `styles` keep the defaults below, taken from {py:attr}`Vers
 | `prog_name`         | `theme_slot("invoked_command")`{l=python} |
 | `version`           | `theme_slot("success")`{l=python}         |
 
-{func}`~click_extra.version.theme_slot` reads the style off the active theme each time the message renders, so these fields follow `--theme`. Under the default `dark` theme, `invoked_command` is bright white bold and `success` is green.
+{func}`~click_extra.version.theme_slot` reads the style off the active theme each time the message renders, so these fields follow `--theme`. Under the default `dark` theme, `invoked_command` is bold in the terminal's own text color, and `success` is green.
 
 The remaining fields (`module`, `module_file`, `author`, `license`) have no default style and fall back to `message_style`.
 

@@ -584,14 +584,14 @@ default_debug_uncolored_version_details = (
 default_debug_colored_version_details = (
     r"\x1b\[34mdebug\x1b\[0m: Version string template variables:\n"
     r"\x1b\[34mdebug\x1b\[0m: {module}           : <module '\S+' from '.+'>\n"
-    r"\x1b\[34mdebug\x1b\[0m: {module_name}      : \x1b\[97m\S+\x1b\[0m\n"
+    r"\x1b\[34mdebug\x1b\[0m: {module_name}      : \x1b\[1m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {module_file}      : .+\n"
     r"\x1b\[34mdebug\x1b\[0m: {module_version}   : \x1b\[32m\S+\x1b\[0m\n"
-    r"\x1b\[34mdebug\x1b\[0m: {package_name}     : \x1b\[97m\S+\x1b\[0m\n"
+    r"\x1b\[34mdebug\x1b\[0m: {package_name}     : \x1b\[1m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {package_version}  : \x1b\[32m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {author}           : .+\n"
     r"\x1b\[34mdebug\x1b\[0m: {license}          : .+\n"
-    r"\x1b\[34mdebug\x1b\[0m: {exec_name}        : \x1b\[97m\S+\x1b\[0m\n"
+    r"\x1b\[34mdebug\x1b\[0m: {exec_name}        : \x1b\[1m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {version}          : \x1b\[32m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {git_repo_path}    : \x1b\[90m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {git_branch}       : \x1b\[36m\S+\x1b\[0m\n"
@@ -608,7 +608,7 @@ default_debug_colored_version_details = (
     r"\x1b\[34mdebug\x1b\[0m: {build_os}         : \x1b\[90m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {build_target}     : \x1b\[90m\S+\x1b\[0m\n"
     r"\x1b\[34mdebug\x1b\[0m: {build_target_arch}: \x1b\[90m.+\x1b\[0m\n"
-    r"\x1b\[34mdebug\x1b\[0m: {prog_name}        : \x1b\[97m\S+\x1b\[0m\n"
+    r"\x1b\[34mdebug\x1b\[0m: {prog_name}        : \x1b\[1m\S+\x1b\[0m\n"
 )
 
 

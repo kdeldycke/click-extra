@@ -459,9 +459,11 @@ calls return the raw text unchanged.
 
 _BUILTIN_THEME_DEFINITIONS: Final[dict[str, dict[str, Any]]] = {
     # Theme tuned for terminals with a dark background. Used as the process-wide
-    # default, returned by get_default_theme().
+    # default, returned by get_default_theme(). The command name and the
+    # separators take no color, only weight: the terminal's own text color reads
+    # on any background, where bright white vanishes on white.
     "dark": {
-        "invoked_command": {"fg": "bright_white", "bold": True},
+        "invoked_command": {"bold": True},
         "heading": {"fg": "bright_blue", "underline": True},
         "constraint": {"fg": "magenta"},
         "alias": {"fg": "cyan", "bold": True},
@@ -480,7 +482,7 @@ _BUILTIN_THEME_DEFINITIONS: Final[dict[str, dict[str, Any]]] = {
         "range_label": {"fg": "cyan", "dim": True},
         "required": {"fg": "red", "dim": True},
         "argument": {"fg": "cyan", "italic": True},
-        "separator": {"fg": "bright_white", "dim": True, "bold": True},
+        "separator": {"dim": True, "bold": True},
         "deprecated": {"fg": "bright_yellow"},
         "search": {"fg": "green"},
         "success": {"fg": "green"},
@@ -516,10 +518,10 @@ _BUILTIN_THEME_DEFINITIONS: Final[dict[str, dict[str, Any]]] = {
     },
     # Theme tuned for terminals with a light/white background. Mirrors `dark`
     # but swaps the palette for one that stays legible on white: bright variants
-    # (washed-out on most terminals) become standard counterparts, bright_white
-    # becomes black, and cyan accents become blue (cyan on white is hard to read).
+    # (washed-out on most terminals) become standard counterparts, and cyan
+    # accents become blue (cyan on white is hard to read).
     "light": {
-        "invoked_command": {"fg": "black", "bold": True},
+        "invoked_command": {"bold": True},
         "heading": {"fg": "magenta", "underline": True},
         "constraint": {"fg": "magenta"},
         "alias": {"fg": "blue", "bold": True},
@@ -538,7 +540,7 @@ _BUILTIN_THEME_DEFINITIONS: Final[dict[str, dict[str, Any]]] = {
         "range_label": {"fg": "blue", "dim": True},
         "required": {"fg": "red", "dim": True},
         "argument": {"fg": "blue", "italic": True},
-        "separator": {"fg": "black", "dim": True, "bold": True},
+        "separator": {"dim": True, "bold": True},
         "deprecated": {"fg": "red"},
         "search": {"fg": "green"},
         "success": {"fg": "green"},

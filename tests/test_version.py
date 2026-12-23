@@ -106,7 +106,7 @@ def test_standalone_version_option(invoke, cmd_decorator, option_decorator):
 
     result = invoke(standalone_option, "--version", color=True)
     assert re.fullmatch(
-        rf"\x1b\[97m\x1b\[1mstandalone-option\x1b\[0m, version \x1b\[32m{_ver}\x1b\[0m\n",
+        rf"\x1b\[1mstandalone-option\x1b\[0m, version \x1b\[32m{_ver}\x1b\[0m\n",
         result.output,
     )
     assert result.exit_code == 0
@@ -129,7 +129,7 @@ def test_debug_output(invoke, cmd_decorator, option_decorator, assert_output_reg
         (
             default_debug_colored_logging
             + default_debug_colored_version_details
-            + r"\x1b\[97m\x1b\[1mdebug-output\x1b\[0m, "
+            + r"\x1b\[1mdebug-output\x1b\[0m, "
             rf"version \x1b\[32m{_ver}\x1b\[0m\n" + default_debug_colored_log_end
         ),
     )
@@ -145,7 +145,7 @@ def test_set_version(invoke):
     # Test default coloring.
     result = invoke(color_cli2, "--version", color=True)
     assert result.stdout == (
-        "\x1b[97m\x1b[1mcolor-cli2\x1b[0m, version \x1b[32m1.2.3.4\x1b[0m\n"
+        "\x1b[1mcolor-cli2\x1b[0m, version \x1b[32m1.2.3.4\x1b[0m\n"
     )
     assert not result.stderr
     assert result.exit_code == 0
@@ -166,7 +166,7 @@ def test_set_version_positional(invoke):
 
     result = invoke(color_cli2b, "--version", color=True)
     assert result.stdout == (
-        "\x1b[97m\x1b[1mcolor-cli2b\x1b[0m, version \x1b[32m1.2.3.4\x1b[0m\n"
+        "\x1b[1mcolor-cli2b\x1b[0m, version \x1b[32m1.2.3.4\x1b[0m\n"
     )
     assert not result.stderr
     assert result.exit_code == 0
@@ -198,7 +198,7 @@ def test_version_option_conflicting_version():
         (
             "{prog_name}, version {version}",
             (
-                r"\x1b\[97m\x1b\[1mcolor-cli3\x1b\[0m, "
+                r"\x1b\[1mcolor-cli3\x1b\[0m, "
                 rf"version \x1b\[32m{_ver}"
                 r"\x1b\[0m\n"
             ),
@@ -206,17 +206,17 @@ def test_version_option_conflicting_version():
         (
             "{prog_name} v{version} - {package_name}",
             (
-                r"\x1b\[97m\x1b\[1mcolor-cli3\x1b\[0m "
+                r"\x1b\[1mcolor-cli3\x1b\[0m "
                 rf"v\x1b\[32m{_ver}"
                 r"\x1b\[0m - "
-                r"\x1b\[97m\x1b\[1mclick_extra"
+                r"\x1b\[1mclick_extra"
                 r"\x1b\[0m\n"
             ),
         ),
         (
             "{prog_name}, version {version} (from {module.__name__})",
             (
-                r"\x1b\[97m\x1b\[1mcolor-cli3\x1b\[0m, "
+                r"\x1b\[1mcolor-cli3\x1b\[0m, "
                 rf"version \x1b\[32m{_ver}\x1b\[0m "
                 r"\(from [\w.]+\)\n"
             ),
@@ -1016,7 +1016,7 @@ def test_integrated_version_option_precedence(invoke, params):
 
     result = invoke(color_cli4, "--version", params, color=True)
     assert result.stdout == (
-        "\x1b[97m\x1b[1mcolor-cli4\x1b[0m, version \x1b[32m1.2.3.4\x1b[0m\n"
+        "\x1b[1mcolor-cli4\x1b[0m, version \x1b[32m1.2.3.4\x1b[0m\n"
     )
     assert not result.stderr
     assert result.exit_code == 0
@@ -1032,12 +1032,12 @@ def test_version_fields_forwarded_to_version_option(invoke):
 
     # prog_name controls --version output.
     result = invoke(prog_name_cli, "--version", color=True)
-    assert "\x1b[97m\x1b[1mMy Tool\x1b[0m, version" in result.output
+    assert "\x1b[1mMy Tool\x1b[0m, version" in result.output
     assert result.exit_code == 0
 
     # name controls the usage line.
     result = invoke(prog_name_cli, "--help", color=True)
-    assert "\x1b[97m\x1b[1mmy-tool\x1b[0m" in result.output
+    assert "\x1b[1mmy-tool\x1b[0m" in result.output
     assert result.exit_code == 0
 
     # All default extra options are preserved.
@@ -1057,11 +1057,11 @@ def test_version_fields_forwarded_on_group(invoke):
         pass
 
     result = invoke(prog_name_grp, "--version", color=True)
-    assert "\x1b[97m\x1b[1mMy Group\x1b[0m, version" in result.output
+    assert "\x1b[1mMy Group\x1b[0m, version" in result.output
     assert result.exit_code == 0
 
     result = invoke(prog_name_grp, "--help", color=True)
-    assert "\x1b[97m\x1b[1mmy-grp\x1b[0m" in result.output
+    assert "\x1b[1mmy-grp\x1b[0m" in result.output
     assert result.exit_code == 0
 
 
@@ -1144,9 +1144,7 @@ def test_color_option_precedence(invoke):
     assert result.exit_code == 0
 
     result = invoke(color_cli6, "--version", "--no-color", "command1", color=True)
-    assert result.stdout == (
-        "\x1b[97m\x1b[1mcolor-cli6\x1b[0m, version \x1b[32m2.1.9\x1b[0m\n"
-    )
+    assert result.stdout == ("\x1b[1mcolor-cli6\x1b[0m, version \x1b[32m2.1.9\x1b[0m\n")
     assert not result.stderr
     assert result.exit_code == 0
 
@@ -2101,16 +2099,16 @@ def test_screen_skipped_when_accessible(invoke, screen_cli, terminal_width):
 @pytest.mark.parametrize(
     ("theme", "expected"),
     (
-        ("dark", "\x1b[97m\x1b[1mcli\x1b[0m, version \x1b[32m1.2.3\x1b[0m"),
-        ("light", "\x1b[30m\x1b[1mcli\x1b[0m, version \x1b[32m1.2.3\x1b[0m"),
+        ("dark", "\x1b[1mcli\x1b[0m, version \x1b[32m1.2.3\x1b[0m"),
+        ("light", "\x1b[1mcli\x1b[0m, version \x1b[32m1.2.3\x1b[0m"),
         ("manpage", "\x1b[1mcli\x1b[0m, version 1.2.3"),
     ),
 )
 def test_version_message_follows_the_theme(invoke, theme, expected):
     """The message is painted from the active palette, not from a frozen copy.
 
-    A palette captured at import would print the program name bright white
-    under every theme, which on a light terminal is white on white.
+    A palette captured at import would paint the version green under every
+    theme, even under `manpage`, which has no color.
     """
 
     @group(version_fields={"version": "1.2.3"})
