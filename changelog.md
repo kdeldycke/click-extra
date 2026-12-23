@@ -1,5 +1,10 @@
 # Changelog
 
+## [`10.6.2.dev0` (unreleased)](https://github.com/kdeldycke/click-extra/compare/v10.6.1...main)
+
+> [!WARNING]
+> This version is **not released yet** and is under active development.
+
 ## [`10.6.1` (2026-12-23)](https://github.com/kdeldycke/click-extra/compare/v10.6.0...v10.6.1)
 
 - Name the page and the line of a failed `click:run` assertion in its error, which a parallel Sphinx build showed as a bare `AssertionError`.
