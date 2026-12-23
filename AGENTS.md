@@ -55,6 +55,7 @@ Every public module of `click_extra` and `tests` has an API page of its own, lik
 - **`[tool.pytest].addopts` carries no coverage flag.** It holds only what applies everywhere (`--durations`, `--import-mode=importlib`), so a local `uv run pytest` stays fast, coverage-free and ungated. The matrix `tests` job in `tests.yaml` runs the suite under `coverage run`, not pytest-cov, because the `pytest11` entry point imports the whole package before pytest-cov starts. It is the only job that runs the whole suite, and therefore the only one that can clear the floor. The `once-tests` job deliberately passes none: measuring its slice would gate nothing.
 - Coverage is gated by the `[tool.coverage] report.fail_under` ratchet, with no external coverage service behind it.
 - **A test that a Click or Cloup development branch can break stays on the matrix, never under `once`.** The cells tracking those branches run `-m "not once"`, so a `once` test never meets the next Click or Cloup.
+- **The Bash sandbox of Claude Code fails two groups of tests** (Claude Code `2.1.331`). The `pytest-httpserver` tests stop on `PermissionError: [Errno 1] Operation not permitted`, as the sandbox denies a socket bind. The recording tests fail on `OSError: out of pty devices`, as the sandbox opens no pseudo-terminal. The process-tree tests skip there. Run the suite with the sandbox off.
 
 ### Benchmark and comparison table ordering
 
