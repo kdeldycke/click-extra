@@ -268,7 +268,7 @@ wheels = [
 
 [[package]]
 name = "click-extra"
-version = "10.6.1.dev0"
+version = "10.6.1"
 source = { editable = "." }
 dependencies = [
     { name = "click" },
