@@ -1,9 +1,6 @@
 # Changelog
 
-## [`10.6.1.dev0` (unreleased)](https://github.com/kdeldycke/click-extra/compare/v10.6.0...main)
-
-> [!WARNING]
-> This version is **not released yet** and is under active development.
+## [`10.6.1` (2026-12-23)](https://github.com/kdeldycke/click-extra/compare/v10.6.0...v10.6.1)
 
 - Name the page and the line of a failed `click:run` assertion in its error, which a parallel Sphinx build showed as a bare `AssertionError`.
 - Draw the command name and the separators of the `dark` and `light` themes in the terminal's own text color.
