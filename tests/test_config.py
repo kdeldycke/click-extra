@@ -971,6 +971,26 @@ def test_conf_named_pipe(invoke, simple_config_cli, tmp_path):
     assert result.exit_code == 0
 
 
+@skip_windows(reason="os.mkfifo() does not exist on Windows.")
+def test_conf_named_pipe_not_utf8(invoke, simple_config_cli, tmp_path):
+    """A named pipe that is not UTF-8 fails like such a file, with no traceback."""
+    pipe = tmp_path / "configuration.toml"
+    os.mkfifo(pipe)
+    # A UTF-16 file, as some Windows editors save one, opens on a byte that UTF-8
+    # rejects.
+    writer = threading.Thread(
+        target=pipe.write_bytes,
+        args=(TOML_FILE.encode("UTF-16"),),
+        daemon=True,
+    )
+    writer.start()
+    result = invoke(simple_config_cli, "--config", str(pipe), "default", color=False)
+    writer.join(timeout=10)
+    assert not result.stdout
+    assert "critical: Error parsing file as" in result.stderr
+    assert result.exit_code == 2
+
+
 def test_no_config_option(invoke, simple_config_cli, create_config):
     conf_path = create_config("dummy.toml", TOML_FILE)
 

@@ -278,8 +278,8 @@ class ConfigDiscovery:
 
         A local file whose name matches no file format pattern is never read. It is
         returned with an empty placeholder as its content when the file is empty,
-        and skipped otherwise. A file that cannot be read, or does not decode as
-        UTF-8, is skipped, like a file that no format parses.
+        and skipped otherwise. A file or a stream that cannot be read, or does not
+        decode as UTF-8, is skipped, like a file that no format parses.
 
         Also includes lookups into parents directories if `self.search_parents` is
         `True`.
@@ -344,7 +344,14 @@ class ConfigDiscovery:
             if stat.S_ISCHR(mode) or stat.S_ISFIFO(mode):
                 stream = Path(pattern)
                 logger.debug(f"Read {stream} as a stream.")
-                yield stream, stream.read_text(encoding="UTF-8"), None
+                # A stream that cannot be read, or is not UTF-8, is skipped like a
+                # file below.
+                try:
+                    content = stream.read_text(encoding="UTF-8")
+                except (OSError, UnicodeDecodeError) as ex:
+                    logger.debug(f"Cannot read {stream}: {ex}")
+                    return
+                yield stream, content, None
                 return
 
             # No file matches below a folder that does not exist. Testing for it
