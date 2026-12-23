@@ -303,7 +303,6 @@ def child() -> None:
     """Draw Tachyon's live mode on this terminal, from synthetic samples."""
     # Imported here, like in bakery(): curses is missing from Windows too.
     import curses
-
     from profiling.sampling.live_collector import LiveStatsCollector
 
     rng = random.Random(1907)

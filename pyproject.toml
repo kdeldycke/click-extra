@@ -389,7 +389,7 @@ preview = true
 # root-logger-call: tests call the root logger to check what it captures, and
 #   some helpers log through it on purpose.
 #   See: https://docs.astral.sh/ruff/rules/root-logger-call/
-lint.ignore = [ "escape-sequence-in-docstring", "function-call-in-default-argument", "root-logger-call" ]
+lint.ignore = [ "escape-sequence-in-docstring", "function-call-in-parameter-default", "root-logger-call" ]
 
 [tool.typos]
 # Correct capitalization for proper nouns, plus "PATCHed"
