@@ -37,6 +37,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import traceback
 from functools import partial
 
 import click
@@ -367,6 +368,9 @@ class ClickRunner(CliRunner):
 
         :raises RuntimeError: when the body assigns a variable named like one of
             these functions, naming the document line that does.
+        :raises AssertionError: when an assertion of the body fails, naming the
+            document line that failed and quoting it. The original error is its
+            `__cause__`.
         """
         source_code, location = directive_source(directive)
 
@@ -412,5 +416,45 @@ class ClickRunner(CliRunner):
 
         # The tree the conflict check walked is the code to run, so the source
         # is parsed once.
-        exec(compile(tree, location, "exec"), self.namespace, local_vars)
+        try:
+            exec(compile(tree, location, "exec"), self.namespace, local_vars)
+        except AssertionError as error:
+            raise _locate_assertion(error, directive, source_code, location) from error
         return buffer
+
+
+def _locate_assertion(
+    error: AssertionError,
+    directive: SphinxDirective,
+    source_code: str,
+    location: str,
+) -> AssertionError:
+    """Return an `AssertionError` that names the document line `error` came from.
+
+    A parallel build reports a failed worker with the first line of its
+    exception alone, so a bare `assert` that fails reads as
+    `SphinxParallelError: AssertionError`, with no page. The message of the
+    returned error names the page, the line and the source of that line, then
+    the message of `error`, if it has one.
+
+    The line is the deepest frame that runs the block itself: an assertion that
+    fails in a function the block calls is located at the call. The `<module>`
+    frame of the block is always on the traceback, so there is one.
+
+    :param location: The file name the block was compiled under.
+    """
+    lineno = [
+        line
+        for frame, line in traceback.walk_tb(error.__traceback__)
+        if frame.f_code.co_filename == location
+    ][-1]
+    source_file, _ = directive.get_source_info()
+    # Same arithmetic as the variable-conflict error of `ClickRunner.run_cli`.
+    doc_lineno = directive.abs_content_offset + lineno  # ty: ignore[missing-attribute]
+    message = (
+        f"{source_file}:{doc_lineno}: {directive.name} assertion failed: "
+        f"{source_code.splitlines()[lineno - 1].strip()}"
+    )
+    if str(error):
+        message += f" ({error})"
+    return AssertionError(message)

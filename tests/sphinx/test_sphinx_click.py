@@ -22,6 +22,7 @@ import logging
 import os
 import re
 import sys
+import traceback
 from html import unescape
 from logging.handlers import BufferingHandler
 from pathlib import Path
@@ -924,6 +925,80 @@ def test_directive_variable_conflict(
         rf"Line: {var_name} = \"Do not overwrite me!\""
     )
     assert re.fullmatch(expected_pattern, str(exc_info.value))
+
+
+@pytest.mark.parametrize(
+    ("sphinx_app_for_format", "content", "failing_line", "suffix"),
+    [
+        pytest.param(
+            FormatType.MYST,
+            """\
+            ```{click:source}
+            from click import command, echo
+
+            @command
+            def harvest():
+                echo("3 apples")
+            ```
+
+            ```{click:run}
+            result = invoke(harvest)
+            assert result.exit_code == 0
+            assert result.output == "4 pears\\n"
+            ```
+            """,
+            'assert result.output == "4 pears\\n"',
+            "",
+            id="myst-bare-assert",
+        ),
+        pytest.param(
+            FormatType.RST,
+            """\
+            .. click:source::
+
+                from click import command, echo
+
+                @command
+                def harvest():
+                    echo("3 apples")
+
+            .. click:run::
+
+                result = invoke(harvest)
+                assert "pears" in result.output, "no pears picked"
+                assert result.exit_code == 0
+            """,
+            'assert "pears" in result.output, "no pears picked"',
+            " (no pears picked)",
+            id="rst-assert-with-message",
+        ),
+    ],
+    indirect=["sphinx_app_for_format"],
+)
+def test_failed_assertion_names_its_document_line(
+    sphinx_app_for_format, content, failing_line, suffix
+):
+    """A failed assertion of a block names its page and line.
+
+    A parallel build prints the first line of the exception of a failed worker
+    and nothing else, the way `sphinx.util.parallel` formats it.
+    """
+    content = dedent(content)
+    doc_lineno = [line.strip() for line in content.splitlines()].index(failing_line) + 1
+
+    with pytest.raises(AssertionError) as exc_info:
+        sphinx_app_for_format.build_document(content)
+
+    error = exc_info.value
+    first_line = traceback.format_exception_only(type(error), error)[0].strip()
+    assert re.fullmatch(
+        r"AssertionError: .+index"
+        + re.escape(sphinx_app_for_format.format_type.value)
+        + rf":{doc_lineno}: click:run assertion failed: "
+        + re.escape(failing_line + suffix),
+        first_line,
+    )
+    assert isinstance(error.__cause__, AssertionError)
 
 
 GENERATED_BLOCK_ANCHOR = "from click_extra import command, echo"

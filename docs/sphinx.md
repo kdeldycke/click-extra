@@ -704,7 +704,7 @@ The block collects the `result` of the `invoke` call, then inspects its `exit_co
 If the CLI changes and its help screen is no longer what the test expects, the build breaks with a message similar to:
 
 ```{code-block} text
-:emphasize-lines: 22
+:emphasize-lines: 23
 Versions
 ========
 
@@ -725,12 +725,15 @@ Loaded Extensions
 Traceback
 =========
 
-      File "(...)/click-extra/docs/sphinx.md:197", line 5, in <module>
-    AssertionError: Usage line not found in help screen
+      File "(...)/click_extra/sphinx/click_runner.py", line 422, in run_cli
+        raise _locate_assertion(error, directive, source_code, location) from error
+    AssertionError: (...)/docs/index.md:16: click:run assertion failed: assert "Usage: yo-cli [OPTIONS]" in result.stdout, "Usage line not found in help screen" (Usage line not found in help screen)
 
 The full traceback has been saved in:
 /var/folders/gr/1frk79j52flczzs2rrpfnkl80000gn/T/sphinx-err-5l6axu9g.log
 ```
+
+The error names the page and the line of the failed assertion, and quotes that line. A parallel build, like one with `--jobs auto`, shows no frame of the page, so this line alone locates the failure.
 
 Having your build fails when something unexpected happens is a great signal to catch regressions early.
 

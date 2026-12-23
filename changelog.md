@@ -6,6 +6,7 @@
 > This version is **not released yet** and is under active development.
 
 - Draw the command name and the separators of the `dark` and `light` themes in the terminal's own text color, so they read on any background.
+- Name the page and the line of a failed `click:run` assertion in its error, which a parallel Sphinx build showed as a bare `AssertionError`.
 - Fix the configuration search crashing on a file it cannot read, and on a `pyproject.toml` file that is not UTF-8.
 
 ## [`10.6.0` (2026-12-21)](https://github.com/kdeldycke/click-extra/compare/v10.5.0...v10.6.0)
