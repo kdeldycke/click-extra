@@ -60,6 +60,7 @@ from .styling import Style
 from .theme import get_current_theme
 from .version_facts import (
     GIT_RESOLVERS,
+    _installed,
     archival_field,
     default_facts,
     direct_url_field,
@@ -118,6 +119,49 @@ def _is_plumbing(module_name: str) -> bool:
     """
     top_level = module_name.partition(".")[0]
     return top_level in _CLI_ECOSYSTEM_PACKAGES and not is_main_module(module_name)
+
+
+def _distribution_of_module(module_name: str, package_name: str | None) -> str | None:
+    """The installed distribution that provides the module *module_name*, or `None`.
+
+    {func}`~click_extra.version_facts.distribution_of` resolves *package_name*,
+    the package of the module. A subpackage that no distribution goes by, like
+    `orchard.cli` for a CLI in `orchard/cli/main.py`, resolves through its
+    top-level package instead: {func}`importlib.metadata.packages_distributions`
+    maps top-level names only.
+
+    Plumbing that {func}`_is_plumbing` recognizes keeps its own package. Its
+    distribution only stands in for the CLI that the stack walk did not reach,
+    and the `click_extra.sphinx` subpackage of the `click:run` directive resolves
+    to nothing on purpose: a command that a page of documentation declares
+    reports no version of Click Extra.
+    """
+    if (
+        package_name
+        and "." in package_name
+        and not _is_plumbing(module_name)
+        and not _installed(package_name)
+    ):
+        package_name = package_name.partition(".")[0]
+    return distribution_of(package_name)
+
+
+def _is_installed_cli(module: ModuleType) -> bool:
+    """Whether an installed distribution outside the ecosystem provides *module*.
+
+    Such a module holds the CLI of a package, which a test suite drives through a
+    `CliRunner`. A test module is not one: no distribution provides it.
+
+    The check reads only whether a distribution goes by the top-level package of
+    the module, and logs nothing. It misses a package whose import name differs
+    from the name of its distribution, like `PIL` for `Pillow`: the lookup through
+    {func}`importlib.metadata.packages_distributions` scans every installed
+    distribution, and each run of a CLI that a test declares would pay for it.
+    """
+    package_name = module.__package__
+    if not package_name or _is_plumbing(module.__name__):
+        return False
+    return _installed(package_name.partition(".")[0])
 
 
 def theme_slot(slot: str) -> IStyle:
@@ -697,14 +741,14 @@ class VersionOption(ExtraOption):
         # walk stops on it when a thread or an executor starts the command, like
         # `threading.Thread(target=cli.main)`.
         #
-        # Ecosystem plumbing that no installed distribution provides is another
-        # case: the walk ran out of user frames and stopped on the runner that
-        # invoked an imported command. Both halves of that test matter. A runner
-        # living in a real distribution (`click.testing`, `click_extra.testing`)
-        # keeps its own module, which is what a CLI declared in the module driving
-        # the runner relies on. Among runners, only one under a subpackage that
-        # resolves to nothing (`click_extra.sphinx`, which the `click:run`
-        # directive invokes through) reaches the fallback.
+        # Ecosystem plumbing is another case: the walk ran out of user frames and
+        # stopped on the runner that invoked an imported command. Plumbing that no
+        # installed distribution provides always defers: that is the subpackage of
+        # the `click:run` directive, `click_extra.sphinx`. A runner of a real
+        # distribution (`click.testing`, `click_extra.testing`) defers only to the
+        # module of an installed CLI, like the package that a test suite drives.
+        # A CLI that a test module declares keeps the runner's module, as no
+        # distribution provides the test module.
         #
         # Ecosystem plumbing with no caller is deferred whatever its distribution:
         # the walk ran out of frames and fell back to the outermost one. That is
@@ -720,14 +764,17 @@ class VersionOption(ExtraOption):
         # off the parent package.
         launcher = module.__name__ == "__main__" and not module.__package__
         stdlib = module.__name__.partition(".")[0] in sys.stdlib_module_names
-        plumbing = _is_plumbing(module.__name__) and (
+        ecosystem = _is_plumbing(module.__name__)
+        plumbing = ecosystem and (
             frame.f_back is None or distribution_of(module.__package__) is None
         )
-        if launcher or stdlib or plumbing:
+        if launcher or stdlib or ecosystem:
             ctx = click.get_current_context(silent=True)
             if ctx is not None:
                 from_command = self.command_module(ctx)
-                if from_command is not None:
+                if from_command is not None and (
+                    launcher or stdlib or plumbing or _is_installed_cli(from_command)
+                ):
                     return from_command
 
         return module
@@ -813,10 +860,9 @@ class VersionOption(ExtraOption):
         """{attr}`package_name`, an *import* name, resolved to the installed
         distribution name {mod}`importlib.metadata` looks up.
 
-        See {func}`~click_extra.version_facts.distribution_of` for the resolution
-        rules.
+        See {func}`_distribution_of_module` for the resolution rules.
         """
-        return distribution_of(self.package_name)
+        return _distribution_of_module(self.module_name, self.package_name)
 
     @cached_property
     def package_version(self) -> str | None:

@@ -948,6 +948,81 @@ def test_package_version_without_a_cli_frame(tmp_path, runner_source):
     assert strip_ansi(result.stdout) == "cli, version 1.2.3\n"
 
 
+RUNNER_CALLER = dedent("""\
+    import contextlib
+    import io
+    import sys
+
+    from {runner} import CliRunner
+    from {module} import cli
+
+    # The runner of Click Extra prints a trace of each run: keep only its result.
+    with contextlib.redirect_stdout(io.StringIO()):
+        result = CliRunner().invoke(cli, ["--version"], color=False)
+    sys.stdout.write(result.output)
+    """)
+"""A script that runs `--version` of an imported command under a `CliRunner`."""
+
+
+@pytest.mark.parametrize("layout", ("cli.py", "cli/main.py"))
+@pytest.mark.parametrize("runner", (None, "click.testing", "click_extra.testing"))
+def test_installed_cli_version_under_any_caller(tmp_path, layout, runner):
+    """An installed CLI prints the version of its distribution, whatever calls it.
+
+    The package has no `__version__`, so the version can only come from the
+    metadata of its distribution. `None` stands for the launcher of a console
+    script. A `CliRunner` invokes the imported command from a module of its own
+    distribution, where the stack walk stops: the module of the command's callback
+    then names the CLI. A CLI in a subpackage, like `orchard/cli/main.py`, reads
+    the distribution of its top-level package.
+
+    Each caller runs in a new interpreter, as the version option keeps the first
+    answer of a process.
+    """
+    info = tmp_path / "orchard-1.2.3.dist-info"
+    info.mkdir()
+    (info / "METADATA").write_text(
+        "Metadata-Version: 2.1\nName: orchard\nVersion: 1.2.3\n", encoding="UTF-8"
+    )
+    source = tmp_path / "orchard" / layout
+    source.parent.mkdir(parents=True, exist_ok=True)
+    for folder in {tmp_path / "orchard", source.parent}:
+        (folder / "__init__.py").write_text("", encoding="UTF-8")
+    source.write_text(
+        dedent("""\
+            from click_extra import command, echo
+
+
+            @command
+            def cli():
+                echo("Sunny.")
+            """),
+        encoding="UTF-8",
+    )
+    module = ".".join(source.relative_to(tmp_path).with_suffix("").parts)
+    script = tmp_path / "orchard-caller.py"
+    if runner:
+        script.write_text(
+            RUNNER_CALLER.format(runner=runner, module=module), encoding="UTF-8"
+        )
+    else:
+        script.write_text(
+            NUITKA_RUNNER.format(module=module, function="cli"), encoding="UTF-8"
+        )
+
+    result = subprocess.run(
+        [sys.executable, str(script), "--version"],
+        capture_output=True,
+        text=True,
+        encoding="UTF-8",
+        cwd=tmp_path,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert strip_ansi(result.stdout) == "cli, version 1.2.3\n"
+
+
 SUBCOMMAND_VERSION_CLI = dedent("""\
     from click_extra import echo, group, version_option
 
