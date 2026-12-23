@@ -735,9 +735,9 @@ The full traceback has been saved in:
 
 The error names the page and the line of the failed assertion, and quotes that line. A parallel build, like one with `--jobs auto`, shows no frame of the page, so this line alone locates the failure.
 
-Having your build fails when something unexpected happens is a great signal to catch regressions early.
+Having your build fail when something unexpected happens is a great signal to catch regressions early.
 
-On the other hand, if the build succeed, the `click:run` block will render as usual with the result of the invocation:
+On the other hand, if the build succeeds, the `click:run` block will render as usual with the result of the invocation:
 
 ```{click:source}
 :hide-source:
