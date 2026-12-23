@@ -37,7 +37,7 @@ For terminal sessions with colored output, `ansi-shell-session` is the most comm
 ````{code-block} markdown
 ```ansi-shell-session
 $ my-cli --help
-[1mUsage:[0m [97mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
+[1mUsage:[0m [1mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
 
   Manage recipes and shopping lists.
 
@@ -51,7 +51,7 @@ With the plugin enabled, that source renders in full color:
 
 ```{code-block} ansi-shell-session
 $ my-cli --help
-[1mUsage:[0m [97mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
+[1mUsage:[0m [1mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
 
   Manage recipes and shopping lists.
 

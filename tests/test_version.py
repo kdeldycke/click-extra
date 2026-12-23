@@ -964,30 +964,45 @@ RUNNER_CALLER = dedent("""\
 """A script that runs `--version` of an imported command under a `CliRunner`."""
 
 
-@pytest.mark.parametrize("layout", ("cli.py", "cli/main.py"))
+@pytest.mark.parametrize(
+    ("layout", "distribution"),
+    (
+        pytest.param("orchard/cli.py", "orchard", id="package"),
+        pytest.param("orchard/cli/main.py", "orchard", id="subpackage"),
+        pytest.param("acme/orchard/cli.py", "acme-orchard", id="namespace-package"),
+        pytest.param(
+            "acme/orchard/cli/main.py", "acme-orchard", id="namespace-subpackage"
+        ),
+    ),
+)
 @pytest.mark.parametrize("runner", (None, "click.testing", "click_extra.testing"))
-def test_installed_cli_version_under_any_caller(tmp_path, layout, runner):
+def test_installed_cli_version_under_any_caller(tmp_path, layout, distribution, runner):
     """An installed CLI prints the version of its distribution, whatever calls it.
 
     The package has no `__version__`, so the version can only come from the
     metadata of its distribution. `None` stands for the launcher of a console
     script. A `CliRunner` invokes the imported command from a module of its own
     distribution, where the stack walk stops: the module of the command's callback
-    then names the CLI. A CLI in a subpackage, like `orchard/cli/main.py`, reads
-    the distribution of its top-level package.
+    then names the CLI. The CLI reads the distribution that goes by its package,
+    or else by the nearest parent package. That is `orchard` for
+    `orchard/cli/main.py`. It is `acme-orchard` for `acme/orchard/cli.py` and
+    `acme/orchard/cli/main.py`, as no distribution goes by the namespace `acme`.
 
     Each caller runs in a new interpreter, as the version option keeps the first
     answer of a process.
     """
-    info = tmp_path / "orchard-1.2.3.dist-info"
+    info = tmp_path / f"{distribution.replace('-', '_')}-1.2.3.dist-info"
     info.mkdir()
     (info / "METADATA").write_text(
-        "Metadata-Version: 2.1\nName: orchard\nVersion: 1.2.3\n", encoding="UTF-8"
+        f"Metadata-Version: 2.1\nName: {distribution}\nVersion: 1.2.3\n",
+        encoding="UTF-8",
     )
-    source = tmp_path / "orchard" / layout
-    source.parent.mkdir(parents=True, exist_ok=True)
-    for folder in {tmp_path / "orchard", source.parent}:
-        (folder / "__init__.py").write_text("", encoding="UTF-8")
+    source = tmp_path / layout
+    source.parent.mkdir(parents=True)
+    # Each folder is a regular package, but the namespace `acme`.
+    for folder in source.relative_to(tmp_path).parents[:-1]:
+        if folder.name != "acme":
+            (tmp_path / folder / "__init__.py").write_text("", encoding="UTF-8")
     source.write_text(
         dedent("""\
             from click_extra import command, echo

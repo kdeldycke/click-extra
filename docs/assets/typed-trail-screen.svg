@@ -15,7 +15,7 @@
         font-family: 'Fira Code', 'Cascadia Code', Menlo, Consolas, monospace;
     }
     .typed-trail-screen-r1 { fill: #878887 }
-    .typed-trail-screen-r2 { fill: #eeeeec;font-weight: bold }
+    .typed-trail-screen-r2 { fill: #c5c8c6;font-weight: bold }
     .typed-trail-screen-r3 { fill: #c5c8c6 }
     .typed-trail-screen-r4 { fill: #4e9a06 }
     .typed-trail-screen-r5 { fill: #cc0000 }

@@ -204,7 +204,8 @@ PROMPT_THEMES: dict[TerminalBackground, HelpTheme | None] = {
 The captured output arrives already colored by the CLI that produced it, under
 whatever theme *that* run was told to use. The prompt is the one line this
 process draws itself, so it is the one that would otherwise land on white
-chrome in the dark default's near-white `invoked_command` style, invisible.
+chrome in the palette of the dark default, whose cyan options and yellow variable
+names are hard to read on white.
 
 `None` keeps whatever theme the invocation already runs under.
 """

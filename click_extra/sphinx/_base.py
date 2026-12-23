@@ -86,7 +86,7 @@ class ContentOffsetMixin(SphinxDirective):
         different places: docutils from the top of the document, `myst-parser`
         from the directive's own first line. Everything naming a document line
         reads this property instead, so the two conventions are reconciled in
-        one place: the variable-conflict error of
+        one place: the variable-conflict and failed-assertion errors of
         {meth}`~click_extra.sphinx.click_runner.ClickRunner.run_cli`, and the
         source-line labels {func}`parse_into_section` attaches to a generated
         block.

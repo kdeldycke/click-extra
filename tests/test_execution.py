@@ -1284,16 +1284,19 @@ def test_format_cli_prompt_honors_an_explicit_theme():
 
     Every slot follows, the binary name included: that one is styled a level
     down, in {func}`~click_extra.execution.highlight_bin_name`, which would
-    otherwise read the active theme on its own and leave a light capture's
-    prompt in the dark theme's near-white.
+    otherwise read the active theme on its own. A light capture's prompt would
+    then keep the near-white command name of a theme like `dracula`.
+
+    `dracula` styles each slot of the line apart from the default `dark`, so each
+    assertion holds only when the explicit palette reaches that slot.
     """
-    light = BUILTIN_THEMES["light"]
-    prompt = format_cli_prompt(("mas", "list", "--quiet"), theme=light)
-    assert f"{light.invoked_command('mas')} list " in prompt
-    assert prompt.endswith(light.option("--quiet"))
-    assert prompt.startswith(light.bracket(PROMPT.rstrip()) + " ")
+    dracula = BUILTIN_THEMES["dracula"]
+    prompt = format_cli_prompt(("mas", "list", "--quiet"), theme=dracula)
+    assert f"{dracula.invoked_command('mas')} list " in prompt
+    assert prompt.endswith(dracula.option("--quiet"))
+    assert prompt.startswith(dracula.bracket(PROMPT.rstrip()) + " ")
     # The active theme is what an unqualified call keeps rendering with.
-    assert format_cli_prompt(("mas",)) != prompt
+    assert format_cli_prompt(("mas", "list", "--quiet")) != prompt
 
 
 @pytest.mark.parametrize(

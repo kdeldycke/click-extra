@@ -121,14 +121,32 @@ def _is_plumbing(module_name: str) -> bool:
     return top_level in _CLI_ECOSYSTEM_PACKAGES and not is_main_module(module_name)
 
 
+def _nearest_installed_package(package_name: str) -> str | None:
+    """*package_name* or its nearest parent that a distribution goes by, or `None`.
+
+    The walk goes from `acme.orchard.cli` to `acme.orchard`, then to `acme`. A
+    package of a namespace thus finds the distribution named after it, like
+    `acme-orchard` for `acme.orchard`, as no distribution goes by the namespace
+    `acme`. Each step looks up one name: no step scans every installed
+    distribution.
+    """
+    parts = package_name.split(".")
+    for end in range(len(parts), 0, -1):
+        candidate = ".".join(parts[:end])
+        if _installed(candidate):
+            return candidate
+    return None
+
+
 def _distribution_of_module(module_name: str, package_name: str | None) -> str | None:
     """The installed distribution that provides the module *module_name*, or `None`.
 
     {func}`~click_extra.version_facts.distribution_of` resolves *package_name*,
-    the package of the module. A subpackage that no distribution goes by, like
-    `orchard.cli` for a CLI in `orchard/cli/main.py`, resolves through its
-    top-level package instead: {func}`importlib.metadata.packages_distributions`
-    maps top-level names only.
+    the package of the module. A subpackage that no distribution goes by
+    resolves through its nearest parent that one goes by, like `orchard` for a CLI
+    in `orchard/cli/main.py`. With no such parent, it resolves through its
+    top-level package: {func}`importlib.metadata.packages_distributions` maps
+    top-level names only.
 
     Plumbing that {func}`_is_plumbing` recognizes keeps its own package. Its
     distribution only stands in for the CLI that the stack walk did not reach,
@@ -136,13 +154,10 @@ def _distribution_of_module(module_name: str, package_name: str | None) -> str |
     to nothing on purpose: a command that a page of documentation declares
     reports no version of Click Extra.
     """
-    if (
-        package_name
-        and "." in package_name
-        and not _is_plumbing(module_name)
-        and not _installed(package_name)
-    ):
-        package_name = package_name.partition(".")[0]
+    if package_name and "." in package_name and not _is_plumbing(module_name):
+        package_name = (
+            _nearest_installed_package(package_name) or package_name.partition(".")[0]
+        )
     return distribution_of(package_name)
 
 
@@ -152,16 +167,17 @@ def _is_installed_cli(module: ModuleType) -> bool:
     Such a module holds the CLI of a package, which a test suite drives through a
     `CliRunner`. A test module is not one: no distribution provides it.
 
-    The check reads only whether a distribution goes by the top-level package of
-    the module, and logs nothing. It misses a package whose import name differs
-    from the name of its distribution, like `PIL` for `Pillow`: the lookup through
+    The check reads only whether a distribution goes by the package of the module
+    or by a parent package, through {func}`_nearest_installed_package`, and logs
+    nothing. It misses a package whose import name differs from the name of its
+    distribution, like `PIL` for `Pillow`: the lookup through
     {func}`importlib.metadata.packages_distributions` scans every installed
     distribution, and each run of a CLI that a test declares would pay for it.
     """
     package_name = module.__package__
     if not package_name or _is_plumbing(module.__name__):
         return False
-    return _installed(package_name.partition(".")[0])
+    return _nearest_installed_package(package_name) is not None
 
 
 def theme_slot(slot: str) -> IStyle:
@@ -170,12 +186,12 @@ def theme_slot(slot: str) -> IStyle:
     The lookup happens at call time, so the message follows `--theme`,
     `CLICK_EXTRA_THEME` and the background-sniffing `auto` alike, and drops its
     color under the monochrome `manpage` palette. A style captured at import would
-    paint every theme with one palette: the bright white program name of `dark` is
-    white on white on a light terminal.
+    paint every theme with one palette: the version would stay green under
+    `manpage`, which has no color.
 
-    {func}`~click_extra.theme.get_current_theme` answers with the colorless theme
-    outside an invocation, and with a full palette inside one, so no slot can come
-    back missing.
+    {func}`~click_extra.theme.get_current_theme` answers with a full palette inside
+    an invocation and outside one, where it falls back to
+    {func}`~click_extra.theme.get_default_theme`, so no slot can come back missing.
     """
 
     def apply(text: str) -> str:
@@ -458,7 +474,7 @@ class VersionOption(ExtraOption):
     The name and version fields read their style off the active palette through
     {func}`~click_extra.version.theme_slot` rather than naming a color, so the
     message follows `--theme`. Under the default `dark` palette, `invoked_command`
-    is bright white bold and `success` is green.
+    is bold with no color and `success` is green.
     """
 
     def __init__(

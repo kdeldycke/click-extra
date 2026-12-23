@@ -720,7 +720,7 @@ Loaded Extensions
 
 (...)
 * myst_parser (5.2.0)
-* click_extra.sphinx (10.5.0)
+* click_extra.sphinx (10.6.0)
 
 Traceback
 =========
@@ -1201,7 +1201,7 @@ The extension registers Click Extra's [ANSI-capable lexers](pygments.md#ansi-lan
 :emphasize-lines: 1
 ```{code-block} ansi-shell-session
 $ my-cli --help
-[1mUsage:[0m [97mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
+[1mUsage:[0m [1mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
 
   Manage recipes and shopping lists.
 
@@ -1219,7 +1219,7 @@ $ my-cli --help
 .. code-block:: ansi-shell-session
 
     $ my-cli --help
-    [1mUsage:[0m [97mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
+    [1mUsage:[0m [1mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
 
       Manage recipes and shopping lists.
 
@@ -1234,13 +1234,13 @@ Either form renders in full color:
 
 ```{code-block} ansi-shell-session
 $ my-cli --help
-[1mUsage:[0m [97mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
+[1mUsage:[0m [1mmy-cli[0m [36m[2m[OPTIONS][0m [36m[2mCOMMAND[0m [36m[2m[ARGS][0m...
 
   Manage recipes and shopping lists.
 
-[1mOptions:[0m
-  [36m--name[0m [36m[2mTEXT[0m    Your name.
-  [36m--help[0m          Show this message and exit.
+[1mOptions:[0m
+  [36m--name[0m [36m[2mTEXT[0m    Your name.
+  [36m--help[0m          Show this message and exit.
 ```
 
 The [lexer variants](pygments.md#lexer-variants) table lists every language these lexers cover, and [lexers usage](pygments.md#lexers-usage) shows what the same block looks like without them.

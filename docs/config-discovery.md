@@ -235,7 +235,7 @@ The search only considers matches that:
 - parse successfully, and
 - produce a non-empty data structure.
 
-All others are skipped, and the search continues with the next file. The next section covers how to change which formats are supported.
+All others are skipped, and the search continues with the next file. A file that cannot be read is skipped too, and so is a text file that is not UTF-8. The same rule applies to a `pyproject.toml` that the [CWD-first discovery](config-formats.md#cwd-first-discovery) walk finds. The next section covers how to change which formats are supported.
 
 A location naming a character device or a named pipe outright, like `/dev/null` (`nul` on Windows), is read like a file. A location naming a folder is searched with the file format patterns of the CLI, so the folder the help screen shows as the default can be passed back as it is. When no match meets every rule above, an explicit `--config` falls back to the first empty match: it loads an empty configuration, and the CLI runs on its defaults.
 
