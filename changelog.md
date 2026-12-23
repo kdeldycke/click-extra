@@ -7,6 +7,9 @@
 
 ## [`10.6.1` (2026-12-23)](https://github.com/kdeldycke/click-extra/compare/v10.6.0...v10.6.1)
 
+> [!NOTE]
+> `10.6.1` is available on [🐍 PyPI](https://pypi.org/project/click-extra/10.6.1/) and [🐙 GitHub](https://github.com/kdeldycke/click-extra/releases/tag/v10.6.1).
+
 - Name the page and the line of a failed `click:run` assertion in its error, which a parallel Sphinx build showed as a bare `AssertionError`.
 - Draw the command name and the separators of the `dark` and `light` themes in the terminal's own text color.
 - Raise the PyYAML floor of the `yaml` and `carapace` extras from `6.0.3` to `6.0.5`, which fixes the denial of service of CVE-2026-142207.
