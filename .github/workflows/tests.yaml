@@ -233,7 +233,7 @@ jobs:
           # pipx is a tool of this job, not its subject, so its install keeps the cooldown that the job lifts.
           COOLDOWN_DAYS: ${{ fromJSON(needs.metadata.outputs.metadata).npm_min_release_age_days }}
         run: |
-          uv --no-progress tool install --exclude-newer "P${COOLDOWN_DAYS}D" 'pipx==1.21.3'
+          uv --no-progress tool install --exclude-newer "P${COOLDOWN_DAYS}D" 'pipx==1.21.5'
           pipx run                                                      click-extra --version
           pipx run --spec click-extra                                   click-extra --version
           pipx run --spec git+https://github.com/kdeldycke/click-extra  click-extra --version
