@@ -383,13 +383,13 @@ preview = true
 #   for turns that backspace character into two printable ones, so the marker
 #   stops working and shows up in the help output.
 #   See: https://docs.astral.sh/ruff/rules/escape-sequence-in-docstring/
-# function-call-in-default-argument: Click's API takes calls as defaults, like
+# function-call-in-parameter-default: Click's API takes calls as defaults, like
 #   `_()` for translations, `EnumChoice()`, `Style()` and `ClickPath()`.
-#   See: https://docs.astral.sh/ruff/rules/function-call-in-default-argument/
+#   See: https://docs.astral.sh/ruff/rules/function-call-in-parameter-default/
 # root-logger-call: tests call the root logger to check what it captures, and
 #   some helpers log through it on purpose.
 #   See: https://docs.astral.sh/ruff/rules/root-logger-call/
-lint.ignore = [ "escape-sequence-in-docstring", "function-call-in-default-argument", "root-logger-call" ]
+lint.ignore = [ "escape-sequence-in-docstring", "function-call-in-parameter-default", "root-logger-call" ]
 
 [tool.typos]
 # Correct capitalization for proper nouns, plus "PATCHed"
@@ -728,22 +728,15 @@ docs.apidoc-extra-args = [ "--separate" ]
 # section gets every entry the bundled `lychee.toml` adds. The sync keeps each
 # local entry, after the bundled ones.
 include = [ "lychee" ]
-# Entries of the bundled `pytest.toml` and `ruff.toml` that `[tool.pytest]` and
-# `[tool.ruff]` leave out on purpose, each mapped to its reason: see § Test
-# suite specifics and § Heavy dependencies in AGENTS.md. `lint-repo` reports
-# the reason in place of a warning. Read by repomatic >= 7.18.0.
+# Entries of the bundled `pytest.toml` that `[tool.pytest]` leaves out on
+# purpose, each mapped to its reason: see § Test suite specifics in AGENTS.md.
+# `lint-repo` reports the reason in place of a warning. Read by repomatic
+# >= 7.18.0.
 lint-repo.declined.pytest.addopts."--cov-report=term" = """\
   The matrix job of tests.yaml runs pytest under coverage run instead.\
   """
 lint-repo.declined.pytest.addopts."--dist=loadgroup" = "The suite is not pytest-xdist-safe."
 lint-repo.declined.pytest.addopts."--numprocesses=logical" = "The suite is not pytest-xdist-safe."
-lint-repo.declined.ruff.lint.extend-select.D205 = "The existing findings need a clean-up pass of their own."
-lint-repo.declined.ruff.lint.extend-select.D209 = "The existing findings need a clean-up pass of their own."
-lint-repo.declined.ruff.lint.extend-select.E501 = "The existing findings need a clean-up pass of their own."
-lint-repo.declined.ruff.lint.extend-select.PLC0415 = """\
-  Deferred imports keep heavy dependencies off the CLI startup path.\
-  """
-lint-repo.declined.ruff.lint.extend-select.TC = "The existing findings need a clean-up pass of their own."
 # Render the Click command tree as roff `.1` files and attach a
 # `click-extra-manpages.tar.gz` asset to every GitHub release. The script
 # target mirrors `click_extra_manpages` in `docs/conf.py`, so the release

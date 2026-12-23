@@ -5,7 +5,7 @@ By default, `ConfigOption` only feeds configuration values that match CLI option
 The `config_schema` parameter extracts the app's configuration section, normalizes its keys, and produces a typed object available to all commands via `ctx.meta["click_extra.tool_config"]`.
 
 ```{tip}
-[repomatic](https://kdeldycke.github.io/repomatic/) is a production CLI that uses all of the features below: a [`Config` dataclass](https://kdeldycke.github.io/repomatic/configuration.html) with nested sub-dataclasses, opaque dict fields for GitHub Actions matrices, `config_path` metadata for kebab-case TOML keys, and a schema-only section (`included_params=()`) so unknown keys warn. It can serve as a reference for building complex typed configuration.
+[repomatic](https://repomatic.net/) is a production CLI that uses all of the features below: a [`Config` dataclass](https://repomatic.net/configuration.html) with nested sub-dataclasses, opaque dict fields for GitHub Actions matrices, `config_path` metadata for kebab-case TOML keys, and a schema-only section (`included_params=()`) so unknown keys warn. It can serve as a reference for building complex typed configuration.
 ```
 
 ## Dataclass schema

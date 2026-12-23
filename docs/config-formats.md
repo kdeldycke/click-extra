@@ -302,7 +302,7 @@ The `PYPROJECT_TOML` format reads `[tool.<cli-name>]` sections from a `pyproject
 `PYPROJECT_TOML` is included in the default format patterns, so it is automatically discovered alongside other formats. The `[tool]` wrapper is automatically unwrapped: the loader sees `{"cli": {"int_param": 3}}`, exactly the [same structure as a regular TOML config file](#toml).
 
 ```{seealso}
-For a production example of a CLI built on Click Extra's `pyproject.toml` configuration with a [typed dataclass schema](config-schema.md) and nested sub-tables, see [repomatic's configuration reference](https://kdeldycke.github.io/repomatic/configuration.html). Repomatic also uses Click Extra's config system to [bridge `[tool.X]` sections](https://kdeldycke.github.io/repomatic/tool-runner.html#config-resolution) for third-party tools that don't read `pyproject.toml` natively.
+For a production example of a CLI built on Click Extra's `pyproject.toml` configuration with a [typed dataclass schema](config-schema.md) and nested sub-tables, see [repomatic's configuration reference](https://repomatic.net/configuration.html). Repomatic also uses Click Extra's config system to [bridge `[tool.X]` sections](https://repomatic.net/tool-runner.html#config-resolution) for third-party tools that don't read `pyproject.toml` natively.
 ```
 
 ### CWD-first discovery
@@ -373,7 +373,7 @@ Other non-Python tools that support `[tool.*]` in `pyproject.toml`:
 [uv](https://docs.astral.sh/uv/concepts/configuration-files/),
 and [Zuban](https://docs.zubanls.com/en/latest/usage.html).
 
-Click Extra's own `[tool.*]` bridge in [repomatic's tool runner](https://kdeldycke.github.io/repomatic/tool-runner.html#level-2-tool-x-in-pyproject-toml) translates `[tool.yamllint]`{l=toml}, `[tool.actionlint]`{l=toml}, `[tool.biome]`{l=toml}, and others into native config files at invocation time, giving tools that lack native `pyproject.toml` support the same single-file experience.
+Click Extra's own `[tool.*]` bridge in [repomatic's tool runner](https://repomatic.net/tool-runner.html#level-2-tool-x-in-pyproject-toml) translates `[tool.yamllint]`{l=toml}, `[tool.arbitre]`{l=toml}, `[tool.biome]`{l=toml}, and others into native config files at invocation time, giving tools that lack native `pyproject.toml` support the same single-file experience.
 
 Other tools are following suit:
 [actionlint#623](https://github.com/rhysd/actionlint/issues/623),
