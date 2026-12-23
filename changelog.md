@@ -7,6 +7,7 @@
 
 - Name the page and the line of a failed `click:run` assertion in its error, which a parallel Sphinx build showed as a bare `AssertionError`.
 - Draw the command name and the separators of the `dark` and `light` themes in the terminal's own text color.
+- Raise the PyYAML floor of the `yaml` and `carapace` extras from `6.0.3` to `6.0.5`, which fixes the denial of service of CVE-2026-142207.
 - Fix the configuration search crashing on a file it cannot read, and on a `pyproject.toml` file that is not UTF-8.
 - Fix `--version` under a `CliRunner` or the `invoke` fixture printing the version of Click or Click Extra for a command of an installed package.
 - Fix `--version` missing the version, author and license of the distribution for a CLI in a subpackage, like `cli/main.py`.
