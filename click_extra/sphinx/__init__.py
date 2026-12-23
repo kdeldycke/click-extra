@@ -221,6 +221,11 @@ def setup(app: Sphinx) -> ExtensionMetadata:
       {data}`click_extra.sphinx.fail_on_warnings.FAIL_ON_WARNINGS_CONFIG`,
       where Sphinx can only fail on every warning at once. Inert until a
       project lists one. See {mod}`click_extra.sphinx.fail_on_warnings`.
+    - No empty `_sources/` folder in the output once a build ends, and no
+      `.buildinfo` or `.buildinfo.bak` marker after a GitHub Actions build.
+      Inert until a project sets
+      {data}`click_extra.sphinx.build_artifacts.PRUNE_OPT_IN`. See
+      {mod}`click_extra.sphinx.build_artifacts`.
 
     Opt-in features (gated behind `click_extra_enable_exec_directives`):
 
