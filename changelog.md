@@ -7,6 +7,8 @@
 
 - Keep the `ImportError` as the cause of the `MissingExtraError` that `print_table()` and `print_data()` raise, so a caller can tell a missing extra from a broken module.
 - Fix `--tree`, `--params`, the `help` subcommand, the documentation exports and `click:tree` crashing or naming wrong subcommands on a group that finds them with `get_current_context()`.
+- Fix `--tree` and the documentation exports failing when a callable default fails: like `--help`, they no longer compute it.
+- Fix the help screen of an `EnumChoice` option with a callable default, which showed its `repr()`, or crashed with `multiple=True`.
 
 ## [`10.6.1` (2026-12-23)](https://github.com/kdeldycke/click-extra/compare/v10.6.0...v10.6.1)
 

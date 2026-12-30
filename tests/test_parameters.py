@@ -2300,6 +2300,53 @@ def test_option_value_kind(opt, expected):
     assert option_value_kind(opt) == expected
 
 
+def test_resilient_context_computes_no_callable_default():
+    """An introspection context reads a command, and computes none of its defaults."""
+    computed = []
+
+    def ripest():
+        computed.append("pear")
+        return "pear"
+
+    pick = click.Command(
+        "pick",
+        params=[
+            click.Option(["--fruit"], default=ripest),
+            click.Option(["--crates"], default=3),
+            click.Argument(["basket"], default=ripest),
+        ],
+    )
+    ctx = make_resilient_context(pick)
+    assert not computed
+    # A static default still reaches the context.
+    assert ctx.params == {"fruit": None, "crates": 3, "basket": None}
+    # The command keeps its defaults, for the run that comes next.
+    assert [param.default for param in pick.params] == [ripest, 3, ripest]
+
+
+def test_resilient_context_keeps_the_hook_of_the_command():
+    """A group that fills its context in `make_context()` still lists its subcommands.
+
+    Flask's `FlaskGroup` stores there the loader of the application whose commands it
+    lists.
+    """
+
+    class Orchard(click.Group):
+        def make_context(self, info_name, args, parent=None, **extra):
+            extra["obj"] = ["apple", "pear"]
+            return super().make_context(info_name, args, parent, **extra)
+
+        def list_commands(self, ctx):
+            return ctx.obj
+
+        def get_command(self, ctx, cmd_name):
+            return click.Command(cmd_name)
+
+    orchard = Orchard("orchard")
+    ctx = make_resilient_context(orchard)
+    assert [name for name, _ in iter_subcommands(orchard, ctx)] == ["apple", "pear"]
+
+
 def test_iter_subcommands_hidden_handling():
     cli = click.Group("cli")
     cli.add_command(click.Command("visible"))

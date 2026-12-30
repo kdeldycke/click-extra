@@ -37,6 +37,7 @@ import inspect
 import logging
 import re
 from collections import defaultdict
+from contextlib import ExitStack
 from enum import Enum
 from functools import cache, cached_property, reduce
 from itertools import chain
@@ -46,10 +47,11 @@ from typing import TypeVar
 import click
 import cloup
 from click import ParamType, get_current_context
+from click._utils import UNSET
 from click.core import _format_deprecated_label
 
 from . import context
-from ._utils import set_nested
+from ._utils import patch_attr, set_nested
 
 # Click 9 removes the `click.parser` module, and keeps this helper in a private
 # module of its own.
@@ -656,6 +658,21 @@ def make_resilient_context(
     (its parameters, env-var prefix and subcommands), shared by the man-page and
     Carapace exporters.
 
+    A callable default stays dormant too, as on a help screen: its parameter reads
+    as one without a default. Such a default can be slow, or fail on the machine
+    that builds the documentation.
+
+    The context comes from {meth}`click.Command.make_context`, which a command can
+    override to fill it. Flask's `FlaskGroup` stores there the loader of the
+    application whose commands it lists.
+
+    ```{todo}
+    Stop hiding the callable defaults once the Click floor reaches a release that
+    fixes [pallets/click#2614](https://github.com/pallets/click/issues/2614). Click
+    documents that resilient parsing ignores the default values, and still computes
+    them.
+    ```
+
     :param command: the command to build the context of.
     :param info_name: the name the command goes by in that context. Defaults to
         the command's own name.
@@ -663,7 +680,13 @@ def make_resilient_context(
     """
     if info_name is None:
         info_name = command.name
-    return command.make_context(info_name, [], parent=parent, resilient_parsing=True)
+    with ExitStack() as patches:
+        for param in command.params:
+            if callable(param.default):
+                patches.enter_context(patch_attr(param, "default", UNSET))
+        return command.make_context(
+            info_name, [], parent=parent, resilient_parsing=True
+        )
 
 
 def child_context(

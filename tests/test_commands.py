@@ -28,6 +28,7 @@ import sys
 import time
 import warnings
 from contextlib import nullcontext
+from functools import partial
 from subprocess import run
 from textwrap import dedent
 
@@ -40,6 +41,7 @@ import click_extra
 from click_extra import (
     ExtraOptionGroup,
     HelpCommand,
+    HelpFormat,
     LazyGroup,
     LazySubcommand,
     VersionOption,
@@ -2318,6 +2320,68 @@ def test_tree_walks_need_no_running_command(render):
     """A walk started by a script, with no current context, finds the same names."""
     pytest.importorskip("yaml")
     assert "orchard-apple" in str(render(context_farm()))
+
+
+def unripe_orchard():
+    """An orchard whose subcommand has a default that fails when it is computed."""
+
+    def ripest():
+        raise RuntimeError("No fruit is ripe.")
+
+    @group
+    def orchard():
+        """Tend the orchard."""
+
+    @orchard.command
+    @option("--fruit", default=ripest, help="Fruit to pick.")
+    def pick(fruit):
+        """Pick a fruit."""
+
+    return orchard
+
+
+@pytest.mark.parametrize(
+    "args",
+    (
+        # Click's own help screen computes no default. Each rendering below has to
+        # do the same.
+        pytest.param(("pick", "--help"), id="click"),
+        ("--tree",),
+        *(("--help-format", str(help_format)) for help_format in HelpFormat),
+        ("help", "pick"),
+        ("help", "--search", "fruit"),
+    ),
+    ids=" ".join,
+)
+def test_introspection_computes_no_default(invoke, args):
+    """Describing a CLI still works when one of its defaults fails."""
+    pytest.importorskip("yaml")
+    result = invoke(unripe_orchard(), *args, color=False)
+    assert result.exit_code == 0
+    assert "fruit" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "render",
+    (
+        pytest.param(render_command_tree, id="tree"),
+        pytest.param(render_manpages, id="man pages"),
+        *(
+            pytest.param(partial(render_help, help_format=help_format), id=help_format)
+            for help_format in HelpFormat
+        ),
+    ),
+)
+def test_exports_compute_no_default(render):
+    """An export started by a script computes no default either.
+
+    It builds the context of the command it receives, so the subcommand is rendered
+    on its own too.
+    """
+    pytest.importorskip("yaml")
+    orchard = unripe_orchard()
+    assert "fruit" in str(render(orchard))
+    assert "fruit" in str(render(orchard.commands["pick"]))
 
 
 def test_option_order_agrees_across_renderers(invoke):

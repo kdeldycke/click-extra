@@ -997,6 +997,46 @@ def test_enum_choice_multiple_default_value(
     "opt_decorator",
     option_decorators(no_arguments=True, with_parenthesis=False),
 )
+@pytest.mark.parametrize(
+    ("multiple", "expected"),
+    ((False, MyEnum.SECOND_VALUE), (True, (MyEnum.SECOND_VALUE,))),
+)
+def test_enum_choice_callable_default(
+    invoke, cmd_decorator, opt_decorator, multiple, expected
+) -> None:
+    """A run computes the callable default of an EnumChoice, a help screen names it.
+
+    Regression test for the ``get_default()`` override reading the callable itself as
+    a member: the help screen showed its ``repr()``, and crashed on a ``multiple``
+    option.
+    """
+
+    @cmd_decorator
+    @opt_decorator(
+        "--my-enum",
+        type=EnumChoice(MyEnum),
+        multiple=multiple,
+        default=lambda: expected,
+        show_default=True,
+    )
+    def cli(my_enum: MyEnum | tuple[MyEnum, ...]) -> None:
+        echo(f"my_enum: {my_enum!r}")
+
+    result = invoke(cli)
+    assert result.exit_code == 0
+    assert result.stdout == f"my_enum: {expected!r}\n"
+    assert not result.stderr
+
+    result = invoke(cli, ["--help"], color=False)
+    assert result.exit_code == 0
+    assert "[default: (dynamic)]" in result.stdout
+
+
+@pytest.mark.parametrize("cmd_decorator", command_decorators(no_groups=True))
+@pytest.mark.parametrize(
+    "opt_decorator",
+    option_decorators(no_arguments=True, with_parenthesis=False),
+)
 def test_enum_choice_none_default(invoke, cmd_decorator, opt_decorator) -> None:
     """A single-value EnumChoice option defaulting to `None` stays unset.
 

@@ -132,6 +132,9 @@ class _ParameterMixin:
             # it into `None` or an empty tuple. Stringified, it would read as a
             # choice called `None` and fail its own validation.
             and default_value is not None
+            # Without `call`, a callable default comes back as declared: Click shows
+            # it as `(dynamic)`.
+            and not callable(default_value)
         ):
             if self.multiple or self.nargs == -1:
                 default_value = tuple(
