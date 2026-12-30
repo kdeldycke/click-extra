@@ -461,10 +461,10 @@ click-extra maintains and extends the [`click:source`/`click:run` directives](sp
 
 The [`python:source`, `python:run`, `python:render`, `python:render-myst`, and `python:render-rst` directives](python-directives.md#python-directives) extend the `click:*` family to arbitrary Python (no Click CLI required). The `render*` variants parse the captured `stdout` as live document content: generated tables, headings, admonitions, and cross-references become first-class document nodes rather than a code block. This replaces the `docs_update.py` regenerator + marker-region pattern that many downstream click-extra-consuming projects use (Meta Package Manager, Mail Deduplicate, …), so the rendered HTML is always current at build time without a separate generation step. And when the generated Markdown should also live in the committed source (rendering on GitHub, reviewable in diffs), the [`:mirror:` flag](python-directives.md#self-updating-source-with-mirror) keeps a marker-delimited copy below the fence, refreshed by `click-extra refresh-directives` alongside the `{matrix}` blocks.
 
-Upstream declined to host the `click:*` half of this story: the directives still live in `pallets-sphinx-themes`, and MyST integration is unfinished:
+Upstream declined to host the `click:*` half of this story. The directives still live in `pallets-sphinx-themes`, and `sphinx-click` supports MyST for its own `click` directive only:
 
 - [`sphinx-click#158` - Move custom directives into Sphinx-click](https://github.com/click-contrib/sphinx-click/issues/158): closed in 2026, the maintainer pointing to click-extra's directives instead.
-- [`sphinx-click#127` - Support myst-parser](https://github.com/click-contrib/sphinx-click/issues/127): open, click directives still RST-only upstream.
+- [`sphinx-click#127` - Support myst-parser](https://github.com/click-contrib/sphinx-click/issues/127): fixed in `6.4.0`.
 - [`pallets-sphinx-themes#61`](https://github.com/pallets/pallets-sphinx-themes/issues/61): closed as not planned in 2022, also flagged in the [previous section](#sphinx-click-source-and-click-run-directives).
 
 The `python:*` half (rendering executed Python output as live document content) is click-extra's own design rather than an answer to a single upstream ticket.
