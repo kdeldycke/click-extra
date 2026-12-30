@@ -382,6 +382,36 @@ def test_click_tree_walks_subcommands_like_the_tree_option(sphinx_app_myst):
     assert "kettle-descale" not in html
 
 
+def test_click_tree_enters_the_context_of_each_group(sphinx_app_myst):
+    """A group finding its subcommands in the current context gets its own one.
+
+    No command runs while Sphinx reads a page, so no context is current there.
+    """
+    content = dedent("""
+        ```{click:source}
+        :hide-source:
+        import click
+
+        class Orchard(click.Group):
+            def list_commands(self, ctx):
+                return [f"{click.get_current_context().info_name}-apple"]
+
+            def get_command(self, ctx, cmd_name):
+                if cmd_name not in self.list_commands(ctx):
+                    return None
+                return click.Command(cmd_name, help="Pick an apple.")
+
+        farm = click.Group("farm", commands=[Orchard("orchard")])
+        ```
+
+        ```{click:tree} farm
+        ```
+    """)
+    html = sphinx_app_myst.build_document(content)
+    assert html is not None
+    assert 'href="#farm-orchard-orchard-apple"' in html
+
+
 def test_click_tree_errors_on_non_command(sphinx_app_myst):
     """Resolving the argument to a non-Command raises a clear directive error."""
     content = dedent("""

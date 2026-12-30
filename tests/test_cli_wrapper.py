@@ -551,6 +551,26 @@ def test_resolve_target_command_drills_subcommand(custom_cls_script):
     assert cmd.name == "bake"
 
 
+def test_resolve_target_command_enters_the_context_of_each_group(tmp_path):
+    """A group finding its subcommands in the current context resolves as in a run."""
+    script = tmp_path / "farm.py"
+    script.write_text(
+        "import click\n"
+        "\n"
+        "class Orchard(click.Group):\n"
+        "    def get_command(self, ctx, cmd_name):\n"
+        '        if cmd_name != f"{click.get_current_context().info_name}-apple":\n'
+        "            return None\n"
+        "        return click.Command(cmd_name)\n"
+        "\n"
+        'farm = click.Group("farm", commands=[Orchard("orchard")])\n',
+        encoding="UTF-8",
+    )
+    cmd, ctx = resolve_target_command(str(script), ("orchard", "orchard-apple"))
+    assert cmd.name == "orchard-apple"
+    assert ctx.command_path == "farm orchard orchard-apple"
+
+
 @pytest.mark.parametrize(
     ("path", "message"),
     (

@@ -2253,6 +2253,73 @@ def test_tree_walks_agree_on_lazy_and_unresolvable_subcommands(invoke, tmp_path)
     assert not haunted, f"unresolvable name listed by: {haunted}"
 
 
+def context_farm():
+    """A farm whose `orchard` group finds its subcommands in the current context.
+
+    The group ignores the context it receives, and names its subcommand after the
+    current one. A walk resolving it under any other context lists a subcommand that
+    no run reaches.
+    """
+
+    class Orchard(click.Group):
+        def list_commands(self, ctx):
+            return [f"{click.get_current_context().info_name}-apple"]
+
+        def get_command(self, ctx, cmd_name):
+            if cmd_name not in self.list_commands(ctx):
+                return None
+            return click.Command(cmd_name, help="Pick an apple.")
+
+    @group
+    def farm():
+        """Run the farm."""
+
+    farm.add_command(Orchard("orchard", help="Tend the orchard."))
+    return farm
+
+
+@pytest.mark.parametrize(
+    "args",
+    (
+        # Click's own resolution, which every walk below has to match.
+        pytest.param(("orchard", "--help"), id="click"),
+        ("--tree",),
+        ("--params",),
+        ("--help-format", "json-full"),
+        ("--help-format", "markdown-full"),
+        ("help", "orchard"),
+        ("help", "orchard", "orchard-apple"),
+        ("help", "--search", "apple"),
+    ),
+    ids=" ".join,
+)
+def test_subcommands_resolve_under_the_context_of_their_group(invoke, args):
+    """A walk started by a command reads each group under the context of that group.
+
+    Click enters that context before it resolves a subcommand. A walk that does not
+    leaves the context of the running command in place, so the group lists
+    subcommands that do not exist.
+    """
+    result = invoke(context_farm(), *args, color=False)
+    assert result.exit_code == 0
+    assert "orchard-apple" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "render",
+    (
+        pytest.param(render_command_tree, id="tree"),
+        pytest.param(render_manpages, id="man pages"),
+        pytest.param(lambda cli: render_help(cli, "carapace"), id="carapace"),
+        pytest.param(lambda cli: render_help(cli, "json-full"), id="json-full"),
+    ),
+)
+def test_tree_walks_need_no_running_command(render):
+    """A walk started by a script, with no current context, finds the same names."""
+    pytest.importorskip("yaml")
+    assert "orchard-apple" in str(render(context_farm()))
+
+
 def test_option_order_agrees_across_renderers(invoke):
     """Every rendering of a command lists options in the same order.
 

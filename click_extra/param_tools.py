@@ -705,6 +705,11 @@ def iter_subcommands(
     skipped unless `skip_hidden` is `False` (completion specs keep them,
     flagged hidden; documentation drops them).
 
+    Both methods run with `ctx` as the current context, as they do in a real run.
+    A group can then find its subcommands through
+    {func}`click.get_current_context`. Otherwise, that call returns the context of
+    the running command, or fails when no command runs.
+
     :param listing: resolve each name to the command the group's help screen
         describes, through its `listed_command` method when it has one. A
         {class}`~click_extra.commands.LazyGroup` answers there with a stand-in
@@ -715,8 +720,12 @@ def iter_subcommands(
     resolve = command.get_command
     if listing:
         resolve = getattr(command, "listed_command", resolve)
-    for name in command.list_commands(ctx):
-        sub = resolve(ctx, name)
+    # Leave the context before each `yield`: the caller has its own.
+    with ctx.scope(cleanup=False):
+        names = command.list_commands(ctx)
+    for name in names:
+        with ctx.scope(cleanup=False):
+            sub = resolve(ctx, name)
         if sub is None:
             continue
         if skip_hidden and getattr(sub, "hidden", False):
@@ -828,7 +837,8 @@ def walk_command_params(
     context-sensitive metadata (notably the auto-generated environment variable,
     which derives from `Context.auto_envvar_prefix`) is computed at the correct
     nesting level, with the subcommand's own context settings applied, rather
-    than inherited from the root.
+    than inherited from the root. Each group finds its subcommands with its own
+    context as the current one (see {func}`iter_subcommands`).
 
     A subcommand whose name collides with a sibling parameter at the same level
     is skipped: a single fully-qualified path cannot address both an option and
@@ -849,7 +859,9 @@ def walk_command_params(
         # `list_commands()` is the group's own authority on subcommand order: a
         # stock Click group still answers alphabetically, and one that was told
         # otherwise gets a `--params` tree matching its help screen.
-        for subcmd_name in cmd.list_commands(ctx):
+        with ctx.scope(cleanup=False):
+            subcmd_names = cmd.list_commands(ctx)
+        for subcmd_name in subcmd_names:
             if subcmd_name in level_param_names:
                 logger.debug(
                     f"{cmd.name}{PARAM_PATH_SEP}{subcmd_name} subcommand shadows a "
@@ -859,7 +871,8 @@ def walk_command_params(
             subcmd_keys = (*parent_keys, subcmd_name)
             if descend is not None and not descend(subcmd_keys):
                 continue
-            subcmd = cmd.get_command(ctx, subcmd_name)
+            with ctx.scope(cleanup=False):
+                subcmd = cmd.get_command(ctx, subcmd_name)
             if subcmd is None:
                 continue
             subcmd_ctx = child_context(subcmd, ctx, subcmd_name)

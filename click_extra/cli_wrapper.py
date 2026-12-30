@@ -578,7 +578,8 @@ def resolve_target_command(
             raise click.ClickException(
                 f"{cmd.name!r} is not a group; cannot navigate to {sub!r}."
             )
-        child = cmd.get_command(cmd_ctx, sub)
+        with cmd_ctx.scope(cleanup=False):
+            child = cmd.get_command(cmd_ctx, sub)
         if child is None:
             raise click.ClickException(f"No subcommand {sub!r} in {cmd.name!r}.")
         cmd_ctx = child_context(child, cmd_ctx, sub)

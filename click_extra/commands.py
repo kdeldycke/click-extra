@@ -1553,12 +1553,9 @@ class HelpCommand(_InjectedCommand):
             self._search(parent_ctx, group, search_term)
             ctx.exit()
 
-        # No command path: show the group's own help.
-        if not command_path:
-            click.echo(group.get_help(parent_ctx), color=parent_ctx.color)
-            ctx.exit()
-
-        # Walk the command path to find the target.
+        # Walk the command path to find the target, which is the group itself
+        # when the path is empty. Each command is read with its own context as
+        # the current one, in place of the context of `help`.
         target_cmd: click.Command = group
         target_ctx = parent_ctx
         for name in command_path:
@@ -1567,19 +1564,21 @@ class HelpCommand(_InjectedCommand):
                     f"Command {target_cmd.name!r} has no subcommands.",
                     ctx=parent_ctx,
                 )
-            resolved = target_cmd.get_command(target_ctx, name)
-            if resolved is None:
-                # Click picks the close matches out of the listing, which names
-                # the lazy subcommands not imported yet too.
-                raise click.NoSuchCommand(
-                    name,
-                    possibilities=target_cmd.list_commands(target_ctx),
-                    ctx=parent_ctx,
-                )
+            with target_ctx.scope(cleanup=False):
+                resolved = target_cmd.get_command(target_ctx, name)
+                if resolved is None:
+                    # Click picks the close matches out of the listing, which
+                    # names the lazy subcommands not imported yet too.
+                    raise click.NoSuchCommand(
+                        name,
+                        possibilities=target_cmd.list_commands(target_ctx),
+                        ctx=parent_ctx,
+                    )
             target_ctx = child_context(resolved, target_ctx, name)
             target_cmd = resolved
 
-        click.echo(target_cmd.get_help(target_ctx), color=parent_ctx.color)
+        with target_ctx.scope(cleanup=False):
+            click.echo(target_cmd.get_help(target_ctx), color=parent_ctx.color)
         ctx.exit()
 
     def _search(
