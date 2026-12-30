@@ -414,9 +414,15 @@ import time
 from click_extra import Spinner
 
 Spinner("Brewing tea", stream=sys.stdout, live="always", interval=0.02).start()
-time.sleep(30)
+deadline = time.monotonic() + 30
+while time.monotonic() < deadline:
+    time.sleep(0.05)
 """
-"""A process spinning until something kills it."""
+"""A process spinning until something kills it.
+
+Python runs a signal handler in the main thread, between two bytecodes. A signal
+that misses the sleep call waits for its end, so the script sleeps in short steps.
+"""
 
 
 @skip_windows(reason="Windows terminates a process without running any handler")
