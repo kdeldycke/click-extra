@@ -310,6 +310,8 @@ Or directly on the config option:
 @config_option(config_schema=AppConfig, schema_strict=True)
 ```
 
+Neither mechanism reports the keys that something else reads: a path that a [`ConfigValidator`](config-validation.md#validator-only-extension-paths) declares, a [user theme](theme.md#themes-from-your-config-file), or a reserved key like [`_default_subcommands`](config.md#default-subcommands).
+
 When `schema_strict=True`, an unrecognized key stops the run with a critical-level log and exit code 1. The message lists both the unrecognized keys and all valid options:
 
 ```text
@@ -339,4 +341,4 @@ load = make_schema_callable(Forecast)
 load({"city": "lyon", "high-c": 21})  # Forecast(city="lyon", high_c=21)
 ```
 
-Pass `strict=True` to reject keys that match no field. A non-dataclass callable (a Pydantic `.model_validate`, say) is returned unchanged, and `None` passes through.
+Pass `strict=True` to reject keys that match no field, and `extension_paths` to leave out the tables that something else reads, like `extension_paths=("stations",)`. A non-dataclass callable (a Pydantic `.model_validate`, say) is returned unchanged, and `None` passes through.

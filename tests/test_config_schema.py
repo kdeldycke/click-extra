@@ -2095,6 +2095,155 @@ def test_config_validator_extension_path_strips_strict_check(invoke, create_conf
     assert result.exit_code == 0
 
 
+@dataclass
+class OrchardTree:
+    height: int = 0
+
+
+@dataclass
+class OrchardConfig:
+    """A schema whose section also holds tables that something else reads."""
+
+    city: str = ""
+    pear_tree: OrchardTree = field(default_factory=OrchardTree)
+    plum_tree: OrchardTree = field(
+        default_factory=OrchardTree, metadata={CONFIG_PATH_METADATA_KEY: "stone.plum"}
+    )
+
+
+def accept_all(section):
+    """Validate any section."""
+
+
+@pytest.mark.parametrize("strict", (True, False), ids=("strict", "warning"))
+@pytest.mark.parametrize(
+    ("extension_path", "section"),
+    (
+        pytest.param("crates", {"crates": {"north": {"pears": 2}}}, id="table"),
+        pytest.param("crates", {"crates": ["north"]}, id="list"),
+        pytest.param("crates", {"crates": "north"}, id="text"),
+        pytest.param("full_crates", {"full-crates": {"north": 2}}, id="hyphen"),
+        pytest.param("stock.crates", {"stock": {"crates": {"north": 2}}}, id="dotted"),
+        pytest.param(
+            "pear_tree.crates",
+            {"pear-tree": {"height": 3, "crates": {"north": 2}}},
+            id="in-a-nested-schema",
+        ),
+        pytest.param(
+            "pear.tree.crates",
+            {"pear": {"tree": {"height": 3, "crates": {"north": 2}}}},
+            id="in-a-nested-schema-of-joined-keys",
+        ),
+        pytest.param(
+            "stone.plum.crates",
+            {"stone": {"plum": {"height": 3, "crates": {"north": 2}}}},
+            id="in-a-pinned-schema",
+        ),
+    ),
+)
+def test_schema_leaves_an_extension_path_to_its_validator(
+    caplog, strict, extension_path, section
+):
+    """A path that only a validator declares holds no option unknown to the schema."""
+    report = run_config_validation(
+        {"my-cli": {"city": "Oslo", **section}},
+        app_name="my-cli",
+        params_template=None,
+        config_schema=OrchardConfig,
+        config_validators=(
+            ConfigValidator(extension_path=extension_path, validator=accept_all),
+        ),
+        schema_strict=strict,
+        schema_warn_unknown=not strict,
+    )
+    assert report.ok
+    assert report.schema_instance is not None
+    assert report.schema_instance.city == "Oslo"
+    assert "Unknown configuration option" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("extension_path", "section", "unknown"),
+    (
+        pytest.param(
+            "crates",
+            {"crates": {"north": 2}, "crates-count": 3},
+            "crates_count",
+            id="same-prefix",
+        ),
+        pytest.param(
+            "stock.crates",
+            {"stock": {"crates": {"north": 2}, "count": 3}},
+            "stock_count",
+            id="same-parent",
+        ),
+        pytest.param(
+            "pear_tree.crates",
+            {"pear-tree": {"crates": {"north": 2}, "age": 3}},
+            "age",
+            id="in-a-nested-schema",
+        ),
+        pytest.param(
+            "pear_tree", {"pear-tree": {"age": 3}}, "age", id="path-of-a-nested-schema"
+        ),
+    ),
+)
+def test_strict_schema_reports_the_keys_around_an_extension_path(
+    extension_path, section, unknown
+):
+    """A validator hides its own path alone, and no key of a nested dataclass."""
+    report = run_config_validation(
+        {"my-cli": section},
+        app_name="my-cli",
+        params_template=None,
+        config_schema=OrchardConfig,
+        config_validators=(
+            ConfigValidator(extension_path=extension_path, validator=accept_all),
+        ),
+        schema_strict=True,
+    )
+    (error,) = report.errors
+    assert error.message.startswith(f"Unknown configuration option(s): {unknown}. ")
+
+
+@pytest.mark.parametrize(
+    "settings",
+    (
+        pytest.param({"schema_strict": True}, id="strict"),
+        pytest.param({"included_params": ()}, id="schema-only"),
+    ),
+)
+@pytest.mark.parametrize(
+    ("content", "args"),
+    (
+        pytest.param('_default_subcommands = ["harvest"]', (), id="reserved-key"),
+        pytest.param(
+            'themes.midnight.heading = { fg = "blue" }',
+            ("--theme", "midnight", "harvest"),
+            id="user-theme",
+        ),
+    ),
+)
+def test_schema_knows_what_click_extra_reads(
+    invoke, create_config, settings, content, args
+):
+    """A user theme and a reserved key work beside a schema, with no complaint."""
+
+    @group(config_schema=OrchardConfig, **settings)
+    def orchard_cli():
+        pass
+
+    @orchard_cli.command()
+    def harvest():
+        echo("harvested")
+
+    conf_path = create_config("orchard.toml", f"[orchard-cli]\n{content}\n")
+    result = invoke(orchard_cli, "--config", str(conf_path), *args, color=False)
+    assert result.exit_code == 0
+    assert result.stdout == "harvested\n"
+    assert "Unknown configuration option" not in result.stderr
+
+
 def test_config_validator_collects_all_errors(invoke, create_config):
     """``--validate-config`` reports every detected error in one pass.
 

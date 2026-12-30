@@ -954,12 +954,31 @@ def _remove_dotted(conf: dict[str, Any], path: str) -> dict[str, Any]:
     return {k: v for k, v in conf.items() if k != top}
 
 
+def _paths_below(paths: Iterable[str], parent: str) -> frozenset[str]:
+    """Return the dotted paths under `parent`, relative to it.
+
+    A nested dataclass reads the table whose joined keys name its field, so the
+    first segments of a path are joined the same way: `stock.crates.north` lies
+    under `stock_crates`. A hyphen counts as an underscore, as in
+    {func}`_match_dotted_segment`.
+    """
+    joined = parent.replace(".", "_").replace("-", "_")
+    below: set[str] = set()
+    for path in paths:
+        segments = path.split(".")
+        for depth in range(1, len(segments)):
+            if "_".join(segments[:depth]).replace("-", "_") == joined:
+                below.add(".".join(segments[depth:]))
+    return frozenset(below)
+
+
 def _apply_nested_schema(
     hint: type | None,
     value: dict[str, Any],
     strict: bool,
     do_normalize: bool = True,
     warn_unknown: bool = False,
+    extension_paths: Iterable[str] = (),
 ) -> Any:
     """Recursively apply a schema callable to a dict value if the hint is a dataclass.
 
@@ -968,7 +987,11 @@ def _apply_nested_schema(
     """
     if is_dataclass(hint):
         sub = make_schema_callable(
-            hint, strict=strict, normalize=do_normalize, warn_unknown=warn_unknown
+            hint,
+            strict=strict,
+            normalize=do_normalize,
+            warn_unknown=warn_unknown,
+            extension_paths=extension_paths,
         )
         return sub(value) if sub else value
     if do_normalize:
@@ -983,13 +1006,14 @@ def _from_dataclass(
     strict: bool = False,
     normalize: bool = True,
     warn_unknown: bool = False,
+    extension_paths: Iterable[str] = (),
 ) -> Any:
     """Build a dataclass instance from a raw configuration dict.
 
     Handles explicit `config_path` metadata, type-aware normalization and
     flattening, nested dataclass recursion, and strict validation (raising in
     strict mode, logging a warning in `warn_unknown` mode). Called by
-    `make_schema_callable` for dataclass schemas.
+    `make_schema_callable` for dataclass schemas, whose parameters it takes.
     """
     all_fields = dc_fields(schema)
     known = {f.name for f in all_fields}
@@ -1012,7 +1036,12 @@ def _from_dataclass(
         hint = hints.get(f.name)
         if isinstance(value, dict):
             value = _apply_nested_schema(
-                hint, value, strict, do_normalize, warn_unknown
+                hint,
+                value,
+                strict,
+                do_normalize,
+                warn_unknown,
+                _paths_below(extension_paths, path),
             )
         result[f.name] = value
 
@@ -1033,10 +1062,13 @@ def _from_dataclass(
         )
     )
 
-    normalized = (
-        normalize_config_keys(remaining, opaque_keys=opaque) if normalize else remaining
-    )
-    flattened = flatten_config_keys(normalized, opaque_keys=opaque)
+    def flatten(section: dict[str, Any]) -> dict[str, Any]:
+        """Join the keys of nested tables, down to the opaque fields."""
+        if normalize:
+            section = normalize_config_keys(section, opaque_keys=opaque)
+        return flatten_config_keys(section, opaque_keys=opaque)
+
+    flattened = flatten(remaining)
 
     # --- Phase 3: recursively process nested dataclasses. ---
     for f in all_fields:
@@ -1052,6 +1084,7 @@ def _from_dataclass(
                 hint,
                 strict=strict,
                 warn_unknown=warn_unknown,
+                extension_paths=_paths_below(extension_paths, f.name),
             )
             flattened[f.name] = sub(flattened[f.name]) if sub else flattened[f.name]
 
@@ -1061,9 +1094,11 @@ def _from_dataclass(
             result[k] = v
 
     if strict or warn_unknown:
-        all_keys = set(result) | set(flattened)
+        # Something else reads the extension paths and the reserved keys, so the
+        # schema needs no field for them.
+        own = _strip_reserved_keys(_strip_opaque_subtrees(remaining, extension_paths))
         # A key that is not a string, as YAML allows, sorts and reads by its text.
-        unknown = sorted(map(str, all_keys - known))
+        unknown = sorted(map(str, flatten(own).keys() - known))
         if unknown:
             msg = (
                 f"Unknown configuration option(s): "
@@ -1083,6 +1118,7 @@ def make_schema_callable(
     strict: bool = False,
     normalize: bool = True,
     warn_unknown: bool = False,
+    extension_paths: Iterable[str] = (),
 ) -> Callable[[dict[str, Any]], Any] | None:
     """Wrap a schema type into a callable that accepts a raw config dict.
 
@@ -1113,7 +1149,8 @@ def make_schema_callable(
 
     :param strict: If `True`, raise `ValueError` when the config
         contains keys that do not match any dataclass field (after
-        normalization and flattening).
+        normalization and flattening). The reserved keys of click-extra, like
+        `_default_subcommands`, are left out of that check.
     :param warn_unknown: If `True` (and `strict` is `False`), log a
         warning naming those same unknown keys instead of silently dropping
         them. Meant for configs whose section is schema-only (no CLI
@@ -1124,6 +1161,10 @@ def make_schema_callable(
         the remaining config dict. Used internally when recursing into
         nested dataclasses whose parent opted out of normalization via
         `click_extra.normalize_keys = False`.
+    :param extension_paths: Dotted paths that something else reads, like the
+        `extension_path` of a {class}`ConfigValidator`: `strict` and
+        `warn_unknown` never report their keys. A nested dataclass that the schema
+        declares at one of these paths still reports its own unknown keys.
     """
     if schema is None:
         return None
@@ -1134,6 +1175,7 @@ def make_schema_callable(
             strict=strict,
             normalize=normalize,
             warn_unknown=warn_unknown,
+            extension_paths=frozenset(extension_paths),
         )
     # Already a callable (Pydantic .model_validate, custom function, etc.).
     return schema
@@ -1441,7 +1483,8 @@ def run_config_validation(
         sub-trees.
     :param fallback_sections: Legacy section names to try when `app_name` is
         absent or empty.
-    :param schema_strict: Reject keys the dataclass schema does not recognize.
+    :param schema_strict: Reject keys the dataclass schema does not recognize,
+        outside the opaque sub-trees.
     :param schema_warn_unknown: In lax mode, log a warning naming keys the
         dataclass schema does not recognize (see `warn_unknown` in
         {func}`make_schema_callable`). Ignored when `schema_strict` rejects
@@ -1499,7 +1542,10 @@ def run_config_validation(
     # Stage 3: build the typed schema instance from the app section.
     schema_instance = None
     schema_callable = make_schema_callable(
-        config_schema, strict=schema_strict, warn_unknown=schema_warn_unknown
+        config_schema,
+        strict=schema_strict,
+        warn_unknown=schema_warn_unknown,
+        extension_paths=opaque_paths,
     )
     if schema_callable is not None:
         try:

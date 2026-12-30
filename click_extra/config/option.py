@@ -606,7 +606,8 @@ class ConfigOption(ConfigDiscovery, ExtraOption, ParamStructure):
 
         - If `True`, raise `ValueError` when the config section contains keys
           that do not match any dataclass field (after normalization and
-          flattening). Only applies when `config_schema` is a dataclass.
+          flattening). Only applies when `config_schema` is a dataclass. The
+          paths of `config_validators` and the reserved keys are left out.
         - If `False`, ignore unrecognized keys. When the section is
           schema-only (`included_params=()`), a warning still names them:
           see `warn_unknown` in

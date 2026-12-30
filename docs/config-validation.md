@@ -282,12 +282,12 @@ Click-extra re-anchors the path against the configuration file root before surfa
 
 ### Validator-only extension paths
 
-A `ConfigValidator` registration *also* declares the extension path: even without a corresponding dataclass field, the path is added to click-extra's opaque set and the strict check skips it. This lets you opt sub-trees out of strict mode without touching the schema:
+A `ConfigValidator` registration *also* declares the extension path: even without a corresponding dataclass field, the path is added to click-extra's opaque set, and neither strict mode nor [`schema_strict`](config-schema.md#schema-validation) reports its keys. This lets you opt sub-trees out of these checks without touching the schema:
 
 ```{code-block} python
 :emphasize-lines: 4-7
 @group(
-    strict=True,
+    config_strict=True,
     config_validators=(
         ConfigValidator(
             extension_path="plugins",
