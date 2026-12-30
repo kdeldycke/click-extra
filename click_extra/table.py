@@ -1355,10 +1355,10 @@ def print_table(
         output = _render_rows(
             table_data, headers, labels, table_format, max_column_widths, **kwargs
         )
-    except ImportError:
+    except ImportError as err:
         raise MissingExtraError(
             table_format.value, subject=f"{table_format.value} output"
-        ) from None
+        ) from err
     if ansi_translator is not None:
         output = ansi_translator(output)
     _print_func(table_format)(output)
@@ -1476,10 +1476,10 @@ def print_data(
             root_element=root_element,
             **kwargs,
         )
-    except ImportError:
+    except ImportError as err:
         raise MissingExtraError(
             table_format.value, subject=f"{table_format.value} output", package=package
-        ) from None
+        ) from err
     echo(output, color=False)
 
 

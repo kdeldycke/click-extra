@@ -1236,6 +1236,19 @@ def test_missing_dependency_clean_error(monkeypatch, func, args, kwargs, message
     assert excinfo.value.exit_code == 1
 
 
+def test_missing_dependency_error_keeps_its_cause(monkeypatch):
+    """The import error stays on the exception as its cause.
+
+    A module that is present but broken raises the same {exc}`ImportError` as a
+    missing extra. The cause tells the two apart for a caller that catches the
+    error, since Click prints the message alone.
+    """
+    monkeypatch.setitem(__import__("sys").modules, "yaml", None)
+    with pytest.raises(MissingExtraError) as excinfo:
+        print_data({"a": 1}, TableFormat.YAML)
+    assert isinstance(excinfo.value.__cause__, ImportError)
+
+
 @pytest.mark.parametrize(
     ("data", "headers", "sort_key", "expected_fruits"),
     (

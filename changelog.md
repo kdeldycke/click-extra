@@ -5,6 +5,8 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
+- Keep the `ImportError` as the cause of the `MissingExtraError` that `print_table()` and `print_data()` raise, so a caller can tell a missing extra from a broken module.
+
 ## [`10.6.1` (2026-12-23)](https://github.com/kdeldycke/click-extra/compare/v10.6.0...v10.6.1)
 
 > [!NOTE]
