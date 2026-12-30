@@ -473,7 +473,7 @@ The `python:*` half (rendering executed Python output as live document content) 
 
 Sphinx fails a build on every warning or on none. click-extra's [`click_extra_fail_on_warnings`](sphinx.md#failing-on-chosen-warnings) lists the warning types that fail the build, and leaves the others as warnings:
 
-- [`sphinx#7949` - Make it possible to turn *some* warnings into errors](https://github.com/sphinx-doc/sphinx/issues/7949): open since 2020 and labeled `help wanted`.
+- [`sphinx#7949` - Make it possible to turn *some* warnings into errors](https://github.com/sphinx-doc/sphinx/issues/7949): open since 2020 and labeled `help wanted`. A [comment](https://github.com/sphinx-doc/sphinx/issues/7949#issuecomment-8232406389) points to this option as prior art.
 
 ### Sphinx build output
 
