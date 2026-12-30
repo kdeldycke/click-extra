@@ -267,7 +267,7 @@ The `OPTIONS` section is the formal, per-item description of each option, render
 Each option group becomes a `.SS` subsection of `OPTIONS`, which is the same split the `--help` screen draws. Click Extra's own options are grouped, so `OPTIONS` always carries the four subsections they are sorted into. A CLI adding groups of its own with `@option_group` gets them first, and the options it leaves ungrouped gather between the two under an `Other options` heading:
 
 ```{click:source}
-from click_extra import command, option, option_group
+from click_extra import IntRange, command, option, option_group
 
 
 @command
@@ -276,8 +276,9 @@ from click_extra import command, option, option_group
     option("--city", help="City to report on."),
     option("--country", help="Two-letter country code."),
 )
+@option("--days", type=IntRange(1, 10), default=3, help="Number of days to report.")
 @option("--fahrenheit", is_flag=True, help="Report in the Fahrenheit scale.")
-def forecast(city, country, fahrenheit):
+def forecast(city, country, days, fahrenheit):
     """Report a multi-day forecast."""
 ```
 
@@ -286,7 +287,11 @@ result = invoke(forecast, args=["--help-format", "man"])
 assert result.exit_code == 0
 assert '.SS "Location"' in result.output
 assert '.SS "Other options"' in result.output
+assert "[range: 1<=x<=10]" in result.output
+assert "[default: 3]" in result.output
 ```
+
+The range and the default of an option each take a bracketed line below its help text, like `[default: 3]` above. Its environment variable goes to the `ENVIRONMENT` section.
 
 ### `ENVIRONMENT`
 

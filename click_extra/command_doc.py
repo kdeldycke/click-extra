@@ -53,7 +53,6 @@ import json
 import logging
 import re
 import shutil
-from contextlib import nullcontext
 from dataclasses import dataclass
 from enum import StrEnum
 from gettext import gettext as _
@@ -166,6 +165,26 @@ def _iter_help_paragraphs(text: str) -> Iterator[tuple[str, str]]:
             continue
         filled, _marker, verbatim = paragraph.partition("\x08")
         yield " ".join(filled.split()), verbatim.strip("\n")
+
+
+_CONTROL_CHARACTER = r"[\x00-\x1f\x7f-\x9f]"
+"""Match a control character, like a tab or a line break.
+
+Kept as a pattern string, like {data}`_PARAGRAPH_BREAK`.
+"""
+
+
+def _escape_controls(text: str) -> str:
+    r"""Write each control character of a value as its Python escape, like `\t`.
+
+    Raw, a tab shows as a blank, and a line break ends the roff line or the Markdown
+    item that holds the value.
+    """
+    return re.sub(
+        _CONTROL_CHARACTER,
+        lambda match: match.group().encode("unicode_escape").decode("ascii"),
+        text,
+    )
 
 
 # --- roff helpers -----------------------------------------------------------
@@ -342,8 +361,17 @@ def _markdown_help(text: str) -> list[str]:
 
 
 def _code_span(text: str) -> str:
-    """Wrap text in a Markdown code span."""
-    return f"`{text}`"
+    """Wrap text in a Markdown code span.
+
+    Backticks in the text take a longer run of them as the delimiter. Markdown drops
+    one space from each side of a span that has one on both, so text with backticks,
+    or with spaces around it, takes one more.
+    """
+    runs = re.findall("`+", text)
+    fence = "`" * (max(map(len, runs), default=0) + 1)
+    if runs or (text.strip() and text[0] == text[-1] == " "):
+        text = f" {text} "
+    return f"{fence}{text}{fence}"
 
 
 def _markdown_inline(text: str) -> str:
@@ -404,6 +432,22 @@ class DocOptionItem:
     subset.
     """
 
+    range: str | None = None
+    """The numbers the option accepts, as the help screen writes them (`0<=x<=3`).
+
+    `None` for an option that takes no number, or any number.
+    """
+
+    default: str | None = None
+    """The default value, as the help screen writes it, `None` where it shows none.
+
+    A text, whatever the type of the value: `apple, pear` for an option that takes
+    several, `no-ascii` for a boolean pair, and `(dynamic)` for a value that each
+    run computes. The YAML docs of cobra
+    [also hold a text](https://github.com/spf13/cobra/blob/7e347144575b042e329f09a3d14110197f6d293a/doc/yaml_docs.go#L33).
+    The `--params` table holds the native value.
+    """
+
     @property
     def unlisted_choices(self) -> tuple[str, ...]:
         """The choices the metavar does not already spell out.
@@ -447,16 +491,30 @@ class DocOptionItem:
             return render(self.attached_value)
         return " " + render(self.metavar)
 
+    def _value_notes(self) -> Iterator[tuple[str, tuple[str, ...]]]:
+        """What the option accepts, then its default, as `(label, texts)` pairs.
+
+        Both text renders read this list, so they hold the same notes in the same
+        order. The man page gives each pair a bracketed line, as
+        [clap does for a default](https://github.com/clap-rs/clap/blob/275db34ea9ac56b0f07bba784ab77a535bb492cc/clap_mangen/src/render.rs#L458-L469),
+        and the Markdown render a sentence.
+        """
+        if self.unlisted_choices:
+            yield "values", self.unlisted_choices
+        if self.range:
+            yield "range", (self.range,)
+        if self.default:
+            yield "default", (_escape_controls(self.default),)
+
     def to_roff(self) -> list[str]:
         """Render this option as a roff tagged paragraph (`.TP`)."""
         tag = " / ".join(map(_bold, self.names)) + self._value_suffix(_italic)
         lines = _roff_tagged(tag, self.help or "")
-        if self.unlisted_choices:
+        for label, texts in self._value_notes():
             # Every token goes through the hyphen escape, so a value like
             # `colon-grid` renders as a copy-pasteable minus sign rather than a
             # typographic hyphen.
-            values = ", ".join(map(_roff_escape, self.unlisted_choices))
-            lines.extend((".br", f"[values: {values}]"))
+            lines.extend((".br", f"[{label}: {', '.join(map(_roff_escape, texts))}]"))
         if self.required:
             lines.extend((".br", "[required]"))
         return lines
@@ -480,9 +538,8 @@ class DocOptionItem:
 
         paragraphs = list(_iter_help_paragraphs(self.help or ""))
         item = _markdown_item(label, " ".join(filled for filled, _ in paragraphs))
-        if self.unlisted_choices:
-            values = ", ".join(map(_code_span, self.unlisted_choices))
-            item += f" Values: {values}."
+        for label, texts in self._value_notes():
+            item += f" {label.capitalize()}: {', '.join(map(_code_span, texts))}."
         lines = [item]
 
         for _filled, verbatim in paragraphs:
@@ -499,6 +556,8 @@ class DocOptionItem:
             "spec": self.spec,
             "metavar": self.metavar,
             "choices": list(self.choices) or None,
+            "range": self.range,
+            "default": self.default,
             "help": _json_text(self.help),
             "required": self.required,
             "optional_value": self.optional_value,
@@ -964,24 +1023,44 @@ def _resolve_files(command: Command, ctx: Context) -> tuple[str, ...]:
     help screen collapses an inherited format set down to its folder, which a
     FILES section does not want: it exists to name the files the command reads,
     and roff has the room to print them.
-
-    `ConfigOption.default_pattern` reads {func}`click.get_current_context`, so
-    the context is entered when none is active (the build-time path); the live
-    invocation context (the `--man` path) is reused as-is.
     """
     config_option = search_params(command.params, ConfigOption)
     if config_option is None:
         return ()
     try:
-        with ctx if click.get_current_context(silent=True) is None else nullcontext():
-            default = config_option.render_default(ctx)
+        default = config_option.render_default(ctx)
     # FILES is an optional section: any failure resolving the search pattern
-    # (missing context, app-dir lookup errors, …) just drops it silently.
+    # (app-dir lookup errors, …) just drops it silently.
     except Exception:  # noqa: BLE001
         return ()
     if not default or default in ("disabled", "None"):
         return ()
     return (str(default),)
+
+
+def _range_and_default(
+    param: Parameter,
+    ctx: Context,
+) -> tuple[str | None, str | None]:
+    """The `(range, default)` texts that the help screen of `ctx` shows for an option.
+
+    Click shows a function as `(dynamic)`, and any other callable, like
+    `date.today`, as its `repr()`. That one can hold a memory address, which
+    changes on each run, so an export writes `(dynamic)` for both. A callable that
+    is the value of a flag keeps its `repr()`: no run calls it.
+    """
+    if not isinstance(param, click.Option):
+        return None, None
+    extra = param.get_help_extra(ctx)
+    default = extra.get("default")
+    declared = param.get_default(ctx, call=False)
+    if (
+        callable(declared)
+        and declared is not param.flag_value
+        and default == repr(declared)
+    ):
+        default = _("(dynamic)")
+    return extra.get("range"), default
 
 
 def _option_item(param: Parameter, ctx: Context) -> DocOptionItem:
@@ -994,6 +1073,7 @@ def _option_item(param: Parameter, ctx: Context) -> DocOptionItem:
     an `Enum` member reads the way Click completes it.
     """
     kind = option_value_kind(param)
+    value_range, default = _range_and_default(param, ctx)
     return DocOptionItem(
         names=param_spellings(param),
         metavar=None if kind == "flag" else param.make_metavar(ctx=ctx),
@@ -1001,6 +1081,8 @@ def _option_item(param: Parameter, ctx: Context) -> DocOptionItem:
         required=param.required,
         optional_value=kind == "optional",
         choices=choice_values(param.type),
+        range=value_range,
+        default=default,
     )
 
 
@@ -1106,6 +1188,10 @@ def _build_command_doc(
     The extraction half of {func}`extract_command_doc`: `overrides` carries the
     five header fields as `_fill_overrides` leaves them, so a tree walk resolves
     the distribution metadata once and extracts each of its pages through here.
+
+    `ctx` is the current context of the whole extraction, as it is when `--help`
+    runs. The default of `--config` names the folder of the CLI it finds there, and
+    `wrap` exports a CLI while its own context is the current one.
     """
     operands: list[tuple[str, str]] = []
     # Keyed by variable name, so a variable two options share (the `--config` /
@@ -1113,48 +1199,49 @@ def _build_command_doc(
     environment: dict[str, str] = {}
     option_items: list[tuple[Parameter, DocOptionItem]] = []
 
-    for param in iter_params_for_display(command, ctx):
-        if getattr(param, "hidden", False):
-            continue
+    with ctx.scope(cleanup=False):
+        for param in iter_params_for_display(command, ctx):
+            if getattr(param, "hidden", False):
+                continue
 
-        if isinstance(param, click.Argument):
-            operands.append((
-                param.make_metavar(ctx=ctx),
-                resolve_param_help(param, ctx) or "",
-            ))
-            continue
+            if isinstance(param, click.Argument):
+                operands.append((
+                    param.make_metavar(ctx=ctx),
+                    resolve_param_help(param, ctx) or "",
+                ))
+                continue
 
-        item = _option_item(param, ctx)
-        option_items.append((param, item))
-        for var in param_envvar_ids(param, ctx):
-            environment.setdefault(var, item.help or "")
+            item = _option_item(param, ctx)
+            option_items.append((param, item))
+            for var in param_envvar_ids(param, ctx):
+                environment.setdefault(var, item.help or "")
 
-    subcommands = tuple(
-        DocSubcommand(
-            name=name,
-            short_help=full_short_help(sub),
-            aliases=tuple(getattr(sub, "aliases", None) or ()),
+        subcommands = tuple(
+            DocSubcommand(
+                name=name,
+                short_help=full_short_help(sub),
+                aliases=tuple(getattr(sub, "aliases", None) or ()),
+            )
+            for name, sub in iter_subcommands(command, ctx)
         )
-        for name, sub in iter_subcommands(command, ctx)
-    )
 
-    return CommandDoc(
-        name=ctx.command_path,
-        short_help=full_short_help(command),
-        synopsis_pieces=tuple(command.collect_usage_pieces(ctx)),
-        description=command.help or "",
-        operands=tuple(operands),
-        option_groups=_build_option_groups(command, ctx, option_items),
-        subcommands=subcommands,
-        environment=tuple(environment.items()),
-        examples=normalize_examples(getattr(command, "examples", None)),
-        files=_resolve_files(command, ctx),
-        version=overrides["version"],
-        date=overrides["date"] or "",
-        manual=overrides["manual"],
-        authors=overrides["authors"],
-        copyright=overrides["copyright"],
-    )
+        return CommandDoc(
+            name=ctx.command_path,
+            short_help=full_short_help(command),
+            synopsis_pieces=tuple(command.collect_usage_pieces(ctx)),
+            description=command.help or "",
+            operands=tuple(operands),
+            option_groups=_build_option_groups(command, ctx, option_items),
+            subcommands=subcommands,
+            environment=tuple(environment.items()),
+            examples=normalize_examples(getattr(command, "examples", None)),
+            files=_resolve_files(command, ctx),
+            version=overrides["version"],
+            date=overrides["date"] or "",
+            manual=overrides["manual"],
+            authors=overrides["authors"],
+            copyright=overrides["copyright"],
+        )
 
 
 def iter_command_contexts(

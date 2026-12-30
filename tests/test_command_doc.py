@@ -20,13 +20,16 @@ import json
 import re
 import shutil
 import subprocess
+from datetime import date
 from enum import Enum
+from functools import partial
 
 import click
 import pytest
 
 from click_extra import (
     Choice,
+    IntRange,
     argument,
     command,
     group,
@@ -363,6 +366,23 @@ def test_files_section_from_config_option():
     assert "pyproject.toml" in roff
 
 
+def test_a_wrapped_cli_names_its_own_configuration_files():
+    """`wrap` exports a CLI while its own context is the current one."""
+
+    @command
+    def harvest():
+        """Bring the harvest in."""
+
+    with click.Context(click.Command("barn"), info_name="barn"):
+        doc = json.loads(render_help(harvest, "json", prog_name="harvest"))
+    options = [opt for group in doc["option_groups"] for opt in group["options"]]
+    config = next(opt for opt in options if "--config" in opt["names"])
+    (pattern,) = doc["files"]
+    assert "harvest" in pattern
+    # The help screen shows the folder of that pattern.
+    assert pattern.startswith(config["default"])
+
+
 def test_version_and_authors_overrides():
     roff = render_manpage(
         weather, version="9.9.9", authors="Jane Roe", copyright="Copyright 2026."
@@ -630,6 +650,160 @@ def test_json_reports_no_choices_for_an_open_type():
     options = [opt for group in doc["option_groups"] for opt in group["options"]]
     city = next(opt for opt in options if "--city" in opt["names"])
     assert city["choices"] is None
+
+
+@pytest.mark.parametrize(
+    ("spelling", "attrs", "value_range", "default"),
+    (
+        pytest.param(
+            "--crates",
+            {"type": IntRange(1, 12), "default": 4},
+            "1<=x<=12",
+            "4",
+            id="range and default",
+        ),
+        pytest.param(
+            "--frost", {"type": IntRange(max=-1)}, "x<=-1", None, id="range alone"
+        ),
+        pytest.param(
+            "--ripe/--unripe", {"default": False}, None, "unripe", id="boolean pair"
+        ),
+        pytest.param(
+            "--fruit",
+            {"multiple": True, "default": ("apple", "pear")},
+            None,
+            "apple, pear",
+            id="several values",
+        ),
+        pytest.param(
+            "--owner",
+            {"default": "ada", "show_default": "current user"},
+            None,
+            "(current user)",
+            id="replaced by a text",
+        ),
+        pytest.param(
+            "--gate-code",
+            {"default": "1234", "show_default": False},
+            None,
+            None,
+            id="kept off the screen",
+        ),
+        pytest.param(
+            "--basket", {"default": lambda: "wicker"}, None, "(dynamic)", id="function"
+        ),
+        # Click shows these two as `<built-in method today of type object at 0x…>`
+        # and `functools.partial(…)`.
+        pytest.param(
+            "--day", {"default": date.today}, None, "(dynamic)", id="built-in method"
+        ),
+        pytest.param(
+            "--row", {"default": partial(max, 1, 2)}, None, "(dynamic)", id="partial"
+        ),
+        # The class is the value here: no run calls it.
+        pytest.param(
+            "--loose",
+            {"flag_value": set, "type": click.UNPROCESSED, "default": True},
+            None,
+            str(set),
+            id="class as the value of a flag",
+        ),
+        pytest.param("--field", {}, None, None, id="neither"),
+    ),
+)
+def test_range_and_default_reach_every_backend(spelling, attrs, value_range, default):
+    """An export carries the range and the default that the help screen shows."""
+
+    @command
+    @option(spelling, help="A harvest setting.", **attrs)
+    def harvest(**kwargs):
+        """Bring the harvest in."""
+
+    name = spelling.split("/")[0]
+    doc = json.loads(render_help(harvest, "json", prog_name="harvest"))
+    options = [opt for group in doc["option_groups"] for opt in group["options"]]
+    item = next(opt for opt in options if name in opt["names"])
+    assert item["range"] == value_range
+    assert item["default"] == default
+
+    # roff writes a literal hyphen as `\-`.
+    roff = render_help(harvest, "man", prog_name="harvest").replace("\\-", "-")
+    lines = _rendered_entry(roff, "man", name).splitlines()
+    notes = [
+        f"[{label}: {value}]"
+        for label, value in (("range", value_range), ("default", default))
+        if value is not None
+    ]
+    # The names, then the help, then one line per note.
+    assert [line for line in lines[1:] if line != ".br"] == [
+        "A harvest setting.",
+        *notes,
+    ]
+
+    markdown = render_help(harvest, "markdown", prog_name="harvest")
+    entry = _rendered_entry(markdown, "markdown", name)
+    sentences = [
+        f" {label}: `{value}`."
+        for label, value in (("Range", value_range), ("Default", default))
+        if value is not None
+    ]
+    assert entry.endswith(": A harvest setting." + "".join(sentences))
+
+
+def test_json_defaults_are_the_ones_of_the_help_screen():
+    """Every default on the help screen of a command is in its JSON export.
+
+    The default of `--config` is the hard case: Click Extra computes it from the
+    context of the running command.
+    """
+
+    @command
+    @option("--crates", type=IntRange(1, 12), default=4)
+    def harvest(crates):
+        """Bring the harvest in."""
+
+    screen = CliRunner().invoke(harvest, ["--help"], color=False, terminal_width=500)
+    shown = re.findall(r"default: (.+?)(?:; \S+)?\]$", screen.stdout, re.MULTILINE)
+    assert "4" in shown
+
+    doc = json.loads(render_help(harvest, "json", prog_name="harvest"))
+    exported = [
+        opt["default"]
+        for group in doc["option_groups"]
+        for opt in group["options"]
+        if opt["default"] is not None
+    ]
+    assert exported == shown
+
+
+@pytest.mark.parametrize(
+    ("default", "in_roff", "in_markdown"),
+    (
+        pytest.param("\t", "\\et", "`\\t`", id="tab"),
+        # At the start of a line, a period opens a roff macro.
+        pytest.param("crate\n.sack", "crate\\en.sack", "`crate\\n.sack`", id="line"),
+        pytest.param("`ripe`", "`ripe`", "`` `ripe` ``", id="backticks"),
+        # Markdown drops one space from each side of a span that has one on both.
+        pytest.param(" | ", " | ", "`  |  `", id="spaces on both sides"),
+        pytest.param(", ", ", ", "`, `", id="space on one side"),
+        pytest.param(" ", " ", "` `", id="nothing but a space"),
+    ),
+)
+def test_a_default_stays_on_one_line_and_in_its_code_span(
+    default, in_roff, in_markdown
+):
+    """No character of a default breaks out of the line that shows it."""
+
+    @command(params=None)
+    @option("--mark", default=default, show_default=True, help="Mark of the crate.")
+    def harvest(mark):
+        """Bring the harvest in."""
+
+    assert f"\n[default: {in_roff}]\n" in render_help(harvest, "man")
+    assert f" Default: {in_markdown}.\n" in render_help(harvest, "markdown")
+    # JSON has escapes of its own.
+    (options,) = json.loads(render_help(harvest, "json"))["option_groups"]
+    assert options["options"][0]["default"] == default
 
 
 @pytest.mark.parametrize("help_format", ("man", "markdown"))

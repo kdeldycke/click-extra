@@ -54,10 +54,14 @@ options = [opt for group in doc["option_groups"] for opt in group["options"]]
 units = next(opt for opt in options if "--units" in opt["names"])
 assert units["metavar"] == "[celsius|fahrenheit]"
 assert units["choices"] == ["celsius", "fahrenheit"]
+assert units["range"] is None
+assert units["default"] == "celsius"
 assert units["help"] == "Temperature scale to display."
 ```
 
 An option whose type enumerates its values carries them in `choices`, as a list. Read them from there rather than parsing the `metavar`: an option is free to replace the `[celsius|fahrenheit]` rendering with a short placeholder to keep its help screen readable, and [`--table-format FORMAT`](table.md) does exactly that for its fifty values. `choices` is `null` for every other type.
+
+`range` and `default` hold the texts that `--help` shows between brackets, like `0<=x<=3` and `celsius`, and `null` where it shows none. A default that each run computes reads `(dynamic)`: an export does not compute it. When a default depends on the machine, like a home folder, pass the text to show in its place to Click's `show_default` parameter. [`--params`](parameters.md#params-option) prints the native value of each default.
 
 An option whose value is optional (usable bare, with a value attached only when the caller supplies one) reports `optional_value: true`, and its `spec` folds in the bracketed `[=METAVAR]` form instead of a space-separated one. {py:attr}`DocOptionItem.attached_value <click_extra.command_doc.DocOptionItem.attached_value>` is the property behind that rendering: it strips the metavar's own brackets first, so a `Choice` value doesn't double up.
 
@@ -101,6 +105,7 @@ assert result.exit_code == 0
 assert result.output.startswith("# weather\n")
 assert "## Synopsis" in result.output
 assert "- `CITY`: Name of the city to report on." in result.output
+assert "Temperature scale to display. Default: `celsius`." in result.output
 ```
 
 ### The format list
