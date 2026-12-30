@@ -446,6 +446,15 @@ class DocOptionItem:
     run computes. The YAML docs of cobra
     [also hold a text](https://github.com/spf13/cobra/blob/7e347144575b042e329f09a3d14110197f6d293a/doc/yaml_docs.go#L33).
     The `--params` table holds the native value.
+
+    ```{todo}
+    Contribute to Click that the help screen also shows `(dynamic)` for a callable
+    without a `__str__` of its own, like `date.today`. Since
+    [pallets/click#2100](https://github.com/pallets/click/pull/2100),
+    [only a function does](https://github.com/pallets/click/blob/5e7fe86fc6bc30ede57c446953a49ed45e5140aa/src/click/core.py#L4059):
+    the others show their `repr()`, which can hold a memory address. Once the Click
+    floor reaches that release, drop the `repr()` test of `_range_and_default`.
+    ```
     """
 
     @property
