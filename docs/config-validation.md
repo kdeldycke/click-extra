@@ -268,7 +268,9 @@ def my_cli(verbose):
     """An app that validates its own extension sub-tree."""
 ```
 
-The validator receives the value at `app_section[extension_path]` (the contents of `[my-cli.managers]`, in this example) already extracted from the file. It's a pure function: no side effects, no `click.echo`, no `sys.exit`. Click-extra runs it both during `--validate-config` (where every error is collected and reported before exit) and during normal `--config` loading (where the first error fails the run with a clean exit code).
+The validator receives the value at `app_section[extension_path]` (the contents of `[my-cli.managers]`, in this example) already extracted from the file. The value has the type the file gives it: a file can hold `managers = "winget"` in place of a table. A validator that only reads a table needs no check for that: click-extra turns the `AttributeError`, `TypeError` or `ValueError` it raises on another type into `my-cli.managers: expected a table, got str`. An empty YAML key or a JSON `null` is skipped, like a missing key.
+
+The validator is a pure function: no side effects, no `click.echo`, no `sys.exit`. Click-extra runs it both during `--validate-config` (where every error is collected and reported before exit) and during normal `--config` loading (where the first error fails the run with a clean exit code).
 
 `ValidationError` carries a dotted `path` and a `message`. Validators raise with paths relative to their extension sub-tree:
 
@@ -311,7 +313,7 @@ $ echo $?
 1
 ```
 
-Normal `--config` loading is fail-fast: the first `ValidationError` becomes a critical-level log message and the run exits 1, before any subcommand callback fires. Both modes go through the same pipeline, so an unknown CLI-flag key, a conflicting dotted key (under `strict`), an unknown schema field (under `schema_strict`), and an extension-validator failure all surface as the same `ValidationError`, whichever sub-tree the offending key sits in. Its `code` tells them apart: `unknown_parameter`, `invalid_key`, `schema_error`, `invalid_theme` and `invalid_theme_shape` for click-extra's own checks, and whatever code your validator raises.
+Normal `--config` loading is fail-fast: the first `ValidationError` becomes a critical-level log message and the run exits 1, before any subcommand callback fires. Both modes go through the same pipeline, so an unknown CLI-flag key, a conflicting dotted key (under `strict`), an unknown schema field (under `schema_strict`), and an extension-validator failure all surface as the same `ValidationError`, whichever sub-tree the offending key sits in. Its `code` tells them apart: `unknown_parameter`, `invalid_key`, `schema_error`, `not_a_table`, `invalid_theme` and `invalid_theme_shape` for click-extra's own checks, and whatever code your validator raises.
 
 ### Validating programmatically
 

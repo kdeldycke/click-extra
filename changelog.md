@@ -11,6 +11,7 @@
 - Fix `--tree` and the documentation exports failing when a callable default fails: like `--help`, they no longer compute it.
 - Fix the `FILES` section that `wrap --help-format` writes, which named the configuration folder of `click-extra` instead of the one of the wrapped CLI.
 - Fix the help screen of an `EnumChoice` option with a callable default, which showed its `repr()`, or crashed with `multiple=True`.
+- Fix a `ConfigValidator` never running on a value that is not a table, like a string or a list, which `--validate-config` then called valid.
 
 ## [`10.6.1` (2026-12-23)](https://github.com/kdeldycke/click-extra/compare/v10.6.0...v10.6.1)
 

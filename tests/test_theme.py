@@ -754,6 +754,15 @@ def test_validate_themes_config_codes(themes, code):
     assert excinfo.value.path == "midnight"
 
 
+def test_config_themes_of_the_wrong_type(invoke, create_config):
+    """A theme name under the key of the themes table is an error, not a crash."""
+    cli = _palette_cli({})
+    config_path = create_config("palette.toml", '[palette]\nthemes = "midnight"\n')
+    result = invoke(cli, "--config", str(config_path))
+    assert result.exit_code == 1
+    assert "palette.themes: expected a table, got str" in result.stderr
+
+
 def test_command_validators_keep_the_theme_validator(invoke, create_config):
     """Validators a command declares join the built-in themes validator.
 

@@ -1929,6 +1929,138 @@ def test_config_validator_runs_during_normal_load(invoke, create_config):
     assert "runtime-cli.managers: no entries allowed" in result.stderr
 
 
+@pytest.mark.parametrize(
+    "value",
+    (
+        pytest.param({"pear": {"crates": 2}}, id="table"),
+        pytest.param({}, id="empty-table"),
+        pytest.param(["pear", "plum"], id="list"),
+        pytest.param([], id="empty-list"),
+        pytest.param("pear", id="text"),
+        pytest.param("", id="empty-text"),
+        pytest.param(7, id="integer"),
+        pytest.param(False, id="boolean"),
+    ),
+)
+def test_config_validator_receives_any_value(value):
+    """A validator gets the value of its extension point, whatever its type.
+
+    The strict check and the schema skip that path, so nothing else reports a
+    wrong type.
+    """
+    seen: list[Any] = []
+    report = run_config_validation(
+        {"my-cli": {"orchard": value}},
+        app_name="my-cli",
+        params_template={"my-cli": {}},
+        config_validators=(
+            ConfigValidator(extension_path="orchard", validator=seen.append),
+        ),
+        strict=True,
+    )
+    assert report.ok
+    assert seen == [value]
+
+
+@pytest.mark.parametrize(
+    "section",
+    (
+        pytest.param({}, id="missing"),
+        pytest.param({"orchard": None}, id="empty-yaml-key"),
+    ),
+)
+def test_config_validator_skips_an_empty_extension_point(section):
+    """A missing path and an empty YAML key hold nothing to validate."""
+    seen: list[Any] = []
+    report = run_config_validation(
+        {"my-cli": section},
+        app_name="my-cli",
+        params_template=None,
+        config_validators=(
+            ConfigValidator(extension_path="orchard", validator=seen.append),
+        ),
+    )
+    assert report.ok
+    assert seen == []
+
+
+@pytest.mark.parametrize(
+    ("value", "type_name"),
+    (("pear", "str"), (7, "int"), (True, "bool"), (["pear"], "list")),
+)
+@pytest.mark.parametrize(
+    "read_table",
+    (
+        pytest.param(dict, id="copy"),
+        pytest.param(lambda orchard: orchard["pear"], id="lookup"),
+        pytest.param(lambda orchard: orchard.items(), id="loop"),
+    ),
+)
+def test_table_validator_reports_another_type(read_table, value, type_name):
+    """A validator that only reads a table reports another type, and never crashes."""
+    report = run_config_validation(
+        {"my-cli": {"orchard": value}},
+        app_name="my-cli",
+        params_template=None,
+        config_validators=(
+            ConfigValidator(extension_path="orchard", validator=read_table),
+        ),
+    )
+    assert [(error.path, error.message, error.code) for error in report.errors] == [
+        ("my-cli.orchard", f"expected a table, got {type_name}", "not_a_table")
+    ]
+
+
+def test_config_validator_crash_on_a_table_stays_a_crash():
+    """The `TypeError` of a validator on a table is its own bug, not a wrong file."""
+
+    def broken(orchard: dict) -> None:
+        raise TypeError("too many crates")
+
+    with pytest.raises(TypeError, match="too many crates"):
+        run_config_validation(
+            {"my-cli": {"orchard": {"pear": 2}}},
+            app_name="my-cli",
+            params_template=None,
+            config_validators=(
+                ConfigValidator(extension_path="orchard", validator=broken),
+            ),
+        )
+
+
+@pytest.mark.parametrize("flag", ("--config", "--validate-config"))
+def test_cli_rejects_an_extension_point_of_the_wrong_type(invoke, create_config, flag):
+    """Loading and checking a file both end on the same error and exit code."""
+
+    def check_orchard(orchard: dict) -> None:
+        for fruit, crates in orchard.items():
+            if crates < 0:
+                raise click_extra.ValidationError(fruit, "expected a positive number")
+
+    @click.group
+    @config_option(
+        config_validators=(
+            ConfigValidator(extension_path="orchard", validator=check_orchard),
+        ),
+    )
+    @validate_config_option
+    def orchard_cli():
+        echo("ok")
+
+    @orchard_cli.command
+    def sub():
+        echo("sub")
+
+    conf_path = create_config("orchard_word.toml", '[orchard-cli]\norchard = "pear"\n')
+    result = invoke(orchard_cli, flag, str(conf_path), "sub", color=False)
+    assert result.exit_code == 1
+    assert (
+        "Configuration validation error: orchard-cli.orchard: expected a table, got str"
+        in result.stderr
+    )
+    assert result.stdout == ""
+
+
 def test_config_validator_extension_path_strips_strict_check(invoke, create_config):
     """A ConfigValidator(extension_path=...) registration alone is enough to skip
     strict-check on that path, even when the schema doesn't have the field."""

@@ -143,6 +143,8 @@ class ValidationError(ValueError):
     - `invalid_theme`: a `[tool.<cli>.themes.<name>]` table builds no theme, like
       one naming a slot no theme has.
     - `invalid_theme_shape`: a `[tool.<cli>.themes.<name>]` entry is not a table.
+    - `not_a_table`: an extension point holds another type than the table that its
+      {class}`ConfigValidator` reads.
     - `schema_error`: the configuration schema rejects the section.
     - `unknown_parameter`: a key matches no CLI parameter, or one excluded from
       configuration files.
@@ -188,16 +190,20 @@ class ConfigValidator:
         relative to the app's section in the configuration file. For example, an
         app named `my-cli` with `extension_path="managers"` receives the
         contents of the `[my-cli.managers]` table.
-    :param validator: Callable taking the sub-tree dict and raising
-        {class}`ValidationError` on failure. Must be a pure function: no side
-        effects on the click context, no print statements. The caller decides
-        how to surface the error.
+    :param validator: Callable taking the value at that path and raising
+        {class}`ValidationError` on failure. The value has the type the file gives
+        it, which can be another one than a table. A callable that only reads a
+        table needs no check for that: click-extra reports the `AttributeError`,
+        `TypeError` or `ValueError` it raises on another type as a `not_a_table`
+        error. A `None`, like the value of an empty YAML key, is skipped as a
+        missing path is. Must be a pure function: no side effects on the click
+        context, no print statements. The caller decides how to surface the error.
     :param description: Optional human-readable summary of what the validator
         checks, for documentation generators that introspect the registration.
     """
 
     extension_path: str
-    validator: Callable[[dict[str, Any]], None]
+    validator: Callable[[Any], None]
     description: str = ""
 
 
@@ -1305,26 +1311,35 @@ def _collect_validator_errors(
     """Run every validator against its extension sub-tree, yielding re-anchored
     {class}`ValidationError` instances.
 
-    Each validator receives the value of the sub-tree at its declared
-    `extension_path` (relative to the app section). Missing and non-dict
-    sub-trees are skipped without invoking the validator: an absent or malformed
-    extension table is a click-extra concern, not the validator's. Raised paths
-    are re-anchored to the configuration file root so reporting is uniform across
-    click-extra's own checks and user-registered validators.
+    Each validator receives the value at its declared `extension_path` (relative to
+    the app section), whatever its type. The other stages skip that path, and an
+    extension point can hold a list as well as a table, so only the validator can
+    tell a wrong type. A missing path and a `None` are skipped without invoking the
+    validator. Raised paths are re-anchored to the configuration file root so
+    reporting is uniform across click-extra's own checks and user-registered
+    validators.
 
     The last stage of {func}`run_config_validation`. Generator interface so the
     caller picks its error-handling strategy (collect all, or stop at the first).
     """
     for cv in config_validators:
-        subtree, found = _extract_dotted(app_section, cv.extension_path)
-        if not found or not isinstance(subtree, dict):
+        value, found = _extract_dotted(app_section, cv.extension_path)
+        if not found or value is None:
             continue
+        prefix = _rooted_path(app_name, cv.extension_path)
         try:
-            cv.validator(subtree)
+            cv.validator(value)
         except ValidationError as exc:
-            prefix = _rooted_path(app_name, cv.extension_path)
             rooted_path = f"{prefix}.{exc.path}" if exc.path else prefix
             yield ValidationError(rooted_path, exc.message, exc.code)
+        except (AttributeError, TypeError, ValueError):
+            # A validator that only reads a table fails this way on another type,
+            # which is an error of the file. On a table, it is a bug to show.
+            if isinstance(value, dict):
+                raise
+            yield ValidationError(
+                prefix, f"expected a table, got {type(value).__name__}", "not_a_table"
+            )
 
 
 @dataclass(frozen=True)
@@ -1350,7 +1365,7 @@ class ValidationReport:
 
     opaque_subtrees: dict[str, dict[str, Any]]
     """Extracted extension sub-trees, keyed by dotted path relative to the app
-    section. Only paths actually present in the document appear here, so callers
+    section. Only the paths that hold a table in the document appear here, so callers
     can re-route them to per-path validators or stash them on `ctx.meta`."""
 
     errors: tuple[ValidationError, ...]
