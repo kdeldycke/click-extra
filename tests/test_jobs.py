@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import _thread
+import sys
 import threading
 from concurrent.futures import Future
 from time import monotonic, sleep
@@ -34,12 +35,16 @@ from click_extra import (
     command,
     context,
     echo,
+    install_interrupt_handler,
     jobs_option,
     pass_context,
     resolve_jobs,
+    run_cli,
     run_jobs,
     run_lanes,
+    terminate_live_processes,
 )
+from click_extra.execution import _INTERRUPTED, _LIVE_PROCESSES
 from click_extra.jobs import (
     _WORKER_WINDOW_FACTOR,
     CPU_COUNT,
@@ -604,6 +609,127 @@ def test_interrupt_tripped_as_the_wait_began_is_handled_promptly(run):
         assert monotonic() - start < 2
     finally:
         release.set()
+
+
+@pytest.mark.parametrize("handler", (False, True), ids=("python", "click-extra"))
+@pytest.mark.parametrize(
+    ("run", "tasks"),
+    (
+        pytest.param(lambda work: run_jobs(work, (0, 1), jobs=2), 2, id="run_jobs"),
+        pytest.param(
+            lambda work: run_lanes(work, ([0], [1]), jobs=2), 2, id="run_lanes"
+        ),
+        pytest.param(
+            lambda work: run_jobs(
+                lambda n: list(run_jobs(work, (n, n + 2), jobs=2)), (0, 1), jobs=2
+            ),
+            4,
+            id="nested",
+        ),
+    ),
+)
+def test_interrupt_ends_each_task_in_its_command(
+    tmp_path, press_ctrl_c, run, tasks, handler
+):
+    """A Ctrl+C stops the command each task runs, and no task starts another one.
+
+    The handler of `install_interrupt_handler` stops the commands itself, so a task
+    could take the end of its command for a failure, and go on.
+    """
+    interrupted = []
+    ended = threading.Semaphore(0)
+
+    def work(n):
+        try:
+            run_cli((sys.executable, "-c", "import time; time.sleep(30)"))
+            run_cli((
+                sys.executable,
+                "-c",
+                "import pathlib, sys; pathlib.Path(sys.argv[1]).touch()",
+                str(tmp_path / str(n)),
+            ))
+        except KeyboardInterrupt:
+            interrupted.append(n)
+            raise
+        finally:
+            ended.release()
+
+    # As the run of a Click Extra command does when it starts.
+    _INTERRUPTED.clear()
+    ctx = click.Context(click.Command("oven"))
+    if handler:
+        install_interrupt_handler(ctx)
+    press_ctrl_c(lambda: len(_LIVE_PROCESSES) == tasks)
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            list(run(work))
+        for _ in range(tasks):
+            assert ended.acquire(timeout=10), "a task goes on after the Ctrl+C"
+    finally:
+        ctx.close()
+        terminate_live_processes()
+    assert sorted(interrupted) == list(range(tasks))
+    assert not list(tmp_path.iterdir())
+
+
+def speak(word):
+    """Run a command that prints `word`, and return what it printed."""
+    return run_cli((sys.executable, "-c", f"print({word!r})")).stdout.strip()
+
+
+def test_interrupt_ends_a_task_before_its_next_command():
+    """A task running no command as the Ctrl+C lands gets it from its next one,
+    which never starts. It gets it once, so a command that cleans up still runs."""
+    started = threading.Event()
+    release = threading.Event()
+    ended = threading.Event()
+    spoken = []
+
+    def work(n):
+        if n == 0:
+            started.wait(timeout=5)
+            raise KeyboardInterrupt
+        started.set()
+        release.wait(timeout=5)
+        try:
+            spoken.append(speak("bake"))
+        except KeyboardInterrupt:
+            spoken.append(speak("rinse"))
+        finally:
+            ended.set()
+
+    with pytest.raises(KeyboardInterrupt):
+        list(run_jobs(work, [0, 1], jobs=2))
+    release.set()
+    assert ended.wait(timeout=10)
+    assert spoken == ["rinse"]
+
+
+def test_early_exit_interrupts_no_command():
+    """Closing a parallel run early lets the tasks already running finish."""
+    started = threading.Event()
+    release = threading.Event()
+    ended = threading.Event()
+    spoken = []
+
+    def work(n):
+        if n == 0:
+            started.wait(timeout=5)
+            return n
+        started.set()
+        release.wait(timeout=5)
+        try:
+            spoken.append(speak("bake"))
+        finally:
+            ended.set()
+        return n
+
+    results = run_jobs(work, [0, 1], jobs=2)
+    assert next(results) == 0
+    results.close()
+    release.set()
+    assert ended.wait(timeout=10)
+    assert spoken == ["bake"]
 
 
 @pytest.mark.parametrize(

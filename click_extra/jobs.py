@@ -46,7 +46,7 @@ from click.shell_completion import CompletionItem
 
 from . import context
 from ._utils import AUTO
-from .execution import _JOIN_POLL
+from .execution import _INTERRUPTED, _JOIN_POLL, _POOL_INTERRUPTS
 from .parameters import ExtraOption
 
 TYPE_CHECKING = False
@@ -425,6 +425,7 @@ def _wait_result(future: Future[R]) -> R:
 def _interruptible_pool(
     max_workers: int,
     stop: threading.Event,
+    interrupt: threading.Event,
 ) -> Generator[ThreadPoolExecutor, None, None]:
     """Yield a thread pool whose teardown honors a prompt interrupt.
 
@@ -438,11 +439,12 @@ def _interruptible_pool(
     returns at once, without blocking on the tasks already in flight.
 
     A running thread cannot be cancelled, so those in-flight tasks keep going
-    until they return; a caller that needs them to stop sooner (killing a
-    subprocess, say) must arrange that itself. This is why a plain `with` block
-    is not used: its `shutdown(wait=True)` teardown would block until every
-    in-flight task finished, defeating the interrupt. The `stop` event, set on
-    that same abort, lets a task made of several steps quit between two of them.
+    until they return. This is why a plain `with` block is not used: its
+    `shutdown(wait=True)` teardown would block until every in-flight task
+    finished, defeating the interrupt. Two events let the tasks return sooner. The
+    `stop` one, set on both aborts, ends a lane between two of its items. The
+    `interrupt` one, set on a {class}`KeyboardInterrupt` alone, raises it from the
+    {func}`~click_extra.execution.run_cli` calls of the running items.
 
     The pool of {func}`run_lanes`, and so of {func}`run_jobs`.
     """
@@ -452,7 +454,9 @@ def _interruptible_pool(
     executor = ThreadPoolExecutor(max_workers=max_workers)
     try:
         yield executor
-    except (KeyboardInterrupt, GeneratorExit):
+    except (KeyboardInterrupt, GeneratorExit) as exc:
+        if isinstance(exc, KeyboardInterrupt):
+            interrupt.set()
         stop.set()
         executor.shutdown(wait=False, cancel_futures=True)
         raise
@@ -610,8 +614,17 @@ def run_lanes(
         # Each lane is a serial chain run on one worker; chains run concurrently and
         # their results are yielded in submission order.
         stop = threading.Event()
+        interrupt = threading.Event()
+        # A task is also interrupted with the task that started this run, and by the
+        # handler of a Ctrl+C, which sets its event before it stops the commands: no
+        # task then takes the end of its command for a failure. An event still set
+        # by a Ctrl+C that the program handled before this run does not count.
+        interrupts = (interrupt, *_POOL_INTERRUPTS.get())
+        if not _INTERRUPTED.is_set():
+            interrupts += (_INTERRUPTED,)
 
         def run_chain(lane: list[T]) -> list[R]:
+            _POOL_INTERRUPTS.set(interrupts)
             results = []
             for item in lane:
                 # An interrupted or abandoned run stops each running lane after
@@ -623,7 +636,7 @@ def run_lanes(
 
         # The pool teardown drops queued lanes on a prompt interrupt instead of
         # blocking on the in-flight ones (see {func}`_interruptible_pool`).
-        with _interruptible_pool(jobs, stop=stop) as executor:
+        with _interruptible_pool(jobs, stop, interrupt) as executor:
             for chain_results in _windowed_map(
                 executor,
                 run_chain,

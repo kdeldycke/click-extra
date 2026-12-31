@@ -103,7 +103,8 @@ interrupts nothing: its handler runs only when the wait returns.
 {func}`~click_extra.jobs._wait_result` waits on each task of
 {func}`~click_extra.jobs.run_jobs` and {func}`~click_extra.jobs.run_lanes` the
 same way, and {func}`run_cli` waits so on its child and on the threads reading
-its output.
+its output. A worker thread notes the Ctrl+C of its pool at the same pace: see
+{func}`_raise_pool_interrupt`.
 """
 
 
@@ -499,8 +500,8 @@ threads at once.
 
 
 _LIVE_PROCESSES_LOCK: Final = threading.RLock()
-"""Guards {data}`_LIVE_PROCESSES`, {data}`_GROUP_LEADERS` and
-{data}`_STRAY_DESCENDANTS` against concurrent mutation by worker threads.
+"""Guards {data}`_LIVE_PROCESSES`, {data}`_GROUP_LEADERS`, {data}`_ASKED_TO_STOP`
+and {data}`_STRAY_DESCENDANTS` against concurrent mutation by worker threads.
 
 Reentrant, because the Ctrl+C handlers call {func}`terminate_live_processes` in
 the main thread, which can hold the lock at that moment: an interrupted run takes
@@ -516,6 +517,16 @@ kill paths signal the whole group, plus every group a descendant moved to (see
 {func}`_kill_posix_process_group`), instead of the direct child alone.
 Maintained by {func}`run_cli` in lockstep with {data}`_LIVE_PROCESSES`, under
 the same lock.
+"""
+
+
+_ASKED_TO_STOP: Final[dict[subprocess.Popen[Any], tuple[float, dict[int, int]]]] = {}
+"""The children of {func}`run_cli` that got a `SIGTERM`: the {func}`time.monotonic`
+time of the last one, and the descendants seen since then, each PID with its
+process group.
+
+Written by {func}`_ask_to_stop`, and cleared by {func}`_untrack`. Guarded by
+{data}`_LIVE_PROCESSES_LOCK`.
 """
 
 
@@ -641,8 +652,8 @@ def _kill_descendants(
     running, like the commands a shell script started.
 
     A PID that is already gone, or owned by another user, is skipped. That
-    includes the command `sudo` runs as root: {func}`_stop_timed_out_process`
-    says how a timeout still stops it.
+    includes the command `sudo` runs as root: {func}`_stop_child` says how a
+    timeout and a Ctrl+C still stop it.
     """
     for pid in _descendant_pids(leader, table):
         try:
@@ -743,6 +754,40 @@ def _signal_posix_child(
         _kill_descendants(process.pid, table, signum)
 
 
+def _ask_to_stop(
+    process: subprocess.Popen[Any], table: dict[int, tuple[int, int]]
+) -> dict[int, int]:
+    """Send `SIGTERM` to a child of {func}`run_cli`, on POSIX, once per grace period.
+
+    A single Ctrl+C reaches a child through the handler of
+    {func}`install_interrupt_handler`, through the {func}`run_cli` call waiting on
+    it, and again as the run ends. A second `SIGTERM` could cut short the clean-up
+    that the first one started, so none is sent within {data}`_TERMINATE_GRACE` of
+    the last one.
+
+    :return: the descendants of the child, as {func}`_kill_seen_descendants` takes
+        them. They include the ones it had as it got the signal: a child that
+        exited since then has none left in `table`.
+    """
+    now = time.monotonic()
+    with _LIVE_PROCESSES_LOCK:
+        if process not in _LIVE_PROCESSES:
+            # Reaped since the caller listed it: nothing left to stop.
+            return {}
+        asked = _ASKED_TO_STOP.get(process)
+        if asked is None or now - asked[0] > _TERMINATE_GRACE:
+            _signal_posix_child(
+                process, signal.SIGTERM, table, leader=process in _GROUP_LEADERS
+            )
+            asked = (now, {})
+        sent, seen = asked
+        seen = seen | {
+            pid: table[pid][1] for pid in _descendant_pids(process.pid, table)
+        }
+        _ASKED_TO_STOP[process] = (sent, seen)
+    return seen
+
+
 def terminate_live_processes(signum: signal.Signals = signal.SIGTERM) -> None:
     """Send `signum` to every subprocess currently running through {func}`run_cli`.
 
@@ -759,7 +804,8 @@ def terminate_live_processes(signum: signal.Signals = signal.SIGTERM) -> None:
     Defaults to `SIGTERM` rather than `SIGKILL` so a child still gets to clean
     up, notably to restore terminal state a `sudo` password prompt may have
     altered. An aborting Click Extra command follows up with `SIGKILL` for a
-    child still running after a grace period.
+    child still running after a grace period. Until that period ends, a further
+    `SIGTERM` is not sent to the same child: see {func}`_ask_to_stop`.
 
     `SIGTERM` goes to a child sharing the caller's process group alone: stopping
     what it started is part of its own clean-up. `SIGKILL` cannot be handled, so
@@ -769,9 +815,8 @@ def terminate_live_processes(signum: signal.Signals = signal.SIGTERM) -> None:
     `SIGTERM` left running. Windows has a single forced termination, which ends
     the whole process tree of each child whatever `signum` asks for.
 
-    The registry is snapshotted under the lock, then signalled outside it, because
-    {func}`run_cli` may be discarding its own entries from other threads at the
-    same time.
+    The registry is snapshotted under the lock, because {func}`run_cli` may be
+    discarding its own entries from other threads at the same time.
     """
     with _LIVE_PROCESSES_LOCK:
         live = tuple(_LIVE_PROCESSES)
@@ -799,7 +844,10 @@ def terminate_live_processes(signum: signal.Signals = signal.SIGTERM) -> None:
         for pid in _descendant_pids(process.pid, table):
             if table[pid][1] != pid:
                 strays[pid] = table[pid][1]
-        _signal_posix_child(process, signum, table, leader=process in leaders)
+        if signum == signal.SIGTERM:
+            _ask_to_stop(process, table)
+        else:
+            _signal_posix_child(process, signum, table, leader=process in leaders)
     if kill:
         for pid in strays:
             try:
@@ -827,8 +875,34 @@ _INTERRUPTED = threading.Event()
 
 Tells a `SIGINT` the terminal sent apart from a {exc}`KeyboardInterrupt` raised
 by code, which a test runner does to simulate one. Only the former ends the
-process by `SIGINT`.
+process by `SIGINT`. It also interrupts the tasks of
+{func}`~click_extra.jobs.run_lanes`: see {data}`_POOL_INTERRUPTS`.
 """
+
+
+_POOL_INTERRUPTS: ContextVar[tuple[threading.Event, ...]] = ContextVar(
+    "_POOL_INTERRUPTS", default=()
+)
+"""The events that interrupt the task running in the calling thread.
+
+{func}`~click_extra.jobs.run_lanes` gives them to each of its workers. Empty in any
+other thread, and once {func}`_raise_pool_interrupt` raised the interrupt.
+"""
+
+
+def _raise_pool_interrupt() -> None:
+    """Raise the Ctrl+C that aborted the pool of the calling worker, once.
+
+    Python raises the {exc}`KeyboardInterrupt` of a Ctrl+C in the main thread
+    alone, so a task on a worker of {func}`~click_extra.jobs.run_lanes` would go on
+    with its next command. {func}`run_cli` calls this before it starts a command
+    and at each slice of its waits, which raises the interrupt in the task as
+    Python does in the main thread: a single time, so the commands that clean up
+    after the task still run.
+    """
+    if any(interrupt.is_set() for interrupt in _POOL_INTERRUPTS.get()):
+        _POOL_INTERRUPTS.set(())
+        raise KeyboardInterrupt
 
 
 _RUN_END: ContextVar[list[BaseException] | None] = ContextVar("_RUN_END", default=None)
@@ -1045,6 +1119,7 @@ def install_interrupt_handler(ctx: click.Context) -> None:
         return
 
     def handler(signum: int, frame: FrameType | None) -> None:
+        # Set before the commands stop, so the workers waiting on them see it.
         _INTERRUPTED.set()
         terminate_live_processes()
         raise KeyboardInterrupt
@@ -1160,10 +1235,12 @@ def _wait_process(process: subprocess.Popen[str], deadline: float | None) -> Non
     """Wait for `process` to exit, by the {func}`time.monotonic` `deadline`.
 
     Waits in slices of {data}`_JOIN_POLL` seconds, so a Ctrl+C reaching the main
-    thread is handled within one slice. `None` waits for as long as the process
-    runs.
+    thread, or the pool of a worker, is handled within one slice. `None` waits for
+    as long as the process runs.
 
     :raises subprocess.TimeoutExpired: when the deadline passes first.
+    :raises KeyboardInterrupt: in a worker, see {func}`_raise_pool_interrupt`. Also
+        when the process exited, since the same Ctrl+C can have ended it.
     """
     # Deferred import: keeps subprocess off the startup path of every CLI.
     import subprocess
@@ -1174,7 +1251,8 @@ def _wait_process(process: subprocess.Popen[str], deadline: float | None) -> Non
         except subprocess.TimeoutExpired:
             if deadline is not None and time.monotonic() >= deadline:
                 raise
-        else:
+        _raise_pool_interrupt()
+        if process.returncode is not None:
             return
 
 
@@ -1200,6 +1278,7 @@ def _untrack(process: subprocess.Popen[Any]) -> None:
     with _LIVE_PROCESSES_LOCK:
         _LIVE_PROCESSES.discard(process)
         _GROUP_LEADERS.discard(process)
+        _ASKED_TO_STOP.pop(process, None)
 
 
 def _kill_process(process: subprocess.Popen[Any], *, leader: bool = False) -> None:
@@ -1255,7 +1334,7 @@ def _kill_seen_descendants(seen: dict[int, int]) -> None:
 
     `seen` maps each PID to the process group it was seen in. A PID still in that
     group is taken for the same process: the two readings of the process table
-    are at most one grace period apart, too short for the system to reuse the
+    are at most two grace periods apart, too short for the system to reuse the
     PID. A descendant leading a group of its own takes that group down with it,
     as {func}`_kill_posix_process_group` does.
     """
@@ -1274,17 +1353,26 @@ def _kill_seen_descendants(seen: dict[int, int]) -> None:
                 pass
 
 
-def _stop_timed_out_process(process: subprocess.Popen[Any], *, leader: bool) -> None:
-    """Stop a child of {func}`run_cli` that outlived its timeout, and reap it.
+def _stop_child(
+    process: subprocess.Popen[Any],
+    *,
+    leader: bool,
+    pipe_threads: Iterable[threading.Thread] = (),
+) -> None:
+    """Stop a child of {func}`run_cli` on its timeout or on a Ctrl+C, and reap it.
 
     On POSIX, `SIGTERM` comes first, the way {func}`terminate_live_processes`
     sends it: to the process groups of a `leader` child, to the child alone
-    otherwise. A child still running after {data}`_TERMINATE_GRACE` is killed
-    with its descendants, see {func}`_kill_process`. A child that exits on the
-    `SIGTERM` takes with it the only link to what it started, so its descendants
-    are written down first and killed too, see {func}`_kill_seen_descendants`.
-    Windows has a single forced termination, which ends the whole process tree at
-    once.
+    otherwise. A child still running after {data}`_TERMINATE_GRACE`, or at a
+    further Ctrl+C, is killed with its descendants, see {func}`_kill_process`. A
+    child that exits on the `SIGTERM` takes with it the only link to what it
+    started, so its descendants are written down first and killed too, see
+    {func}`_kill_seen_descendants`. Windows has a single forced termination, which
+    ends the whole process tree at once.
+
+    A Ctrl+C in a terminal reaches these descendants too, and a shell script can
+    exit before the command it runs is done cleaning up. So with `pipe_threads`,
+    they have the rest of the grace, for as long as one holds a pipe of the child.
 
     `sudo` is why `SIGTERM` comes first. It forwards a `SIGTERM` to the command it
     runs, but cannot forward a `SIGKILL`, and a caller that is not root cannot
@@ -1302,10 +1390,10 @@ def _stop_timed_out_process(process: subprocess.Popen[Any], *, leader: bool) -> 
         # A Ctrl+C held back here lands as the block ends, after the SIGTERM:
         # the handler below then kills what the SIGTERM did not stop.
         with _deferred_interrupt():
-            table = _posix_process_table()
-            seen = {pid: table[pid][1] for pid in _descendant_pids(process.pid, table)}
-            _signal_posix_child(process, signal.SIGTERM, table, leader=leader)
-        _wait_process(process, time.monotonic() + _TERMINATE_GRACE)
+            seen = _ask_to_stop(process, _posix_process_table())
+        deadline = time.monotonic() + _TERMINATE_GRACE
+        _wait_process(process, deadline)
+        _join_pipe_threads(pipe_threads, deadline)
     except subprocess.TimeoutExpired:
         _kill_process(process, leader=leader)
     except KeyboardInterrupt:
@@ -1326,10 +1414,11 @@ def _join_pipe_threads(
     passed with at least one still alive (an orphaned grandchild keeping a pipe
     open). `None` waits forever, like {meth}`subprocess.Popen.communicate`
     without a timeout. Each join waits in slices of {data}`_JOIN_POLL` seconds,
-    like {func}`_wait_process`.
+    and raises the Ctrl+C of a worker, like {func}`_wait_process`.
     """
     for thread in threads:
         while thread.is_alive():
+            _raise_pool_interrupt()
             wait = _poll_slice(deadline)
             if not wait:
                 return False
@@ -1378,12 +1467,17 @@ def run_cli(
       when the child, or the draining of its pipes, outlives `timeout`. The
       child is stopped first, and so is every descendant it left behind: on
       POSIX with `SIGTERM`, then `SIGKILL` once a grace period runs out (see
-      {func}`_stop_timed_out_process`), sent to the process group and every
-      group its descendants moved to when spawned with `start_new_session`, to
-      the child plus each descendant PID otherwise. Windows ends the whole
-      process tree at once (see {func}`_kill_windows_process_tree`);
-    - a {exc}`KeyboardInterrupt` mid-run kills the child (with the same tree,
-      group or per-PID scope), then propagates.
+      {func}`_stop_child`), sent to the process group and every group its
+      descendants moved to when spawned with `start_new_session`, to the child
+      plus each descendant PID otherwise. Windows ends the whole process tree at
+      once (see {func}`_kill_windows_process_tree`);
+    - a {exc}`KeyboardInterrupt` mid-run stops the child the same way, then
+      propagates. A second one, during the grace period, kills it at once.
+
+    A Ctrl+C raises {exc}`KeyboardInterrupt` in the main thread alone. For a task of
+    {func}`~click_extra.jobs.run_jobs` or {func}`~click_extra.jobs.run_lanes`, on a
+    worker thread, this function raises it, once: from the call that runs a command
+    as the Ctrl+C lands, or else from the next call, which starts no command.
 
     Without `input`, the child reads from {data}`subprocess.DEVNULL`, so it can
     never block on `stdin`. It never opens a console window on Windows.
@@ -1490,6 +1584,7 @@ def run_cli(
         log = logging.getLogger()
     clean_args = args_cleanup(args)
     assert clean_args, "No CLI to run."
+    _raise_pool_interrupt()
     if input is not None:
         # Raises here, before the spawn, the error that the writer thread would
         # meet where no caller sees it, with the child reading an empty input.
@@ -1584,15 +1679,15 @@ def run_cli(
             _wait_process(process, deadline)
         except subprocess.TimeoutExpired:
             log.debug(f"PID {process.pid} timed out; asking it to stop.")
-            _stop_timed_out_process(process, leader=start_new_session)
+            _stop_child(process, leader=start_new_session)
             _join_pipe_threads(pipe_threads, time.monotonic() + _KILL_DRAIN_GRACE)
             log.debug(f"PID {process.pid} stopped; exit {process.returncode}.")
             raise timeout_expired() from None
         except KeyboardInterrupt:
-            # Killed at once, with its descendants: see _kill_process().
-            log.debug(f"PID {process.pid} interrupted; sending kill.")
-            _kill_process(process, leader=start_new_session)
+            log.debug(f"PID {process.pid} interrupted; asking it to stop.")
+            _stop_child(process, leader=start_new_session, pipe_threads=pipe_threads)
             _join_pipe_threads(pipe_threads, time.monotonic() + _KILL_DRAIN_GRACE)
+            log.debug(f"PID {process.pid} stopped; exit {process.returncode}.")
             raise
     finally:
         # The child is no longer live: drop it so a later Ctrl+C does not try to

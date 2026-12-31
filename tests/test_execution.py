@@ -57,10 +57,10 @@ from click_extra import (
     zero_exit_option,
 )
 from click_extra.execution import (
+    _ASKED_TO_STOP,
     _GROUP_LEADERS,
     _KILL_SIGNAL,
     _LIVE_PROCESSES,
-    _LIVE_PROCESSES_LOCK,
     _TERMINATE_GRACE,
     PROMPT,
     _descendant_pids,
@@ -68,10 +68,14 @@ from click_extra.execution import (
     _escaped_process_groups,
     _parse_proc_stat,
     _posix_process_table,
+    _track,
+    _untrack,
     install_interrupt_handler,
     terminate_live_processes,
 )
 from click_extra.pytest import command_decorators
+
+from .conftest import wait_until
 
 
 def test_die_by_sigint_skips_a_stream_refusing_a_reentrant_flush(monkeypatch):
@@ -1845,6 +1849,142 @@ def test_run_cli_timeout_kills_a_child_ignoring_sigterm():
     assert not _LIVE_PROCESSES
 
 
+@skip_windows
+@pytest.mark.parametrize("handler", (False, True), ids=("python", "click-extra"))
+def test_run_cli_interrupt_sends_one_sigterm(tmp_path, press_ctrl_c, handler):
+    """An interrupted child gets a single `SIGTERM`, and the time to clean up.
+
+    The handler of `install_interrupt_handler` sends one too, at the moment of the
+    Ctrl+C. A second one would cut the clean-up short.
+    """
+    journal = tmp_path / "journal.txt"
+    code = dedent("""\
+        import signal, sys, time
+        def write(text):
+            with open(sys.argv[1], "a", encoding="UTF-8") as journal:
+                journal.write(text)
+        def stop(signum, frame):
+            write(" asked")
+            time.sleep(0.5)
+            write(" clean")
+            sys.exit(0)
+        signal.signal(signal.SIGTERM, stop)
+        write("ready")
+        time.sleep(30)
+        """)
+    ctx = click.Context(click.Command("tea"))
+    if handler:
+        install_interrupt_handler(ctx)
+    press_ctrl_c(journal.exists)
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            run_cli((sys.executable, "-c", code, str(journal)))
+    finally:
+        ctx.close()
+    assert journal.read_text(encoding="UTF-8") == "ready asked clean"
+    assert not _LIVE_PROCESSES
+
+
+@skip_windows
+@pytest.mark.parametrize("new_session", (False, True), ids=("same-group", "session"))
+def test_run_cli_interrupt_leaves_grandchildren_the_rest_of_the_grace(
+    tmp_path, press_ctrl_c, new_session
+):
+    """A grandchild still cleaning up when the interrupted child exits can finish."""
+    ready = tmp_path / "ready"
+    clean = tmp_path / "clean"
+    grandchild = dedent("""\
+        import os, pathlib, signal, sys, time
+        child = os.getppid()
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        pathlib.Path(sys.argv[1]).touch()
+        while os.getppid() == child:
+            time.sleep(0.05)
+        time.sleep(0.5)
+        pathlib.Path(sys.argv[2]).touch()
+        """)
+    # Dies of the SIGTERM at once.
+    child = (
+        "import subprocess, sys; subprocess.run((sys.executable, '-c', *sys.argv[1:]))"
+    )
+    press_ctrl_c(ready.exists)
+    with pytest.raises(KeyboardInterrupt):
+        run_cli(
+            (sys.executable, "-c", child, grandchild, str(ready), str(clean)),
+            start_new_session=new_session,
+        )
+    assert clean.exists(), "the grandchild was killed with the child"
+    assert not _LIVE_PROCESSES
+
+
+@skip_windows
+@pytest.mark.parametrize(
+    ("grace", "presses"),
+    (
+        pytest.param(0.5, 1, id="grace-over"),
+        pytest.param(30, 2, id="second-ctrl-c"),
+    ),
+)
+def test_run_cli_interrupt_kills_a_child_ignoring_sigterm(
+    tmp_path, monkeypatch, press_ctrl_c, grace, presses
+):
+    """An interrupted child ignoring `SIGTERM` is killed once the grace runs out, or
+    at the second Ctrl+C."""
+    monkeypatch.setattr("click_extra.execution._TERMINATE_GRACE", grace)
+    ready = tmp_path / "ready"
+    code = dedent("""\
+        import pathlib, signal, sys, time
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        pathlib.Path(sys.argv[1]).touch()
+        time.sleep(30)
+        """)
+    # The second Ctrl+C lands once the child got its SIGTERM.
+    conditions = (ready.exists, lambda: bool(_ASKED_TO_STOP))
+    press_ctrl_c(*conditions[:presses])
+    start = monotonic()
+    with pytest.raises(KeyboardInterrupt):
+        run_cli((sys.executable, "-c", code, str(ready)))
+    assert monotonic() - start < 15
+    assert not _LIVE_PROCESSES
+
+
+@skip_windows
+def test_terminate_live_processes_sends_one_sigterm_per_grace(tmp_path, monkeypatch):
+    """A child gets no second `SIGTERM` during its grace, and gets one after it."""
+    journal = tmp_path / "journal.txt"
+    code = dedent("""\
+        import signal, sys, time
+        def write(text):
+            with open(sys.argv[1], "a", encoding="UTF-8") as journal:
+                journal.write(text)
+        signal.signal(signal.SIGTERM, lambda signum, frame: write(" asked"))
+        write("ready")
+        time.sleep(30)
+        """)
+    worker = threading.Thread(
+        target=run_cli, args=((sys.executable, "-c", code, str(journal)),)
+    )
+    worker.start()
+
+    def asked(times):
+        return journal.read_text(encoding="UTF-8").count("asked") == times
+
+    try:
+        assert wait_until(journal.exists, timeout=10)
+        terminate_live_processes()
+        terminate_live_processes()
+        assert not wait_until(lambda: asked(2), timeout=1)
+        assert asked(1)
+        # The grace is over.
+        monkeypatch.setattr("click_extra.execution._TERMINATE_GRACE", 0)
+        terminate_live_processes()
+        assert wait_until(lambda: asked(2))
+    finally:
+        terminate_live_processes(_KILL_SIGNAL)
+        worker.join(timeout=5)
+    assert not _ASKED_TO_STOP
+
+
 def test_descendant_pids_walks_the_whole_tree_deepest_first():
     """Every descendant is found whatever group it moved to, and a parent never
     precedes its own child.
@@ -1904,13 +2044,11 @@ def test_terminate_live_processes_ignores_already_reaped():
         encoding="UTF-8",
     )
     proc.wait(timeout=5)  # Already exited before we signal it.
-    with _LIVE_PROCESSES_LOCK:
-        _LIVE_PROCESSES.add(proc)
+    _track(proc)
     try:
         terminate_live_processes()  # Must not raise on the dead process.
     finally:
-        with _LIVE_PROCESSES_LOCK:
-            _LIVE_PROCESSES.discard(proc)
+        _untrack(proc)
 
 
 def test_install_interrupt_handler_terminates_children_and_reraises():
@@ -1928,16 +2066,14 @@ def test_install_interrupt_handler_terminates_children_and_reraises():
         stderr=subprocess.PIPE,
         encoding="UTF-8",
     )
-    with _LIVE_PROCESSES_LOCK:
-        _LIVE_PROCESSES.add(proc)
+    _track(proc)
     try:
         # Simulate signal delivery: the handler kills the child, then re-raises.
         with pytest.raises(KeyboardInterrupt):
             handler(signal.SIGINT, None)
         assert proc.wait(timeout=5) != 0
     finally:
-        with _LIVE_PROCESSES_LOCK:
-            _LIVE_PROCESSES.discard(proc)
+        _untrack(proc)
         if proc.poll() is None:
             proc.kill()
         ctx.close()  # Restores the previous handler via call_on_close.

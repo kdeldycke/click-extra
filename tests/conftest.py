@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import _thread
 import io
 import os
 import shutil
@@ -224,6 +225,32 @@ def wait_until(predicate: Callable[[], bool], timeout: float = 3.0) -> bool:
             return True
         time.sleep(0.01)
     return predicate()
+
+
+@pytest.fixture
+def press_ctrl_c():
+    """Press Ctrl+C from another thread, once as each condition comes true in turn.
+
+    `interrupt_main()` runs the `SIGINT` handler in the main thread, on every
+    platform, and reaches no child process. A condition that stays false presses
+    nothing: a late Ctrl+C would end the whole test session.
+    """
+    pressers = []
+
+    def start(*conditions: Callable[[], bool]) -> None:
+        def press() -> None:
+            for condition in conditions:
+                if not wait_until(condition, timeout=10):
+                    return
+                _thread.interrupt_main()
+
+        presser = threading.Thread(target=press)
+        presser.start()
+        pressers.append(presser)
+
+    yield start
+    for presser in pressers:
+        presser.join()
 
 
 def commit_harvest(repository: Path) -> None:
