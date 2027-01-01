@@ -87,6 +87,7 @@ from click_extra.capture.screenshot import (
     CAPTURE_TERMINAL_HINTS,
     DEFAULT_COLUMNS,
     MIN_COLUMNS,
+    PROMPT_THEMES,
     TRUNCATION_LABEL,
     TRUNCATION_RULE,
     WRAP_MARKER_LABEL,
@@ -97,6 +98,7 @@ from click_extra.capture.screenshot import (
     capture_environment,
     capture_output,
     parse_columns,
+    prompt_line,
     render,
     resolve_wrap_marker,
     trim_lines,
@@ -145,11 +147,12 @@ from click_extra.capture.svg import (
 )
 from click_extra.capture.terminal import TerminalScreen
 from click_extra.cli_capture import deliver_capture, screenshot_cmd
-from click_extra.color import TerminalBackground
+from click_extra.color import COLOR_ENVVARS, TerminalBackground
 from click_extra.execution import PROMPT
 from click_extra.layout import PADDING, cell_width, fit_columns, grid, number_lines
 from click_extra.output import STDOUT_SENTINEL
 from click_extra.styling import split_ansi
+from click_extra.theme import BUILTIN_THEMES
 
 _TEXT_ELEMENT_RE = re.compile(r"<text(?P<attrs>[^>]*)>(?P<content>[^<]*)</text>")
 """One run of same-styled characters in a rendered capture.
@@ -2318,6 +2321,20 @@ def test_append_prompt_takes_the_sigil_its_preset_draws():
     assert closed == "shelved\nPS C:\\> "
 
 
+def test_prompt_line_keeps_its_colors_under_a_lesser_terminal(monkeypatch):
+    """A prompt is drawn for a picture, so the terminal running it takes no color out.
+
+    The same theme draws its command name in 256 colors anywhere else.
+    """
+    dracula = BUILTIN_THEMES["dracula"]
+    monkeypatch.setitem(PROMPT_THEMES, TerminalBackground.DARK, dracula)
+    monkeypatch.setenv("COLORTERM", "truecolor")
+    full = dracula.invoked_command("orchard")
+    monkeypatch.setenv("COLORTERM", "256")
+    assert dracula.invoked_command("orchard") != full
+    assert full in prompt_line(("orchard", "--ripe"))
+
+
 def test_a_closing_prompt_costs_no_height_beside_a_cursor():
     """The cursor already claimed that row: the prompt only fills it.
 
@@ -2693,7 +2710,7 @@ def test_capture_output_forces_color_and_pins_width(monkeypatch):
 
     assert process.returncode == 0
     assert process.stdout.split() == ["1", "57", "cleared"]
-    # The override is scoped to the capture and restored on the way out.
+    # The override is for the command alone.
     assert os.environ["NO_COLOR"] == "1"
 
 
@@ -2751,6 +2768,35 @@ def test_capture_output_keeps_stderr_out_unless_asked():
         "kept",
         "noise",
     ]
+
+
+@pytest.mark.parametrize(
+    "shoot",
+    (
+        pytest.param(capture, id="still"),
+        pytest.param(
+            record_and_render,
+            id="record",
+            marks=skip_windows(
+                reason="A pseudo-terminal needs termios, which Windows lacks"
+            ),
+        ),
+    ),
+)
+def test_capture_leaves_the_process_environment_alone(shoot, monkeypatch):
+    """A capture changes the environment of its command, and never the process's own.
+
+    All threads share the latter. Two captures that changed it at once crashed on a
+    variable that the other one was removing, or left `FORCE_COLOR` set and
+    `NO_COLOR` removed.
+    """
+    changes = []
+    for function in ("putenv", "unsetenv"):
+        monkeypatch.setattr(os, function, lambda *args: changes.append(args))
+
+    _, returncode = shoot((sys.executable, "-c", "print('plum')"), closing_prompt=True)
+    assert returncode == 0
+    assert not changes
 
 
 CAPTURE_CLICK_VERSION = (8, 5)
@@ -3650,8 +3696,13 @@ def test_screenshot_rejects_an_unusable_hold(invoke, tmp_path, value, message):
     ),
 )
 def test_capture_environment(columns, pinned):
-    """The command is told the chrome, denied the terminal, and given its width."""
+    """The command is asked for color, told the chrome and its width, and denied the
+    terminal.
+    """
     assert capture_environment(TerminalBackground.LIGHT, columns) == {
+        "FORCE_COLOR": "1",
+        "COLORTERM": "truecolor",
+        **{name: None for name, enables in COLOR_ENVVARS.items() if not enables},
         **CAPTURE_TERMINAL_HINTS[TerminalBackground.LIGHT],
         **dict.fromkeys(CAPTURE_HIDDEN_TERMINAL_VARS),
         **pinned,

@@ -182,6 +182,14 @@ def temporary_env(
     The process environment is patched directly (not through test-framework
     fixtures) so the helper serves production code paths and test harnesses
     alike, with a single restore discipline.
+
+    ```{caution}
+    Use it from one thread at a time: all threads share the environment. When the
+    blocks of two threads overlap, the last one to exit brings back the values that
+    the other one set. A thread that copies the environment meanwhile can miss a
+    variable, or raise a `KeyError`. Give a child process its variables through
+    {func}`env_copy` instead.
+    ```
     """
     set_vars = dict(set_vars or {})
     # Materialized up front: the iterable is consumed twice (snapshot + removal).

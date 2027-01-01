@@ -108,6 +108,22 @@ _CLICOLOR_FORCE_ENVVARS = frozenset({"CLICOLOR_FORCE", "CLICOLORS_FORCE"})
 """Spellings of the [CLICOLOR_FORCE](https://bixense.com/clicolors/) variable."""
 
 
+_COLOR_DISABLING_ENVVARS = tuple(
+    name for name, enables in COLOR_ENVVARS.items() if not enables
+)
+"""The {data}`COLOR_ENVVARS` that refuse color."""
+
+
+_FORCED_COLOR_ENV = {"FORCE_COLOR": "1", "COLORTERM": "truecolor"}
+"""Variables that make a program print its colors into a pipe, at full depth.
+
+They need every {data}`_COLOR_DISABLING_ENVVARS` removed. {func}`forced_color` sets
+them for this process, and
+{func}`~click_extra.capture.screenshot.capture_environment` for the command of a
+capture alone.
+"""
+
+
 WHEN: tuple[TWhen, ...] = (AUTO, "always", "never")
 """GNU-canonical tri-state saying when a terminal feature is used.
 
@@ -315,12 +331,13 @@ def forced_color() -> Generator[None, None, None]:
     being quantized to the 256-color palette (see
     {func}`~click_extra.styling.supports_truecolor`). The previous environment is
     restored on exit, so the override never leaks beyond a single capture.
+
+    This is for a CLI rendered in this process, from a single thread, as
+    {func}`~click_extra.envvar.temporary_env` says. A command run in a process of its
+    own takes the same variables from
+    {func}`~click_extra.capture.screenshot.capture_environment`.
     """
-    disabling = (var for var, enables in COLOR_ENVVARS.items() if not enables)
-    with temporary_env(
-        {"FORCE_COLOR": "1", "COLORTERM": "truecolor"},
-        unset_vars=disabling,
-    ):
+    with temporary_env(_FORCED_COLOR_ENV, unset_vars=_COLOR_DISABLING_ENVVARS):
         yield
 
 

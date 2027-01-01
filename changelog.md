@@ -8,6 +8,7 @@
 - Show the range and the default of each option in the man page, Markdown and JSON exports, under new `range` and `default` keys in JSON.
 - Add an `extension_paths` parameter to `make_schema_callable`, for the paths whose keys it never reports as unknown.
 - Keep the `ImportError` as the cause of the `MissingExtraError` that `print_table()` and `print_data()` raise, so a caller can tell a missing extra from a broken module.
+- Return the variables that force color from `capture_environment()` too, so a command that runs with them keeps its colors in a pipe.
 - Fix `--tree`, `--params`, the `help` subcommand, the documentation exports and `click:tree` crashing or naming wrong subcommands on a group that finds them with `get_current_context()`.
 - Fix `--tree` and the documentation exports failing when a callable default fails: like `--help`, they no longer compute it.
 - Fix the `FILES` section that `wrap --help-format` writes, which named the configuration folder of `click-extra` instead of the one of the wrapped CLI.
@@ -16,6 +17,7 @@
 - Fix `schema_strict`, and the warnings of a schema-only section, reporting user themes, `_default_subcommands`, `_prepend_subcommands` and the paths of a `ConfigValidator` as unknown options.
 - Fix `run_cli()` killing its command at once on a Ctrl+C: the command now gets a single `SIGTERM`, and `SIGKILL` only three seconds later.
 - Fix the tasks of `run_jobs()` and `run_lanes()` starting their next command after a Ctrl+C: `run_cli()` and `record_command()` now raise `KeyboardInterrupt` in them.
+- Fix `capture_output()` and `record_command()` changing the environment of the whole process: two threads that captured at once could crash, or leave `FORCE_COLOR` set.
 
 ## [`10.6.1` (2026-12-23)](https://github.com/kdeldycke/click-extra/compare/v10.6.0...v10.6.1)
 

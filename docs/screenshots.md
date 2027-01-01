@@ -83,7 +83,7 @@ assert "--merge-stderr" in result.stdout
 
 It settles three things a general capture tool leaves to you:
 
-- Colors. A command strips colors as soon as its output is a pipe. The capture runs under {func}`click_extra.color.forced_color`, which sets `FORCE_COLOR` and clears any `NO_COLOR` in the environment.
+- Colors. A command strips colors as soon as its output is a pipe. The capture sets `FORCE_COLOR` in the environment of the command, and removes any `NO_COLOR` from it.
 - Width. `--columns` sets what the command wraps to *and* what the image is drawn at. If the two disagree, the rendered lines overrun the image.
 - `stderr`. It stays out of the capture unless `--merge-stderr` asks for it, which keeps a wrapper's build chatter out of the picture.
 

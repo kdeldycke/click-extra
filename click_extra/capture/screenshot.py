@@ -24,9 +24,8 @@ run code, and those surfaces need a capture instead.
 The pipeline is two steps, each replaceable on its own:
 
 1. {func}`capture_output` runs the command through
-   {func}`~click_extra.execution.run_cli`, under
-   {func}`~click_extra.color.forced_color` and a pinned terminal width, and hands
-   back its raw ANSI text.
+   {func}`~click_extra.execution.run_cli`, with the colors and the terminal width
+   that {func}`capture_environment` states, and hands back its raw ANSI text.
 2. {func}`render` turns that text into a document, in one of the
    {class}`CaptureFormat` members.
 
@@ -57,7 +56,11 @@ from click import style
 
 from .._utils import AUTO
 from ..ansi import ANSI_SGR_RE, RESET, hex_to_rgb
-from ..color import TerminalBackground, forced_color
+from ..color import (
+    _COLOR_DISABLING_ENVVARS,
+    _FORCED_COLOR_ENV,
+    TerminalBackground,
+)
 from ..execution import args_cleanup, format_cli_prompt, run_cli
 from ..layout import (
     RULE_COLOR,
@@ -67,7 +70,7 @@ from ..layout import (
     number_lines,
 )
 from ..output import is_stdout
-from ..styling import Style, split_ansi
+from ..styling import _DRAWN_FOR_PICTURE, Style, split_ansi
 from ..theme import BUILTIN_THEMES
 from .html import render_html
 from .presets import (
@@ -314,17 +317,24 @@ def capture_environment(
 
     The overrides {func}`~click_extra.envvar.env_copy` lays over the inherited
     environment, which is how {func}`~click_extra.execution.run_cli` takes them:
-    the chrome's {data}`CAPTURE_TERMINAL_HINTS`, every
-    {data}`CAPTURE_HIDDEN_TERMINAL_VARS` entry mapped to `None` so it is removed
-    rather than set, and the width the command wraps to.
+    the variables that force color, the chrome's {data}`CAPTURE_TERMINAL_HINTS`,
+    and the width the command wraps to. Every variable that refuses color and every
+    {data}`CAPTURE_HIDDEN_TERMINAL_VARS` entry maps to `None`, so it is removed
+    rather than set.
+
+    The environment of this process never changes, so several threads can capture at
+    once.
 
     :param background: chrome the capture is headed for.
     :param columns: terminal width, in characters, pinned through `COLUMNS`.
         {data}`AUTO_COLUMNS` pins nothing.
     :return: the overrides, by variable name.
     """
-    overrides: dict[str, str | None] = dict(CAPTURE_TERMINAL_HINTS[background])
-    overrides.update(dict.fromkeys(CAPTURE_HIDDEN_TERMINAL_VARS))
+    overrides: dict[str, str | None] = {
+        **_FORCED_COLOR_ENV,
+        **CAPTURE_TERMINAL_HINTS[background],
+        **dict.fromkeys((*_COLOR_DISABLING_ENVVARS, *CAPTURE_HIDDEN_TERMINAL_VARS)),
+    }
     if columns != AUTO_COLUMNS:
         overrides["COLUMNS"] = str(columns)
     return overrides
@@ -404,8 +414,8 @@ def _styled_prompt(
 ) -> str:
     """Draw a prompt line the way a capture of `background` shows it.
 
-    Colors forced, since the line is headed for a picture rather than for the
-    terminal running this; the theme picked for the chrome, see
+    At full color depth, since the line is headed for a picture rather than for
+    the terminal running this; the theme picked for the chrome, see
     {data}`PROMPT_THEMES`; and the sigil the pictured terminal's shell draws.
 
     :param displayed: the command line after the sigil. Empty draws the sigil
@@ -414,12 +424,15 @@ def _styled_prompt(
     :param preset: terminal being pictured, or `None` for this platform's.
     :return: the styled line.
     """
-    with forced_color():
+    token = _DRAWN_FOR_PICTURE.set(True)
+    try:
         return format_cli_prompt(
             displayed,
             theme=PROMPT_THEMES[background],
             prompt=None if preset is None else preset.prompt,
         )
+    finally:
+        _DRAWN_FOR_PICTURE.reset(token)
 
 
 def prompt_line(
@@ -499,10 +512,10 @@ def capture_output(
     """Run a command and capture its output, ANSI escape sequences and all.
 
     A command whose output is a pipe rather than a terminal strips its own
-    colors, and wraps to whatever width it can guess. Both are pinned here:
-    {func}`~click_extra.color.forced_color` sets the `FORCE_COLOR` lever every
-    mainstream color system obeys and clears any opt-out the environment
-    carries, while `COLUMNS` fixes the width the command wraps to.
+    colors, and wraps to whatever width it can guess. {func}`capture_environment`
+    pins both: it sets the `FORCE_COLOR` lever every mainstream color system obeys
+    and removes any opt-out the environment carries, while `COLUMNS` fixes the
+    width the command wraps to.
 
     Only `stdout` is captured by default. That is what keeps a capture free of
     the progress lines and build chatter a wrapper like `uv` writes to `stderr`,
@@ -523,13 +536,12 @@ def capture_output(
     :param timeout: seconds before the command is killed. `None` waits forever.
     :return: the completed process, whose `stdout` holds the captured text.
     """
-    with forced_color():
-        return run_cli(
-            args,
-            extra_env=capture_environment(background, columns),
-            timeout=timeout,
-            merge_stderr=merge_stderr,
-        )
+    return run_cli(
+        args,
+        extra_env=capture_environment(background, columns),
+        timeout=timeout,
+        merge_stderr=merge_stderr,
+    )
 
 
 def _leaves_style_open(lines: Sequence[str]) -> bool:

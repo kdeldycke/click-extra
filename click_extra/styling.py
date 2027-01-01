@@ -57,6 +57,7 @@ through live in {mod}`click_extra.ansi`, with
 from __future__ import annotations
 
 import os
+from contextvars import ContextVar
 from dataclasses import dataclass, fields, replace
 from functools import cache
 from operator import attrgetter
@@ -239,6 +240,18 @@ deliberate *non*-truecolor advertisement.
 """
 
 
+_DRAWN_FOR_PICTURE: ContextVar[bool] = ContextVar("drawn_for_picture", default=False)
+"""Whether the text being styled is headed for a picture, and not for the terminal.
+
+A picture shows 24-bit colors whatever the terminal it is taken from supports. Set by
+{func}`~click_extra.capture.screenshot._styled_prompt` while it draws a prompt, and
+read by {func}`supports_truecolor`.
+
+A context variable rather than a `COLORTERM` written to the environment, which all
+threads share: another capture can copy it at the same time.
+"""
+
+
 def supports_truecolor() -> bool:
     """Whether the terminal is assumed to render 24-bit (truecolor) ANSI.
 
@@ -250,6 +263,8 @@ def supports_truecolor() -> bool:
     The policy is optimistic: assume truecolor unless the environment positively
     says otherwise. Precedence, highest first:
 
+    #. Text drawn for a {doc}`capture </screenshots>` keeps 24-bit, whatever the
+       terminal it is taken from.
     #. `COLORTERM` of `truecolor` / `24bit` (see
        `_TRUECOLOR_COLORTERMS`) keeps 24-bit.
     #. Any other non-empty `COLORTERM` quantizes: an explicit lower
@@ -265,6 +280,8 @@ def supports_truecolor() -> bool:
     it has already disabled color upstream through
     {func}`~click_extra.color.resolve_color_env`.
     """
+    if _DRAWN_FOR_PICTURE.get():
+        return True
     colorterm = os.environ.get("COLORTERM", "").strip().lower()
     if colorterm:
         return colorterm in _TRUECOLOR_COLORTERMS

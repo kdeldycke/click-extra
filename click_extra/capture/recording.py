@@ -38,7 +38,7 @@ from itertools import pairwise
 from typing import Any, NamedTuple, cast
 
 from ..ansi import CSI_PATTERN, CSI_PREFIX_PATTERN, RESET
-from ..color import TerminalBackground, forced_color
+from ..color import TerminalBackground
 from ..envvar import env_copy
 from ..execution import (
     _raise_pool_interrupt,
@@ -481,12 +481,11 @@ def _record_process(
 
     # The height is stated beside the width: a pseudo-terminal has one, where
     # a capture through a pipe only ever pins the width.
-    with forced_color():
-        environment = env_copy({
-            **capture_environment(background, columns),
-            "LINES": str(rows),
-            "TERM": RECORDING_TERM,
-        })
+    environment = env_copy({
+        **capture_environment(background, columns),
+        "LINES": str(rows),
+        "TERM": RECORDING_TERM,
+    })
 
     # The pseudo-terminal already turns each newline into the return and
     # newline the command meant, so a bare one moves the cursor straight down.
