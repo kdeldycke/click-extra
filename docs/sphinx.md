@@ -720,7 +720,7 @@ Loaded Extensions
 
 (...)
 * myst_parser (5.2.0)
-* click_extra.sphinx (10.6.0)
+* click_extra.sphinx (10.6.1)
 
 Traceback
 =========

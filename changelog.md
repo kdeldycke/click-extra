@@ -15,7 +15,7 @@
 - Fix a `ConfigValidator` never running on a value that is not a table, like a string or a list, which `--validate-config` then called valid.
 - Fix `schema_strict`, and the warnings of a schema-only section, reporting user themes, `_default_subcommands`, `_prepend_subcommands` and the paths of a `ConfigValidator` as unknown options.
 - Fix `run_cli()` killing its command at once on a Ctrl+C: the command now gets a single `SIGTERM`, and `SIGKILL` only three seconds later.
-- Fix the tasks of `run_jobs()` and `run_lanes()` starting their next command after a Ctrl+C: `run_cli()` now raises `KeyboardInterrupt` in them.
+- Fix the tasks of `run_jobs()` and `run_lanes()` starting their next command after a Ctrl+C: `run_cli()` and `record_command()` now raise `KeyboardInterrupt` in them.
 
 ## [`10.6.1` (2026-12-23)](https://github.com/kdeldycke/click-extra/compare/v10.6.0...v10.6.1)
 

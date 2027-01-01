@@ -262,7 +262,7 @@ When an argument carries a `help=` string, Click Extra also itemizes operands in
 
 ### `OPTIONS`
 
-The `OPTIONS` section is the formal, per-item description of each option, rendered as the `Options:` block above. Every entry pairs the option's literal name (`--units`) and its replaceable metavar (`[celsius|fahrenheit]`) with the help text and a trailing bracket field carrying the option's environment variable and default. Click Extra injects its own options into the same section (`--config`, `--verbosity`, `--version`, `--help`, …), so a CLI built on it gets a complete, conventional options section without extra work.
+The `OPTIONS` section is the formal, per-item description of each option. The help screen draws it as the `Options:` block above, where every entry pairs the option's literal name (`--units`) and its replaceable metavar (`[celsius|fahrenheit]`) with the help text and a trailing bracket field carrying the option's environment variable and default. Click Extra injects its own options into the same section (`--config`, `--verbosity`, `--version`, `--help`, …), so a CLI built on it gets a complete, conventional options section without extra work.
 
 Each option group becomes a `.SS` subsection of `OPTIONS`, which is the same split the `--help` screen draws. Click Extra's own options are grouped, so `OPTIONS` always carries the four subsections they are sorted into. A CLI adding groups of its own with `@option_group` gets them first, and the options it leaves ungrouped gather between the two under an `Other options` heading:
 
@@ -316,7 +316,7 @@ assert "WEATHER_UNITS" in strip_ansi(result.stdout)
 
 ### `FILES`
 
-The `FILES` section documents the files a program reads. Click Extra's `--config` option resolves a per-platform search path, shown as its default in the `OPTIONS` block above: the [application directory](config-discovery.md#default-folder) for `weather` followed by a glob over every supported format (`*.toml`, `*.yaml`, `*.json`, `*.ini`, `*.xml`, and `pyproject.toml`). See [the configuration guide](config.md) for the search order and the precedence rules that govern which file wins.
+The `FILES` section documents the files a program reads. Click Extra's `--config` option resolves a per-platform search path: the [application directory](config-discovery.md#default-folder) for `weather` followed by a glob over the file patterns of every supported format, like `*.toml`, `*.yaml` and `pyproject.toml`. The `OPTIONS` section shows the directory alone as the default of `--config`, and `FILES` spells out the whole pattern. See [the configuration guide](config.md) for the search order and the precedence rules that govern which file wins.
 
 ### `EXIT STATUS`
 

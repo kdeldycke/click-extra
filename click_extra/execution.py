@@ -885,9 +885,21 @@ _POOL_INTERRUPTS: ContextVar[tuple[threading.Event, ...]] = ContextVar(
 )
 """The events that interrupt the task running in the calling thread.
 
-{func}`~click_extra.jobs.run_lanes` gives them to each of its workers. Empty in any
-other thread, and once {func}`_raise_pool_interrupt` raised the interrupt.
+{func}`~click_extra.jobs.run_lanes` gives them to each task of its workers. Empty in
+any other thread, and once {func}`_take_pool_interrupt` took the interrupt.
 """
+
+
+def _take_pool_interrupt() -> bool:
+    """Whether a Ctrl+C aborted the pool of the calling worker: `True` only once.
+
+    A task gets a single {exc}`KeyboardInterrupt`, so the commands that clean up
+    after it still run.
+    """
+    if not any(interrupt.is_set() for interrupt in _POOL_INTERRUPTS.get()):
+        return False
+    _POOL_INTERRUPTS.set(())
+    return True
 
 
 def _raise_pool_interrupt() -> None:
@@ -895,13 +907,12 @@ def _raise_pool_interrupt() -> None:
 
     Python raises the {exc}`KeyboardInterrupt` of a Ctrl+C in the main thread
     alone, so a task on a worker of {func}`~click_extra.jobs.run_lanes` would go on
-    with its next command. {func}`run_cli` calls this before it starts a command
-    and at each slice of its waits, which raises the interrupt in the task as
-    Python does in the main thread: a single time, so the commands that clean up
-    after the task still run.
+    with its next command. {func}`run_cli` and
+    {func}`~click_extra.capture.recording.record_command` call this before they
+    start a command and while they wait on it, which raises the interrupt in the
+    task as Python does in the main thread.
     """
-    if any(interrupt.is_set() for interrupt in _POOL_INTERRUPTS.get()):
-        _POOL_INTERRUPTS.set(())
+    if _take_pool_interrupt():
         raise KeyboardInterrupt
 
 
@@ -1306,26 +1317,25 @@ def _kill_process(process: subprocess.Popen[Any], *, leader: bool = False) -> No
 def _stop_process(process: subprocess.Popen[Any], grace: float) -> int:
     """Ask `process` to stop, kill it once `grace` seconds run out, and reap it.
 
-    `SIGTERM` comes first, so the child gets to clean up after itself. A child
-    still running when `grace` runs out is killed with its descendants, see
-    {func}`_kill_process`, and so is one whose wait a Ctrl+C interrupts. The wait
-    is sliced like the one of {func}`run_cli`, so a Ctrl+C reaching the main
-    thread is handled within one slice.
+    `SIGTERM` comes first, so the child gets to clean up after itself. A Ctrl+C
+    handler may have sent it already, see {func}`_ask_to_stop`, which only signals
+    a child that {func}`_track` registered. A child still running when `grace` runs
+    out is killed with its descendants, see {func}`_kill_process`, and so is one
+    whose wait a Ctrl+C interrupts, see {func}`_wait_process`.
 
     :return: the exit status of `process`.
     """
     # Deferred import: keeps subprocess off the startup path of every CLI.
     import subprocess
 
-    if process.poll() is None:
-        process.terminate()
-        try:
-            _wait_process(process, time.monotonic() + grace)
-        except subprocess.TimeoutExpired:
-            _kill_process(process)
-        except KeyboardInterrupt:
-            _kill_process(process)
-            raise
+    try:
+        _ask_to_stop(process, {})
+        _wait_process(process, time.monotonic() + grace)
+    except subprocess.TimeoutExpired:
+        _kill_process(process)
+    except KeyboardInterrupt:
+        _kill_process(process)
+        raise
     return process.wait()
 
 

@@ -31,10 +31,18 @@ from itertools import pairwise
 from pathlib import Path
 from typing import cast
 
+import click
 import pytest
 from extra_platforms.pytest import skip_windows
 
-from click_extra import SPINNERS, Spinner, Style, unstyle
+from click_extra import (
+    SPINNERS,
+    Spinner,
+    Style,
+    install_interrupt_handler,
+    run_jobs,
+    unstyle,
+)
 from click_extra.capture import recording as capture_recording
 from click_extra.capture.presets import Cursor
 from click_extra.capture.recording import (
@@ -57,7 +65,11 @@ from click_extra.capture.svg import (
     render_svg,
 )
 from click_extra.capture.terminal import TerminalScreen
-from click_extra.execution import _LIVE_PROCESSES, terminate_live_processes
+from click_extra.execution import (
+    _INTERRUPTED,
+    _LIVE_PROCESSES,
+    terminate_live_processes,
+)
 from click_extra.spinner import CLEAR_LINE, HIDE_CURSOR
 
 from .test_screenshots import played_frames, svg_to_lines
@@ -326,6 +338,69 @@ def test_record_command_registers_its_command_for_ctrl_c(tmp_path):
     assert not _LIVE_PROCESSES
     assert recorded
     assert any("ripe" in frame.text for frame in recorded[0])
+
+
+TIDY_SCRIPT = """
+import signal, sys, time
+def write(text):
+    with open(sys.argv[1], "a", encoding="UTF-8") as journal:
+        journal.write(text)
+def stop(signum, frame):
+    write(" asked")
+    time.sleep(0.5)
+    write(" clean")
+    sys.exit(0)
+signal.signal(signal.SIGTERM, stop)
+write("ready")
+time.sleep(30)
+"""
+"""A command that takes half a second to clean up after a `SIGTERM`, and notes each
+step in the journal it is given."""
+
+
+@skip_windows(reason="A pseudo-terminal needs termios, which Windows lacks")
+@pytest.mark.parametrize("handler", (False, True), ids=("python", "click-extra"))
+def test_interrupt_ends_each_task_in_its_recording(tmp_path, press_ctrl_c, handler):
+    """A Ctrl+C reaches a task that records a command, which gets a single `SIGTERM`
+    and the time to clean up.
+
+    The handler of `install_interrupt_handler` sends one too, at the moment of the
+    Ctrl+C.
+    """
+    journals = [tmp_path / "tea.txt", tmp_path / "soup.txt"]
+    interrupted = []
+    ended = threading.Semaphore(0)
+
+    def work(journal):
+        try:
+            record_command(
+                (sys.executable, "-c", TIDY_SCRIPT, str(journal)), duration=5
+            )
+        except KeyboardInterrupt:
+            interrupted.append(journal)
+            raise
+        finally:
+            ended.release()
+
+    # As the run of a Click Extra command does when it starts.
+    _INTERRUPTED.clear()
+    ctx = click.Context(click.Command("kitchen"))
+    if handler:
+        install_interrupt_handler(ctx)
+    press_ctrl_c(lambda: all(journal.exists() for journal in journals))
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            list(run_jobs(work, journals, jobs=2))
+        for _ in journals:
+            assert ended.acquire(timeout=15), "a task goes on after the Ctrl+C"
+    finally:
+        ctx.close()
+        terminate_live_processes()
+    assert [journal.read_text(encoding="UTF-8") for journal in journals] == [
+        "ready asked clean"
+    ] * 2
+    assert sorted(interrupted) == sorted(journals)
+    assert not _LIVE_PROCESSES
 
 
 STUBBORN_PARENT_SCRIPT = """

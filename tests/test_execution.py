@@ -61,6 +61,7 @@ from click_extra.execution import (
     _GROUP_LEADERS,
     _KILL_SIGNAL,
     _LIVE_PROCESSES,
+    _POOL_INTERRUPTS,
     _TERMINATE_GRACE,
     PROMPT,
     _descendant_pids,
@@ -68,6 +69,7 @@ from click_extra.execution import (
     _escaped_process_groups,
     _parse_proc_stat,
     _posix_process_table,
+    _stop_process,
     _track,
     _untrack,
     install_interrupt_handler,
@@ -1946,6 +1948,21 @@ def test_run_cli_interrupt_kills_a_child_ignoring_sigterm(
         run_cli((sys.executable, "-c", code, str(ready)))
     assert monotonic() - start < 15
     assert not _LIVE_PROCESSES
+
+
+@skip_windows
+def test_stop_process_raises_the_interrupt_that_ended_the_process():
+    """A process that the Ctrl+C of a worker ended does not pass for a finished one."""
+    process = subprocess.Popen((sys.executable, "-c", ""))
+    process.wait()
+    interrupt = threading.Event()
+    interrupt.set()
+    token = _POOL_INTERRUPTS.set((interrupt,))
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            _stop_process(process, 1)
+    finally:
+        _POOL_INTERRUPTS.reset(token)
 
 
 @skip_windows

@@ -46,7 +46,12 @@ from click.shell_completion import CompletionItem
 
 from . import context
 from ._utils import AUTO
-from .execution import _INTERRUPTED, _JOIN_POLL, _POOL_INTERRUPTS
+from .execution import (
+    _INTERRUPTED,
+    _JOIN_POLL,
+    _POOL_INTERRUPTS,
+    _take_pool_interrupt,
+)
 from .parameters import ExtraOption
 
 TYPE_CHECKING = False
@@ -443,8 +448,8 @@ def _interruptible_pool(
     `shutdown(wait=True)` teardown would block until every in-flight task
     finished, defeating the interrupt. Two events let the tasks return sooner. The
     `stop` one, set on both aborts, ends a lane between two of its items. The
-    `interrupt` one, set on a {class}`KeyboardInterrupt` alone, raises it from the
-    {func}`~click_extra.execution.run_cli` calls of the running items.
+    `interrupt` one, set on a {class}`KeyboardInterrupt` alone, raises it in the
+    running items: see {func}`~click_extra.execution._raise_pool_interrupt`.
 
     The pool of {func}`run_lanes`, and so of {func}`run_jobs`.
     """
@@ -457,6 +462,9 @@ def _interruptible_pool(
     except (KeyboardInterrupt, GeneratorExit) as exc:
         if isinstance(exc, KeyboardInterrupt):
             interrupt.set()
+            # The task that started this run gets the interrupt here: its next
+            # command, which may clean up, does not raise it again.
+            _take_pool_interrupt()
         stop.set()
         executor.shutdown(wait=False, cancel_futures=True)
         raise
@@ -624,13 +632,14 @@ def run_lanes(
             interrupts += (_INTERRUPTED,)
 
         def run_chain(lane: list[T]) -> list[R]:
-            _POOL_INTERRUPTS.set(interrupts)
             results = []
             for item in lane:
                 # An interrupted or abandoned run stops each running lane after
                 # its current item, instead of running the lane to its end.
                 if stop.is_set():
                     break
+                # Each item gets the interrupt once, even after one that caught it.
+                _POOL_INTERRUPTS.set(interrupts)
                 results.append(func(item))
             return results
 

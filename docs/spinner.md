@@ -447,7 +447,7 @@ assert "Trace a simulated batch of operations" in result.stdout
 assert "--progress-bar" in result.stdout
 ```
 
-A Ctrl+C inside the trail still ends it on a finisher, like `✘ Interrupted after 2/5 roasts`, so the record of the batch says where it stopped. A task already running when the Ctrl+C landed prints its own outcome below that line once it finishes, while the CLI [waits for it](execution.md#interrupting-a-run).
+A Ctrl+C inside the trail still ends it on a finisher, like `✘ Interrupted after 2/5 roasts`, so the record of the batch says where it stopped. A task already running when the Ctrl+C landed prints its own outcome below that line once it finishes, while the CLI [waits for it](execution.md#interrupting-a-run). A task that a {func}`~click_extra.execution.run_cli` call interrupts prints none, unless it catches the {exc}`KeyboardInterrupt`.
 
 ### Skipped operations
 

@@ -426,6 +426,12 @@ click-extra renders any command as `json`, `json-full`, `markdown`, `markdown-fu
 
 The two answer different questions, and only one of them is click-extra's. `wrap --help-format` renders a rich-click CLI today (verified against rich-click `1.9.8`), but it is a tool installed *beside* the target, so it serves whoever wants the output now. A flag on rich-click's own commands is what reaches the end users of a CLI already shipped, and no external renderer can supply that.
 
+### Callable defaults
+
+Like a help screen, click-extra computes no callable default to build its [`--tree` view](tree.md) and its [documentation exports](machine-readable.md):
+
+- [`click#2614` - Click evaluates default callbacks during tab-completion](https://github.com/pallets/click/issues/2614): open since 2023. Click documents that resilient parsing ignores the default values, and still computes them. click-extra hides them in the contexts it builds for these two views. Shell completion still computes them.
+
 ### Shell completion
 
 click-extra exports any Click command tree to a [Carapace completion spec](carapace.md), so a CLI gets native completion across every shell [Carapace](https://carapace.sh) supports (Bash, Zsh, Fish, Nushell, PowerShell, Elvish, Xonsh and more) from a single generated file. Click's built-in completion is wired per shell and installed by hand; one spec covers them all:

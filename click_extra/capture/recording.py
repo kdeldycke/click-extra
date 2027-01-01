@@ -40,7 +40,13 @@ from typing import Any, NamedTuple, cast
 from ..ansi import CSI_PATTERN, CSI_PREFIX_PATTERN, RESET
 from ..color import TerminalBackground, forced_color
 from ..envvar import env_copy
-from ..execution import _stop_process, _track, _untrack, args_cleanup
+from ..execution import (
+    _raise_pool_interrupt,
+    _stop_process,
+    _track,
+    _untrack,
+    args_cleanup,
+)
 from ..layout import number_frames
 from . import terminal as _terminal
 from .presets import Chrome
@@ -407,6 +413,10 @@ def record_command(
     the latter. What comes back is timed by the wall clock and therefore differs
     a little between two runs: quantize the durations before committing them.
 
+    A Ctrl+C ends the recording, and reaches a task of
+    {func}`~click_extra.jobs.run_jobs` the way {func}`~click_extra.execution.run_cli`
+    describes.
+
     :param args: the command line, in the nested form
         {func}`~click_extra.execution.run_cli` accepts.
     :param columns: width of the terminal it is run in, in characters.
@@ -489,6 +499,7 @@ def _record_process(
     # mangle each straddling glyph into U+FFFD. The incremental decoder holds
     # the partial byte sequence until its tail arrives.
     decoder = codecs.getincrementaldecoder("UTF-8")(errors="replace")
+    _raise_pool_interrupt()
     parent, child = pty.openpty()  # ty: ignore[missing-union-attribute]
     try:
         _pin_window_size(child, rows, columns)
@@ -516,6 +527,7 @@ def _record_process(
     _track(process)
     try:
         while True:
+            _raise_pool_interrupt()
             now = clock()
             if duration is not None and now - started >= duration:
                 break

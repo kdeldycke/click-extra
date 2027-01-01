@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import _thread
+import signal
 import sys
 import threading
 from concurrent.futures import Future
@@ -27,6 +28,7 @@ from unittest.mock import patch
 import click
 import cloup
 import pytest
+from extra_platforms.pytest import skip_windows
 
 from click_extra import (
     Command,
@@ -38,6 +40,7 @@ from click_extra import (
     install_interrupt_handler,
     jobs_option,
     pass_context,
+    record_command,
     resolve_jobs,
     run_cli,
     run_jobs,
@@ -677,7 +680,24 @@ def speak(word):
     return run_cli((sys.executable, "-c", f"print({word!r})")).stdout.strip()
 
 
-def test_interrupt_ends_a_task_before_its_next_command():
+@pytest.mark.parametrize(
+    "bake",
+    (
+        pytest.param(lambda: speak("bake"), id="command"),
+        pytest.param(
+            lambda: list(run_jobs(speak, ("bake", "boil"), jobs=2)), id="nested-run"
+        ),
+        # To start this command would raise a `FileNotFoundError`.
+        pytest.param(
+            lambda: record_command(("no-such-oven",)),
+            id="recording",
+            marks=skip_windows(
+                reason="A pseudo-terminal needs termios, which Windows lacks"
+            ),
+        ),
+    ),
+)
+def test_interrupt_ends_a_task_before_its_next_command(bake):
     """A task running no command as the Ctrl+C lands gets it from its next one,
     which never starts. It gets it once, so a command that cleans up still runs."""
     started = threading.Event()
@@ -692,7 +712,7 @@ def test_interrupt_ends_a_task_before_its_next_command():
         started.set()
         release.wait(timeout=5)
         try:
-            spoken.append(speak("bake"))
+            spoken.append(bake())
         except KeyboardInterrupt:
             spoken.append(speak("rinse"))
         finally:
@@ -703,6 +723,40 @@ def test_interrupt_ends_a_task_before_its_next_command():
     release.set()
     assert ended.wait(timeout=10)
     assert spoken == ["rinse"]
+
+
+def test_interrupt_reaches_each_item_of_a_lane():
+    """An item that catches the Ctrl+C does not hide it from the next one.
+
+    The main thread holds the run as the Ctrl+C lands, so nothing stops the lane.
+    """
+    release = threading.Event()
+    interrupted = []
+
+    def work(word):
+        if word == "knead":
+            return
+        release.wait(timeout=5)
+        try:
+            speak(word)
+        except KeyboardInterrupt:
+            interrupted.append(word)
+
+    # As the run of a Click Extra command does when it starts.
+    _INTERRUPTED.clear()
+    ctx = click.Context(click.Command("oven"))
+    install_interrupt_handler(ctx)
+    try:
+        results = run_lanes(work, (["knead"], ["bake", "boil"]), jobs=2)
+        next(results)
+        with pytest.raises(KeyboardInterrupt):
+            signal.raise_signal(signal.SIGINT)
+        release.set()
+        list(results)
+    finally:
+        release.set()
+        ctx.close()
+    assert interrupted == ["bake", "boil"]
 
 
 def test_early_exit_interrupts_no_command():

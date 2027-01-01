@@ -287,11 +287,11 @@ print(masked)
 
 ## Interrupting a run
 
-A Ctrl+C stops a parallel run at once: queued items never start, and each running lane stops after its current item. A task already running cannot be cut short, so the CLI prints `Aborted!`, then waits for the running tasks, and says what a second Ctrl+C does: `Waiting for 2 running tasks to finish. Press Ctrl+C again to quit now.`
+A Ctrl+C stops a parallel run at once: queued items never start, and each running lane stops after its current item. Python cannot stop a running thread, so the CLI prints `Aborted!`, then waits for the running tasks, and says what a second Ctrl+C does: `Waiting for 2 running tasks to finish. Press Ctrl+C again to quit now.`
 
 A command started with {func}`~click_extra.execution.run_cli`, in a task or in the main thread, does not hold the run for long. The CLI sends it a single `SIGTERM`, so it can clean up. Three seconds later, it sends `SIGKILL` to the command if it is still running, and to the processes that command started. Windows has neither signal, so the CLI terminates those commands and their process trees at once, with no grace. A second Ctrl+C kills them all at once, so none outlives the CLI.
 
-The task then gets a {exc}`KeyboardInterrupt` from its `run_cli` call, as the main thread does, so it starts no other command. A task that runs no command at that moment gets it from its next `run_cli` call. It comes once: a task that catches it can still run commands to clean up.
+The task then gets a {exc}`KeyboardInterrupt` from its `run_cli` call, as the main thread does, so it starts no other command. A task that runs no command at that moment gets it from its next `run_cli` call. It comes once: a task that catches it can still run commands to clean up. {func}`~click_extra.capture.recording.record_command` follows the same rules, with a grace of two seconds.
 
 Once the tasks finish, or at the second Ctrl+C, the process ends by `SIGINT`, the way Python ends on an unhandled Ctrl+C. A calling shell sees the signal and stops its own loop, where a status, even `130`, would tell it the CLI handled the interrupt itself. On Windows, which has no signal to die by, the process exits with status `0xC000013A`, the one Windows reports for an unhandled Ctrl+C.
 
