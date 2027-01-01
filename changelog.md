@@ -1,9 +1,11 @@
 # Changelog
 
-## [`10.6.2.dev0` (unreleased)](https://github.com/kdeldycke/click-extra/compare/v10.6.1...main)
+## [`10.6.3.dev0` (unreleased)](https://github.com/kdeldycke/click-extra/compare/v10.6.2...main)
 
 > [!WARNING]
 > This version is **not released yet** and is under active development.
+
+## [`10.6.2` (2027-01-01)](https://github.com/kdeldycke/click-extra/compare/v10.6.1...v10.6.2)
 
 - Show the range and the default of each option in the man page, Markdown and JSON exports, under new `range` and `default` keys in JSON.
 - Add an `extension_paths` parameter to `make_schema_callable`, for the paths whose keys it never reports as unknown.
